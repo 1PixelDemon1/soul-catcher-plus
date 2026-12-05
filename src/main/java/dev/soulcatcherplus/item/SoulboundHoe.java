@@ -24,11 +24,11 @@ public final class SoulboundHoe extends HoeItem {
     @Override public InteractionResult useOn(UseOnContext context) {
         var user = context.getPlayer();
         if (user == null || !user.isSecondaryUseActive()) return super.useOn(context);
-        if (context.getLevel().isClientSide) return SoulCages.chargedEquipmentCage(user, COST).isEmpty()
-            ? InteractionResult.FAIL : InteractionResult.SUCCESS;
+        if (context.getLevel().isClientSide) return SoulCages.canSpend(user, COST)
+            ? InteractionResult.SUCCESS : InteractionResult.FAIL;
         if (!(user instanceof ServerPlayer player)) return InteractionResult.FAIL;
-        ItemStack cage = SoulCages.spendEquipment(player, COST);
-        if (cage.isEmpty()) return InteractionResult.FAIL;
+        SoulCages.Payment payment = SoulCages.trySpend(player, COST);
+        if (payment == null) return InteractionResult.FAIL;
         boolean applied = false;
         try {
             var pos = context.getClickedPos();
@@ -45,10 +45,7 @@ public final class SoulboundHoe extends HoeItem {
             context.getItemInHand().hurtAndBreak(1, player, p -> p.broadcastBreakEvent(context.getHand()));
             return InteractionResult.CONSUME;
         } finally {
-            if (!applied) {
-                SoulCage.setEnergy(cage, SoulCage.energy(cage) + COST);
-                player.getInventory().setChanged();
-            }
+            if (!applied) payment.refund();
         }
     }
 }

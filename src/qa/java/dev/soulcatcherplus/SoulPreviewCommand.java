@@ -6,12 +6,15 @@ import dev.soulcatcherplus.api.SoulAdapters;
 import dev.soulcatcherplus.companion.SoulService;
 import dev.soulcatcherplus.data.*;
 import dev.soulcatcherplus.item.SoulCage;
+import dev.soulcatcherplus.world.AbandonedShrineFeature;
 import java.util.*;
 import java.util.function.Consumer;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -72,7 +75,46 @@ public final class SoulPreviewCommand {
     @SubscribeEvent public static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("soulcatcherqa").requires(s -> s.hasPermission(2))
             .executes(c -> populate(c.getSource(), false))
-            .then(Commands.literal("--all").executes(c -> populate(c.getSource(), true))));
+            .then(Commands.literal("--all").executes(c -> populate(c.getSource(), true)))
+            .then(Commands.literal("raven").executes(c -> raven(c.getSource())))
+            .then(Commands.literal("shrine").executes(c -> shrine(c.getSource()))));
+    }
+
+    private static int raven(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        PlayerSouls data = SoulService.data(player);
+        String type = SoulCatcherPlus.SOUL_RAVEN.getId().toString();
+        SoulEntry entry = data.entries.values().stream().filter(soul -> soul.entityType.equals(type)).findFirst().orElse(null);
+        if (entry == null) {
+            if (data.entries.size() >= PlayerSouls.MAX_ENTRIES) {
+                SoulService.message(player, "collection_full");
+                return 0;
+            }
+            var sample = SoulCatcherPlus.SOUL_RAVEN.get().create(player.serverLevel());
+            if (sample == null) return 0;
+            try {
+                entry = new SoulEntry(UUID.randomUUID(), type, "Soul Raven",
+                    SoulSnapshots.sanitize(sample.saveWithoutId(new net.minecraft.nbt.CompoundTag())), 4.0);
+                data.entries.put(entry.id, entry);
+            } finally { sample.discard(); }
+        }
+        data.selected = entry.id;
+        replaceItem(player, player.getInventory().selected, new ItemStack(SoulCatcherPlus.SUPREME_SCYTHE.get()));
+        prepareCage(player);
+        SoulService.changed(player);
+        source.sendSuccess(() -> Component.translatable("command.soulcatcherplus.qa.raven"), false);
+        SoulService.open(player);
+        return 1;
+    }
+
+    private static int shrine(CommandSourceStack source) {
+        BlockPos center = BlockPos.containing(source.getPosition());
+        if (!AbandonedShrineFeature.placeOnSurface(source.getLevel(), center, Rotation.NONE)) {
+            source.sendFailure(Component.literal("The shrine needs a clear, nearly level 5×5 patch of natural ground."));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("Placed the abandoned soul shrine."), false);
+        return 1;
     }
     private static int populate(CommandSourceStack source, boolean all) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();

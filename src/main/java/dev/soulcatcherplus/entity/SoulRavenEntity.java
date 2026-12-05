@@ -24,6 +24,7 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal;
 import net.minecraft.world.entity.animal.FlyingAnimal;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionResult;
@@ -152,6 +153,19 @@ public final class SoulRavenEntity extends PathfinderMob implements FlyingAnimal
             return;
         }
         super.travel(input);
+    }
+
+    @Override public void move(MoverType type, Vec3 movement) {
+        boolean previousNoPhysics = noPhysics;
+        if (CompanionBrain.isSoul(this)) {
+            noPhysics = true;
+            setOnGround(false);
+        }
+        try {
+            super.move(type, movement);
+        } finally {
+            noPhysics = previousNoPhysics;
+        }
     }
 
     @Override public void onSyncedDataUpdated(EntityDataAccessor<?> parameter) {

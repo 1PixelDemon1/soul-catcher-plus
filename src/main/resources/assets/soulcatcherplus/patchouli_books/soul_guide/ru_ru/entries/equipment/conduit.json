@@ -1,0 +1,22 @@
+{
+  "name": "guide.soulcatcherplus.equipment.conduit.name",
+  "category": "soulcatcherplus:equipment",
+  "icon": "soulcatcherplus:soul_conduit",
+  "sortnum": 9,
+  "pages": [
+    {
+      "type": "text",
+      "title": "guide.soulcatcherplus.equipment.conduit.name",
+      "text": "guide.soulcatcherplus.equipment.conduit.page0"
+    },
+    {
+      "type": "text",
+      "title": "guide.soulcatcherplus.equipment.conduit.name",
+      "text": "guide.soulcatcherplus.equipment.conduit.page1"
+    },
+    {
+      "type": "crafting",
+      "recipe": "soulcatcherplus:soul_conduit"
+    }
+  ]
+}

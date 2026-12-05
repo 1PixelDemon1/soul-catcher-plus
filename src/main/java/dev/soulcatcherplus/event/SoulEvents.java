@@ -30,6 +30,12 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = SoulCatcherPlus.ID)
 public final class SoulEvents {
+    @SubscribeEvent public static void mediumTooltip(net.minecraftforge.event.entity.player.ItemTooltipEvent event) {
+        if (dev.soulcatcherplus.item.SoulMedium.isApplied(event.getItemStack())) {
+            event.getToolTip().add(net.minecraft.network.chat.Component.translatable("item.soulcatcherplus.soul_medium",
+                dev.soulcatcherplus.item.SoulMedium.BASE_SLOTS).withStyle(net.minecraft.ChatFormatting.AQUA));
+        }
+    }
     @SubscribeEvent public static void interactPylon(PlayerInteractEvent.RightClickBlock event) {
         if (event.getEntity().isSecondaryUseActive()) return;
         var block = event.getLevel().getBlockState(event.getPos()).getBlock();
@@ -78,6 +84,10 @@ public final class SoulEvents {
             return;
         }
         Entity killer = event.getSource().getEntity();
+        if (event.getSource().getDirectEntity() instanceof dev.soulcatcherplus.entity.SoulBoltEntity bolt
+                && bolt.getOwner() instanceof ServerPlayer shooter) {
+            killer = shooter;
+        }
         if (killer instanceof Mob attacker) SoulMinions.tryInherit(attacker);
         Mob pylonAttacker = killer instanceof Mob attacker && PylonSouls.isPylon(attacker) ? attacker : null;
         if (pylonAttacker != null) PylonSouls.creditVictory(pylonAttacker, mob);
@@ -191,11 +201,23 @@ public final class SoulEvents {
     @SubscribeEvent public static void conversion(LivingConversionEvent.Pre event) {
         if (CompanionBrain.isSoul(event.getEntity())) event.setCanceled(true);
     }
-    @SubscribeEvent public static void target(LivingChangeTargetEvent event) {
-        if (event.getNewTarget() == null || event.getEntity().level().isClientSide) return;
-        if (event.getEntity() instanceof Mob mob) SoulMinions.tryInherit(mob);
-        if (event.getNewTarget() instanceof Mob mob) SoulMinions.tryInherit(mob);
-        if (event.getEntity() instanceof Mob mob && CompanionBrain.isSoul(mob)
-                && event.getNewTarget() != null && !CompanionBrain.canAttack(mob, event.getNewTarget())) event.setCanceled(true);
+    @SubscribeEvent(priority = EventPriority.LOWEST) public static void target(LivingChangeTargetEvent event) {
+        if (!(event.getEntity() instanceof Mob mob) || mob.level().isClientSide) return;
+        LivingEntity target = event.getNewTarget();
+        if (target != null) {
+            SoulMinions.tryInherit(mob);
+            if (target instanceof Mob targetMob) SoulMinions.tryInherit(targetMob);
+        }
+        if (!CompanionBrain.isSoul(mob)) return;
+        if (target != null && !CompanionBrain.canAttack(mob, target)) {
+            target = null;
+            event.setNewTarget(null);
+        }
+        if (event.getTargetType() == LivingChangeTargetEvent.LivingTargetType.MOB_TARGET
+                && mob instanceof net.minecraft.world.entity.monster.piglin.AbstractPiglin piglin) {
+            var memory = net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET;
+            if (target == null) piglin.getBrain().eraseMemory(memory);
+            else piglin.getBrain().setMemory(memory, target);
+        }
     }
 }

@@ -108,9 +108,8 @@ public final class SoulProjectorTile extends BlockEntity implements WorldlyConta
         try {
             ResourceLocation id = ResourceLocation.tryParse(projection.getString("Type"));
             var type = id == null || !ForgeRegistries.ENTITY_TYPES.containsKey(id) ? null : ForgeRegistries.ENTITY_TYPES.getValue(id);
-            var entity = type == null ? null : type.create(level);
-            if (!(entity instanceof Mob mob)) { displayFailed = true; return null; }
-            mob.load(SoulSnapshots.sanitize(projection.getCompound("Appearance")));
+            Mob mob = SoulSnapshots.createPreview(type, level, SoulSnapshots.sanitize(projection.getCompound("Appearance")));
+            if (mob == null) { displayFailed = true; return null; }
             mob.setNoAi(true);
             mob.setHealth(mob.getMaxHealth());
             mob.setPos(0, 0, 0);

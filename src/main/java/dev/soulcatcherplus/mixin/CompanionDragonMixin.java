@@ -28,7 +28,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Remove encounter-only side effects while retaining the native dragon's body and animations. */
 @Mixin(value = EnderDragon.class, remap = false)
 public abstract class CompanionDragonMixin extends Mob implements DragonSoulAdapter.Control {
-    @Shadow(aliases = "f_31073_", remap = false) private EndDragonFight dragonFight;
+    @Shadow(remap = true) private EndDragonFight dragonFight;
 
     protected CompanionDragonMixin(EntityType<? extends Mob> type, Level world) { super(type, world); }
 

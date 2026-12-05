@@ -63,8 +63,8 @@ tasks.withType(JavaCompile).configureEach {
     options.compilerArgs += ['-Xmaxerrs', '500']
 }
 
-// Warden's anger field is package-private. Mixin cannot resolve it through an
-// alias, so carry the annotation processor's field mapping into the runtime JAR.
+// Carry the annotation processor's Shadow mappings into the runtime JAR.
+// Mixin aliases cannot resolve members widened by another mod's access transformer.
 def mixinMappings = layout.buildDirectory.file('generated/mixin/mappings.tsrg')
 tasks.named('compileJava', JavaCompile).configure {
     dependsOn 'createMcpToSrg'

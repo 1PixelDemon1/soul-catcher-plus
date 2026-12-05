@@ -154,8 +154,10 @@ Release 1.0.0 uses protocol **11**. Collection snapshots are sent as ordered
 total. The client replaces collection state only after reassembling the complete
 snapshot; a partial snapshot is never displayed. Protocol 10 added
 `Action.FORGET_FORM`.
-Current development uses protocol **12**, adding appended `TELEPORT` actions to
-both collection and wheel requests. Client and server must update together.
+Current 1.20.1 development uses protocol **21**. Collection and wheel snapshots
+report combined cage energy and capacity, with slot `-2` identifying a shared reserve.
+Client and server must update together. Protocol 12 added `TELEPORT` actions to
+both collection and wheel requests.
 Protocol 9 added active cage capacity/slot to collection and wheel snapshots
 and new cage availability states; clients and
 servers must update together. Released 0.2.0 artifacts
@@ -253,7 +255,7 @@ and polls physical keys/buttons as a fallback. Scancodes use matching input even
 instead of being treated as GLFW keycodes. Closing with a still-held trigger blocks
 wheel reopening until release; it does not block the collection shortcut.
 
-`WheelState` contains active cage energy/capacity/inventory slot and active entries, with current/max HP read from
+`WheelState` contains the carried cages' total energy and capacity, a display slot, and active entries, with current/max HP read from
 loaded, canonically owned mobs. Unloaded entries carry explicit unknown health;
 menu snapshots never load chunks. Refreshes are throttled to 250 ms per player
 using session monotonic time, with a separate 100 ms command throttle.
@@ -605,31 +607,27 @@ the bounded `SoulEnergy` integer in the item tag. Reads never create NBT. Vanill
 smithing transformation copies the diamond cage's tag into the netherite result,
 preserving stored energy and custom names. Netherite cages are fire-resistant.
 
-`SoulCages.active(player)` scans `Inventory.SLOT_OFFHAND` (40), then inventory slots
-0–8, returning the first cage's slot and actual stack, or slot -1/EMPTY. It never
-skips an empty/full/undersized offhand cage for a hotbar cage, or a hotbar cage for a later one. Armor,
-other inventory slots and modded accessory slots do not participate. Harvest marking and remnant collection require a cage;
-merely viewing menus or commanding existing companions does not. Soul capture
-does not spend cage energy or require spare capacity.
+`SoulCages.pool(player)` adds the energy and capacity of cages in offhand slot
+40 and hotbar slots 0–8. The display slot is the actual slot for a single cage,
+`-2` for several cages or `-1` for an empty pool. Harvest marking and remnant
+collection use `hasCage(player)` and work with a full or empty cage.
 
-`SoulCages.spend(player, amount)` uses only that active cage. The whole summon
-cost must fit in it; energy from several cages is not combined. The summon path
-charges after adapters and the cancelable event approve, before entity insertion,
-and restores the exact charged stack if spawning fails. The shared
+`SoulCages.canSpend(player, amount)` checks the total reserve.
+`trySpend(player, amount)` deducts the full cost from available cages in order
+and returns a `Payment`. It returns `null` when the reserve is too small. Summons
+charge after adapter and event approval. Failed summons and failed fertilization
+call `Payment.refund()` once to return the amounts to the original stacks.
+Any refund that exceeds their capacity goes back into the carried pool. The shared
 `SummonRules.context(collection, limit, energy, cageCapacity, gameTime)` provides
-both the server decision and menu state, including NO_CAGE and CAGE_TOO_SMALL.
+both the server decision and menu state, including `NO_CAGE` and `CAGE_TOO_SMALL`.
 
 `SoulCages.credit(player, amount)` fills the offhand first, then all hotbar cages
-from left to right, and returns the accepted amount. Selection and crediting share one
-ordered slot list. Kill rewards and recall refunds use this same path;
-any remainder after all cages are full is lost. `set(player, amount)` changes
-only the active cage and clamps to its capacity. Server callers mutate inventory
-and let the normal inventory synchronization carry NBT changes to clients.
-The admin `/soulcatcher energy <amount>` command sets that active cage, reports
-the actual bounded result and requires a hotbar or offhand cage.
-`SoulCages.location(slot)` supplies the translated location to both menu headers
-and the command reply, so offhand slot 40 is never presented as hotbar slot 41.
-Offhand cage priority does not add packet fields; it was introduced on protocol 9.
+from left to right and returns the accepted amount. Kill rewards and recall
+returns use this path. `set(player, amount)` distributes a replacement total in
+the same order and clears any remaining eligible cages. The admin
+`/soulcatcher energy <amount>` command uses this operation and reports the stored
+amount. Each stack keeps its charge in item NBT and synchronizes through the
+normal inventory updates. A block with a cage slot uses the charge of that cage.
 
 All four item models inherit `item/soul_cage`, based on vanilla `item/handheld`.
 The sprite's plane follows the sword orientation along the hand. Third-person

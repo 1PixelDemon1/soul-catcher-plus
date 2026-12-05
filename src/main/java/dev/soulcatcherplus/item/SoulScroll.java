@@ -65,6 +65,7 @@ public class SoulScroll extends Item {
         payload.putString("Type", soul.entityType);
         if (soul.forgottenForm() == null || soul.hasCustomName()) payload.putString("Name", soul.name);
         payload.put("Snapshot", SoulSnapshots.sanitize(soul.snapshot()));
+        payload.putByteArray(SoulEntry.EQUIPMENT_IDENTITY_TAG, soul.equipmentIdentity());
         stack.getOrCreateTag().put(SOUL, payload);
         return stack;
     }
@@ -150,7 +151,7 @@ public class SoulScroll extends Item {
             if (!mob.hasCustomName() && !payload.getString("Name").isEmpty()) mob.setCustomName(soulName(payload, type));
             return new SoulEntry(UUID.randomUUID(), ForgeRegistries.ENTITY_TYPES.getKey(type).toString(),
                 soulName(payload, type).getString(), SoulSnapshots.sanitize(mob.saveWithoutId(new CompoundTag())),
-                mob.getMaxHealth());
+                mob.getMaxHealth(), payload.getByteArray(SoulEntry.EQUIPMENT_IDENTITY_TAG));
         } catch (RuntimeException error) {
             LOGGER.warn("Unable to read soul scroll", error);
             return null;
