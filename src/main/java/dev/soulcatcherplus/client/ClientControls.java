@@ -3,7 +3,7 @@ package dev.soulcatcherplus.client;
 
 import net.minecraft.client.util.InputMappings;
 import dev.soulcatcherplus.SoulCatcherPlus;
-import dev.soulcatcherplus.item.SoulScythe;
+import dev.soulcatcherplus.item.SoulMedium;
 import dev.soulcatcherplus.network.SoulNetwork;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.client.Minecraft;
@@ -29,7 +29,7 @@ public final class ClientControls {
 
     static boolean canUseMenus(Minecraft client) {
         return client.level != null && client.player != null && client.player.isAlive()
-            && !client.player.isSpectator() && SoulScythe.heldBy(client.player) != null
+            && !client.player.isSpectator() && SoulMedium.baseSlots(client.player) > 0
             && client.getConnection() != null && client.isWindowActive();
     }
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {

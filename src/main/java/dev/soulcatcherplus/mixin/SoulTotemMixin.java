@@ -30,7 +30,7 @@ public abstract class SoulTotemMixin {
         for (Hand hand : Hand.values()) {
             ItemStack totem = player.getItemInHand(hand);
             if (totem.getItem() != SoulCatcherPlus.SOUL_SACRIFICE_TOTEM.get()) continue;
-            if (SoulCages.spendEquipment(player, SoulItem.SACRIFICE_COST).isEmpty()) return;
+            if (SoulCages.trySpend(player, SoulItem.SACRIFICE_COST) == null) return;
             player.setHealth(1);
             player.removeAllEffects();
             player.addEffect(new EffectInstance(Effects.REGENERATION, 900, 1));

@@ -43,6 +43,7 @@ dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     // Compile modern syntax to Java 8; this plugin is never a runtime dependency.
     annotationProcessor 'com.github.bsideup.jabel:jabel-javac-plugin:1.0.0'
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
     compileOnly 'com.github.bsideup.jabel:jabel-javac-plugin:1.0.0'
     if (project.hasProperty('withTwilightForest')) {
         runtimeOnly fg.deobf('curse.maven:the-twilight-forest-227639:3575220')
@@ -80,6 +81,20 @@ tasks.withType(JavaCompile).configureEach {
     options.release = 8
     options.compilerArgs += ['-Xmaxerrs', '500']
 }
+// Resolve Shadow members through ForgeGradle mappings, including fields widened by other mods.
+def mixinMappings = layout.buildDirectory.file('generated/mixin/mappings.tsrg')
+tasks.named('compileJava', JavaCompile).configure {
+    dependsOn 'createMcpToSrg'
+    def inputMappings = layout.buildDirectory.file('createMcpToSrg/output.tsrg')
+    inputs.file(inputMappings)
+    options.compilerArgs += [
+        '-AmappingTypes=tsrg',
+        "-AreobfTsrgFile=${inputMappings.get().asFile}",
+        "-AoutTsrgFile=${mixinMappings.get().asFile}"
+    ]
+    outputs.file(mixinMappings)
+}
+tasks.matching { it.name == 'reobfJar' }.configureEach { extraMappings.from(mixinMappings) }
 tasks.matching { it.name in ['runClient', 'runServer'] }.configureEach {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) }
 }

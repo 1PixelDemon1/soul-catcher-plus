@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.client;
 
+import dev.soulcatcherplus.item.SoulCage;
+
 import com.mojang.blaze3d.matrix.MatrixStack;
 import dev.soulcatcherplus.altar.SoulAltarMenu;
 import dev.soulcatcherplus.data.SoulBalance;
@@ -160,7 +162,7 @@ public final class SoulAltarScreen extends ContainerScreen<SoulAltarMenu> {
         center(pose, text("scroll"), SoulAltarMenu.RESULT_X + 8, 49);
         font.draw(pose, ">", 250, 65, CYAN);
         font.draw(pose, text("cost", selected == null ? "—" : selected.cost()), 170, 82, TEXT);
-        font.draw(pose, text("energy", menu.energy(), menu.capacity()), 170, 96, CYAN);
+        font.draw(pose, text("energy", SoulCage.displayAmount(menu.energy()), SoulCage.displayAmount(menu.capacity())), 170, 96, CYAN);
         font.draw(pose, font.plainSubstrByWidth(status().getString(), 123), 169, 138, MUTE);
         font.draw(pose, inventory.getDisplayName(), 75, 140, MUTE);
     }

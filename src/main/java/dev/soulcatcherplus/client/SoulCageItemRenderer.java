@@ -54,7 +54,8 @@ public final class SoulCageItemRenderer extends ItemStackTileEntityRenderer {
         if (stack.getItem() == SoulCatcherPlus.IRON_CAGE.get()) model = iron;
         else if (stack.getItem() == SoulCatcherPlus.DIAMOND_CAGE.get()) model = diamond;
         else if (stack.getItem() == SoulCatcherPlus.NETHERITE_CAGE.get()) model = netherite;
-        else if (stack.getItem() == SoulCatcherPlus.SUPREME_CAGE.get()) model = supreme;
+        else if (stack.getItem() == SoulCatcherPlus.SUPREME_CAGE.get()
+                || stack.getItem() == SoulCatcherPlus.DEBUG_SOUL_CAGE.get()) model = supreme;
         else return;
         model.render(SoulCageModel.Surface.FRAME, seconds, pose,
             ItemRenderer.getFoilBufferDirect(buffers, FRAME, false, stack.hasFoil()), light, overlay);

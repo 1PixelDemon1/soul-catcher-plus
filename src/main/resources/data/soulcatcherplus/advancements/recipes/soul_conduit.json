@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_scythe": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "item": "soulcatcherplus:soul_scythe" }] }
+    }
+  },
+  "rewards": {
+    "recipes": ["soulcatcherplus:soul_conduit"]
+  }
+}

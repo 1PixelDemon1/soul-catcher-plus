@@ -8,7 +8,6 @@ import net.minecraft.client.renderer.entity.EntityRendererManager;
 import net.minecraft.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Group;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -23,9 +22,7 @@ public abstract class SoulEntityRenderMixin {
         if (SoulVisuals.hideDepartingSoul(entity)) callback.cancel();
     }
 
-    // Official development and verified Forge 1.16.5 SRG names. Exactly one must match.
-    // Only the model-render call is wrapped; dispatcher fire, shadows and hitboxes keep their source.
-    @Group(name = "soulcatcherplus$modelBuffers", min = 1, max = 1)
+    // Alternative dispatchers can omit this call. In that case the model uses its original buffers.
     @ModifyArg(method = {"render", "func_229084_a_"}, at = @At(value = "INVOKE",
         target = "Lnet/minecraft/client/renderer/entity/EntityRenderer;render(Lnet/minecraft/entity/Entity;FFLcom/mojang/blaze3d/matrix/MatrixStack;Lnet/minecraft/client/renderer/IRenderTypeBuffer;I)V"),
         index = 4, remap = false, require = 0)
@@ -34,7 +31,6 @@ public abstract class SoulEntityRenderMixin {
         return SoulVisuals.companionBuffers(entity, buffers);
     }
 
-    @Group(name = "soulcatcherplus$modelBuffers", min = 1, max = 1)
     @ModifyArg(method = {"render", "func_229084_a_"}, at = @At(value = "INVOKE",
         target = "Lnet/minecraft/client/renderer/entity/EntityRenderer;func_225623_a_(Lnet/minecraft/entity/Entity;FFLcom/mojang/blaze3d/matrix/MatrixStack;Lnet/minecraft/client/renderer/IRenderTypeBuffer;I)V"),
         index = 4, remap = false, require = 0)

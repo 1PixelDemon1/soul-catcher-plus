@@ -9,6 +9,7 @@ import dev.soulcatcherplus.entity.SoulRemnant;
 import dev.soulcatcherplus.enchantment.SoulEnchantments;
 import dev.soulcatcherplus.network.SoulNetwork;
 import dev.soulcatcherplus.item.SoulScroll;
+import dev.soulcatcherplus.item.SoulMedium;
 import dev.soulcatcherplus.pylon.PylonSouls;
 import java.util.UUID;
 import net.minecraft.particles.ParticleTypes;
@@ -17,6 +18,8 @@ import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.MobEntity;
+import net.minecraft.entity.ai.brain.memory.MemoryModuleType;
+import net.minecraft.entity.monster.piglin.AbstractPiglinEntity;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.event.entity.EntityEvent;
@@ -24,12 +27,20 @@ import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.entity.EntityLeaveWorldEvent;
 import net.minecraftforge.event.entity.living.*;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.*;
 import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = SoulCatcherPlus.ID)
 public final class SoulEvents {
+    @SubscribeEvent public static void soulMediumTooltip(ItemTooltipEvent event) {
+        if (SoulMedium.isApplied(event.getItemStack())) {
+            event.getToolTip().add(new net.minecraft.util.text.TranslationTextComponent(
+                "item.soulcatcherplus.soul_medium", SoulMedium.BASE_SLOTS).withStyle(net.minecraft.util.text.TextFormatting.AQUA));
+        }
+    }
+
     @SubscribeEvent public static void interactPylon(PlayerInteractEvent.RightClickBlock event) {
         if (event.getPlayer().isSecondaryUseActive()) return;
         var block = event.getWorld().getBlockState(event.getPos()).getBlock();
@@ -78,6 +89,10 @@ public final class SoulEvents {
             return;
         }
         Entity killer = event.getSource().getEntity();
+        if (event.getSource().getDirectEntity() instanceof dev.soulcatcherplus.entity.SoulBoltEntity bolt
+                && bolt.getOwner() instanceof ServerPlayerEntity shooter) {
+            killer = shooter;
+        }
         if (killer instanceof MobEntity attacker) SoulMinions.tryInherit(attacker);
         MobEntity pylonAttacker = killer instanceof MobEntity attacker && PylonSouls.isPylon(attacker) ? attacker : null;
         if (pylonAttacker != null) PylonSouls.creditVictory(pylonAttacker, mob);
@@ -192,10 +207,18 @@ public final class SoulEvents {
         if (CompanionBrain.isSoul(event.getEntity())) event.setCanceled(true);
     }
     @SubscribeEvent public static void target(LivingSetAttackTargetEvent event) {
-        if (event.getTarget() == null || event.getEntity().level.isClientSide) return;
-        if (event.getEntity() instanceof MobEntity mob) SoulMinions.tryInherit(mob);
-        if (event.getTarget() instanceof MobEntity mob) SoulMinions.tryInherit(mob);
-        if (event.getEntity() instanceof MobEntity mob && CompanionBrain.isSoul(mob)
-                && event.getTarget() != null && !CompanionBrain.canAttack(mob, event.getTarget())) mob.setTarget(null);
+        if (!(event.getEntity() instanceof MobEntity mob) || mob.level.isClientSide) return;
+        LivingEntity target = event.getTarget();
+        if (target != null) {
+            SoulMinions.tryInherit(mob);
+            if (target instanceof MobEntity targetMob) SoulMinions.tryInherit(targetMob);
+        }
+        if (!CompanionBrain.isSoul(mob)) return;
+        if (target != null && !CompanionBrain.canAttack(mob, target)) {
+            mob.setTarget(null);
+        } else if (mob instanceof AbstractPiglinEntity piglin) {
+            // Piglin combat reads its brain memory instead of the field updated by MobEntity.setTarget.
+            piglin.getBrain().setMemory(MemoryModuleType.ATTACK_TARGET, target);
+        }
     }
 }

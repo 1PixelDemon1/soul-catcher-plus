@@ -4,6 +4,22 @@
 
 No changes yet.
 
+## 1.4.0-prerelease — 2026-12-05
+
+Prerelease for Minecraft 1.16.5, 1.19.2, 1.20.1 and 26.3, alongside the separate Compat addon.
+
+- Pool energy/capacity across carried offhand/hotbar cages for summons and soul-powered equipment, with ordered payment/refund receipts. Show the reserve in collection/wheel UI; make the energy command replace the combined total. Device cage slots stay independent.
+- Add Soul Conduit smithing to give an item soul-medium interactions, collection/wheel access, and one base companion slot, preserving its copied tags/capabilities and ordinary interaction priority. Held scythes retain their tier rules.
+- Save per-entry follow-teleport/aggression distances with Auto or explicit 8-128-block settings. Default idle teleport distance is 16; automatic aggression is at least 64 or the adapter's larger range.
+- Distinguish captured forms by supported equipment fingerprints as well as native/adapter appearance. Persist the original capture identity through Seal updates and ignore known native cargo/trade inventories in the fallback equipment scan.
+- Extend friendly-target prevention across native attack predicates, brain memories, and Piglin/Piglin Brute paths; add companion-aware Dragon breath damage that excludes allies and damages undead enemies.
+- Add rare abandoned shrines on suitable newly generated plains/forest ground, plus guide entries and English/Russian revisions for cages, controls, devices, conduits, and seals.
+- Improve detached previews and tolerate renderers without an entity texture.
+- Add intentional production debug items: a Debug Soul Scythe with 300 displayed base damage and unlimited summon slots, an unlimited cage, and a scroll that batches eligible registered mob forms into the collection. Keep the optional developer QA command distinct; no normal survival recipes are provided. Normalize creative-tab item order to the 1.16.5 order across all ports.
+- Use protocol 21 for the reserve and distance data on all four ports. Use matching core builds on the client and server.
+
+All eight fresh core/addon builds and eight runtime plus eight sources archive audits passed. Four isolated packaged core/Compat pair clients completed startup and normal exit 0 on their Forge build targets. The 1.19.2/1.20.1 profiles included Cataclysm, Meet Your Fight, and Mutant Monsters; 1.20.1 also included Mutant More. No new gameplay, multiplayer, minimum-Forge, dedicated-server, automated-test, GameTest, or UI-automation verification ran. See the [prerelease notes](docs/releases/1.4.0-prerelease.md) for exact profiles and limits.
+
 ## 1.3.0.1 — 2026-11-26
 
 Core and Compat maintenance release for Minecraft 1.16.5/1.19.2/1.20.1/26.3, with artifact versions `1.3.0.1+<minecraft>`.

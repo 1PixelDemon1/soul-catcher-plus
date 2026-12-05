@@ -11,6 +11,8 @@ companions in battle.
 - Mark enemies with a soul scythe and capture their souls after defeating them.
 - Collect creature forms, browse 3D previews, and keep favorites at the top.
 - Store soul energy in iron, diamond, netherite, and supreme soul cages.
+- Combine offhand/hotbar cages into one reserve, apply Soul Conduit to an item,
+  and customize follow-teleport and aggression distances for each form.
 - Summon spectral companions and give individual or group orders: follow, wait,
   guard, attack nearby enemies, or recall.
 - Progress through four scythe tiers, custom enchantments, and advancements.
@@ -24,6 +26,8 @@ companions in battle.
 - Extend creature support through a public API.
 
 ## Supported versions
+
+**[1.4.0 Prerelease on GitHub](https://github.com/1PixelDemon1/soul-catcher-plus/releases/tag/v1.4.0-prerelease)** targets all four Forge versions below. See the [prerelease notes](docs/releases/1.4.0-prerelease.md) for features, artifacts, and validation limits.
 
 **1.3.0.1** fixes loader compatibility on Forge 1.16.5 and 1.20.1. All four targets are listed below. See the [hotfix notes](docs/releases/1.3.0.1.md) and the [1.3.0 feature overview](docs/releases/1.3.0.md).
 
@@ -103,8 +107,11 @@ Historical release artifacts and notes retain their original requirements.
 
 ## Release validation
 
-See the [1.3.0.1 release notes](docs/releases/1.3.0.1.md) for the validation matrix
-and integration limits.
+The 1.4.0 prerelease passed fresh builds/package audits and four isolated paired
+core/Compat client startups on the listed Forge build targets. No fresh gameplay,
+multiplayer, or minimum-Forge verification is claimed. See the
+[prerelease notes](docs/releases/1.4.0-prerelease.md) for exact dependency profiles.
+The [1.3.0.1 notes](docs/releases/1.3.0.1.md) retain their historical Forge matrix.
 
 ## License
 
