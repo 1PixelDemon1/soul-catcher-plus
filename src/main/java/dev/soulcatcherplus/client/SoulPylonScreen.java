@@ -51,7 +51,7 @@ public final class SoulPylonScreen extends ContainerScreen<SoulPylonContainer> {
         centered(pose, text("cage"), SoulPylonContainer.CAGE_X + 8, 35, MUTED);
         centered(pose, text("scroll"), SoulPylonContainer.SCROLL_X + 8, 35, MUTED);
         ITextComponent energy = menu.cage().isEmpty() ? text("insert")
-            : text("energy", SoulCage.energy(menu.cage()), SoulCage.capacity(menu.cage()));
+            : text("energy", SoulCage.displayAmount(SoulCage.energy(menu.cage())), SoulCage.displayAmount(SoulCage.capacity(menu.cage())));
         centered(pose, energy, imageWidth / 2, 79, CYAN);
         centered(pose, text(menu.complete() ? "ready" : "needs_items"), imageWidth / 2, 93, MUTED);
         font.draw(pose, inventory.getDisplayName(), inventoryLabelX, inventoryLabelY, MUTED);

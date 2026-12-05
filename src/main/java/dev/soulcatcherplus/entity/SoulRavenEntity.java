@@ -16,6 +16,7 @@ import net.minecraft.entity.item.ItemEntity;
 import net.minecraft.entity.CreatureEntity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.MobEntity;
+import net.minecraft.entity.MoverType;
 import net.minecraft.entity.ai.attributes.AttributeModifierMap;
 import net.minecraft.entity.ai.attributes.Attributes;
 import net.minecraft.entity.ai.controller.FlyingMovementController;
@@ -153,6 +154,19 @@ public final class SoulRavenEntity extends CreatureEntity implements IFlyingAnim
             return;
         }
         super.travel(input);
+    }
+
+    @Override public void move(MoverType type, Vector3d movement) {
+        boolean previousNoPhysics = noPhysics;
+        if (CompanionBrain.isSoul(this)) {
+            noPhysics = true;
+            setOnGround(false);
+        }
+        try {
+            super.move(type, movement);
+        } finally {
+            noPhysics = previousNoPhysics;
+        }
     }
 
     @Override public void onSyncedDataUpdated(DataParameter<?> parameter) {

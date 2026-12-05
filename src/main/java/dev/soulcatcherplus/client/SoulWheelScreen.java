@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.vertex.VertexFormat;
 import dev.soulcatcherplus.companion.SoulCages;
+import dev.soulcatcherplus.item.SoulCage;
 import dev.soulcatcherplus.network.SoulNetwork;
 import java.util.List;
 import java.util.Locale;
@@ -186,7 +187,7 @@ public final class SoulWheelScreen extends Screen {
         g.drawCenteredString(font, state == null ? new net.minecraft.util.text.TranslationTextComponent("screen.soulcatcherplus.energy")
             : SoulCages.location(state.cageSlot()), CX, CY - 21, SoulTheme.MUTED);
         g.drawCenteredString(font, state == null ? "…" : state.cageCapacity() == 0 ? "—"
-            : state.energy() + " / " + state.cageCapacity(), CX, CY - 3, SoulTheme.TEAL);
+            : SoulCage.displayAmount(state.energy()) + " / " + SoulCage.displayAmount(state.cageCapacity()), CX, CY - 3, SoulTheme.TEAL);
         g.drawCenteredString(font, text("active", state == null ? "—" : state.companions().size()), CX, CY + 17, SoulTheme.MUTED);
         if (companions.isEmpty()) {
             sector(g, COMPANION_INNER, COMPANION_OUTER, 0, TAU, SoulTheme.PANEL);

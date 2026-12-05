@@ -8,6 +8,7 @@ import net.minecraft.util.math.vector.Vector3f;
 import net.minecraft.util.math.vector.Quaternion;
 import net.minecraft.util.math.vector.Matrix4f;
 import dev.soulcatcherplus.network.SoulNetwork;
+import dev.soulcatcherplus.data.SoulSnapshots;
 import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
@@ -41,10 +42,10 @@ final class SoulPreview {
         if (client.level == null) return;
         try {
             var type = ForgeRegistries.ENTITIES.getValue(new ResourceLocation(packet.entityType()));
-            if (type == null || !(type.create(client.level) instanceof MobEntity mob)) {
+            MobEntity mob = SoulSnapshots.createPreview(type, client.level, packet.appearance());
+            if (mob == null) {
                 failed.add(packet.entry()); return;
             }
-            mob.load(packet.appearance().copy());
             dev.soulcatcherplus.api.client.SoulPreviews.mark(mob);
             // A detached preview never joins a level or runs entity ticks. The marker
             // lets it use the exact same dispatcher tint/provider as a summoned soul.
@@ -52,10 +53,6 @@ final class SoulPreview {
             mob.setNoAi(true);
             mob.setHealth(mob.getMaxHealth());
             mob.setPos(0, 0, 0);
-            // Captured poses should not make the model face away from the viewer.
-            mob.yRot = 0; mob.yRotO = 0;
-            mob.yBodyRot = mob.yBodyRotO = mob.yHeadRot = mob.yHeadRotO = 0;
-            mob.xRot = 0;
             cache.put(packet.entry(), mob);
             while (cache.size() > 12) cache.remove(cache.keySet().iterator().next());
         } catch (RuntimeException error) {
@@ -99,6 +96,11 @@ final class SoulPreview {
         dispatcher.setRenderShadow(false);
         dispatcher.overrideCameraOrientation(Quaternion.ONE.copy());
         try {
+            // Apply the preview's pose every frame. Its rotation comes from the matrix above.
+            mob.yRot = mob.yRotO = 0;
+            mob.yBodyRot = mob.yBodyRotO = 0;
+            mob.yHeadRot = mob.yHeadRotO = 0;
+            mob.xRot = mob.xRotO = 0;
             RenderSystem.runAsFancy(() -> dispatcher.render(mob, 0, 0, 0, 0, partialTick,
                 pose, graphics.bufferSource(), 15728880));
             graphics.flush();

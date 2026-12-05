@@ -25,7 +25,7 @@ import net.minecraftforge.fml.network.*;
 import net.minecraftforge.fml.network.simple.SimpleChannel;
 
 public final class SoulNetwork {
-    private static final String VERSION = "17";
+    private static final String VERSION = "21";
     // Even two 256-character UTF-8 strings per row keep a part below 64 KiB.
     public static final int STATE_ROWS_PER_PART = 32;
     // Server-thread-only, weakly held session state: unlike world time this clock runs while paused.
@@ -37,7 +37,8 @@ public final class SoulNetwork {
         new ResourceLocation(SoulCatcherPlus.ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
     @com.github.bsideup.jabel.Desugar
     public record Row(UUID id, String entityType, String name, int cost, double maxHealth, boolean active,
-            long cooldown, String command, SummonRules.Status status, boolean favorite, boolean localizedFormName) {
+            long cooldown, String command, SummonRules.Status status, boolean favorite, boolean localizedFormName,
+            int followTeleportDistance, int aggressionDistance, int defaultAggressionDistance) {
         public String displayName() {
             return localizedFormName ? new net.minecraft.util.text.TranslationTextComponent(name).getString() : name;
         }
@@ -56,7 +57,7 @@ public final class SoulNetwork {
             List<Row> rows = new ArrayList<>();
             for (int i = 0; i < size; i++) rows.add(new Row(b.readUUID(), b.readUtf(256), b.readUtf(256), b.readVarInt(),
                 b.readDouble(), b.readBoolean(), b.readVarLong(), b.readUtf(16), b.readEnum(SummonRules.Status.class),
-                b.readBoolean(), b.readBoolean()));
+                b.readBoolean(), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readVarInt()));
             return new State(open, energy, cageCapacity, cageSlot, activeCount, limit, mode, group, selected, com.google.common.collect.ImmutableList.copyOf(rows));
         }
         void write(PacketBuffer b) {
@@ -70,7 +71,8 @@ public final class SoulNetwork {
             for (Row row : rows) { b.writeUUID(row.id); b.writeUtf(row.entityType, 256); b.writeUtf(row.name, 256); b.writeVarInt(row.cost);
                 b.writeDouble(row.maxHealth); b.writeBoolean(row.active); b.writeVarLong(row.cooldown);
                 b.writeUtf(row.command, 16); b.writeEnum(row.status); b.writeBoolean(row.favorite);
-                b.writeBoolean(row.localizedFormName); }
+                b.writeBoolean(row.localizedFormName); b.writeVarInt(row.followTeleportDistance);
+                b.writeVarInt(row.aggressionDistance); b.writeVarInt(row.defaultAggressionDistance); }
         }
     }
     @com.github.bsideup.jabel.Desugar
@@ -229,6 +231,26 @@ public final class SoulNetwork {
                     () -> dev.soulcatcherplus.client.ClientPackets::showSacrificeTotem));
                 ctx.setPacketHandled(true);
             }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(13, SoulDistanceRequest.class, SoulDistanceRequest::write,
+            SoulDistanceRequest::read, SoulNetwork::soulDistanceRequest, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+    }
+    @com.github.bsideup.jabel.Desugar
+    public record SoulDistanceRequest(UUID entry, boolean aggression, int distance) {
+        static SoulDistanceRequest read(PacketBuffer b) { return new SoulDistanceRequest(b.readUUID(), b.readBoolean(), b.readVarInt()); }
+        void write(PacketBuffer b) { b.writeUUID(entry); b.writeBoolean(aggression); b.writeVarInt(distance); }
+    }
+    private static void soulDistanceRequest(SoulDistanceRequest packet, Supplier<NetworkEvent.Context> supplier) {
+        NetworkEvent.Context context = supplier.get();
+        context.enqueueWork(() -> {
+            ServerPlayerEntity player = context.getSender();
+            if (player == null || !player.isAlive() || player.isSpectator()) return;
+            SoulEntry entry = SoulService.data(player).entries.get(packet.entry);
+            if (entry == null) return;
+            boolean changed = packet.aggression ? entry.setAggressionDistance(packet.distance)
+                : entry.setFollowTeleportDistance(packet.distance);
+            if (changed) SoulService.changed(player);
+        });
+        context.setPacketHandled(true);
     }
     private enum TotemFlash { SHOW }
     public static void showSacrificeTotem(ServerPlayerEntity player) {
@@ -249,8 +271,8 @@ public final class SoulNetwork {
     }
     private static void sendState(ServerPlayerEntity player, boolean openScreen) {
         PlayerSouls data = SoulService.data(player);
-        SoulCages.Active cage = SoulCages.active(player);
-        SummonRules.Context availabilityContext = SoulService.summonContext(player);
+        SoulCages.Pool pool = SoulCages.pool(player);
+        SummonRules.Context availabilityContext = SoulService.summonContext(player, pool);
         List<Row> rows = data.entries.values().stream().map(e -> {
             MobEntity active = SoulService.activeMob(player, e);
             String command = currentCommand(active);
@@ -259,12 +281,13 @@ public final class SoulNetwork {
             boolean localizedForm = form != null && !e.hasCustomName();
             return new Row(e.id, e.entityType, localizedForm ? form.nameKey() : abbreviate(e.name),
                 e.cost, e.maxHealth, e.activeEntity != null, availability.recoverySeconds(), command,
-                availability.status(), data.isFavorite(e.entityType), localizedForm);
+                availability.status(), data.isFavorite(e.entityType), localizedForm, e.followTeleportDistance(),
+                e.aggressionDistance(), (int)Math.round(CompanionBrain.defaultAggressionDistance(active)));
         }).collect(com.google.common.collect.ImmutableList.toImmutableList());
         UUID snapshot = UUID.randomUUID();
         // Always send one part, including an empty collection. Clients apply only a complete snapshot.
         for (int offset = 0; offset < Math.max(1, rows.size()); offset += STATE_ROWS_PER_PART) {
-            State part = new State(openScreen, cage.energy(), cage.capacity(), cage.slot(), availabilityContext.activeCount(), availabilityContext.limit(),
+            State part = new State(openScreen, pool.energy(), pool.capacity(), pool.displaySlot(), availabilityContext.activeCount(), availabilityContext.limit(),
                 data.commandMode, data.commandGroup, data.selected,
                 com.google.common.collect.ImmutableList.copyOf(rows.subList(offset, Math.min(rows.size(), offset + STATE_ROWS_PER_PART))));
             CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StatePart(snapshot, offset, rows.size(), part));
@@ -374,7 +397,7 @@ public final class SoulNetwork {
     }
     private static void sendWheelState(ServerPlayerEntity player) {
         PlayerSouls data = SoulService.data(player);
-        SoulCages.Active cage = SoulCages.active(player);
+        SoulCages.Pool pool = SoulCages.pool(player);
         List<Companion> companions = data.entries.values().stream().filter(e -> e.activeEntity != null).map(entry -> {
             MobEntity mob = SoulService.activeMob(player, entry);
             boolean loaded = mob != null && Float.isFinite(mob.getHealth()) && Float.isFinite(mob.getMaxHealth());
@@ -385,7 +408,7 @@ public final class SoulNetwork {
             return new Companion(entry.id, name, localizedName, loaded ? Math.max(0, mob.getHealth()) : 0,
                 loaded ? Math.max(1, mob.getMaxHealth()) : 0, loaded ? currentCommand(mob) : "", loaded);
         }).collect(com.google.common.collect.ImmutableList.toImmutableList());
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new WheelState(cage.energy(), cage.capacity(), cage.slot(), companions));
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new WheelState(pool.energy(), pool.capacity(), pool.displaySlot(), companions));
     }
     private static void wheelRequest(WheelRequest packet, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();

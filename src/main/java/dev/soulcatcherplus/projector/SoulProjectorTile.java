@@ -107,9 +107,8 @@ public final class SoulProjectorTile extends TileEntity implements ISidedInvento
         try {
             ResourceLocation id = ResourceLocation.tryParse(projection.getString("Type"));
             var type = id == null || !ForgeRegistries.ENTITIES.containsKey(id) ? null : ForgeRegistries.ENTITIES.getValue(id);
-            var entity = type == null ? null : type.create(level);
-            if (!(entity instanceof MobEntity mob)) { displayFailed = true; return null; }
-            mob.load(SoulSnapshots.sanitize(projection.getCompound("Appearance")));
+            MobEntity mob = SoulSnapshots.createPreview(type, level, SoulSnapshots.sanitize(projection.getCompound("Appearance")));
+            if (mob == null) { displayFailed = true; return null; }
             mob.setNoAi(true);
             mob.setHealth(mob.getMaxHealth());
             mob.setPos(0, 0, 0);

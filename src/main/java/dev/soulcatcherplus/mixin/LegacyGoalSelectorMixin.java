@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.Shadow;
 
 @Mixin(value = GoalSelector.class, remap = false)
 public abstract class LegacyGoalSelectorMixin implements LegacyGoals.Access {
-    @Shadow(aliases = "field_220892_d", remap = false) @Final
+    @Shadow(remap = true) @Final
     private Set<PrioritizedGoal> availableGoals;
 
     @Override public Set<PrioritizedGoal> soulcatcherplus$goals() { return availableGoals; }

@@ -4,8 +4,7 @@ package dev.soulcatcherplus.companion;
 import dev.soulcatcherplus.api.*;
 import dev.soulcatcherplus.data.*;
 import dev.soulcatcherplus.network.SoulNetwork;
-import dev.soulcatcherplus.item.SoulScythe;
-import dev.soulcatcherplus.item.SoulCage;
+import dev.soulcatcherplus.item.SoulMedium;
 import dev.soulcatcherplus.enchantment.SoulEnchantments;
 import java.util.UUID;
 import net.minecraft.util.math.BlockPos;
@@ -18,7 +17,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.MobEntity;
-import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.vector.Vector3d;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -30,22 +28,22 @@ public final class SoulService {
         player.displayClientMessage(new net.minecraft.util.text.TranslationTextComponent("message.soulcatcherplus." + key, args), true);
     }
     public static boolean holdsScythe(ServerPlayerEntity player) {
-        return SoulScythe.heldBy(player) != null;
+        return SoulMedium.baseSlots(player) > 0;
     }
     /** Shared equipment-only limit; querying it does not scan the player's soul collection. */
     public static int summonLimit(ServerPlayerEntity player) {
-        SoulScythe scythe = SoulScythe.heldBy(player);
-        return scythe == null ? 0 : scythe.summonLimit() + SoulEnchantments.additionalSlots(player);
+        int baseSlots = SoulMedium.baseSlots(player);
+        if (baseSlots == 0 || baseSlots == SummonRules.UNLIMITED_SLOTS) return baseSlots;
+        return baseSlots + SoulEnchantments.additionalSlots(player);
     }
-    public static SummonRules.Context summonContext(ServerPlayerEntity player) {
-        SoulCages.Active cage = SoulCages.active(player);
+    public static SummonRules.Context summonContext(ServerPlayerEntity player, SoulCages.Pool pool) {
         return SummonRules.context(data(player), summonLimit(player),
-            cage.energy(), cage.capacity(), player.server.overworld().getGameTime());
+            pool.energy(), pool.capacity(), player.server.overworld().getGameTime());
     }
     public static void summon(ServerPlayerEntity player, UUID id) {
         SoulEntry entry = data(player).entries.get(id);
         if (entry == null) return;
-        SummonRules.Context context = summonContext(player);
+        SummonRules.Context context = summonContext(player, SoulCages.pool(player));
         SummonRules.Availability availability = SummonRules.inspect(context, entry);
         if (availability.status() != SummonRules.Status.READY) {
             switch (availability.status()) {
@@ -65,7 +63,7 @@ public final class SoulService {
         if (type == null) { message(player, "missing_mod"); return; }
         Entity created = type.create(player.getLevel());
         if (!(created instanceof MobEntity mob)) { message(player, "unsupported"); return; }
-        ItemStack paidCage = ItemStack.EMPTY;
+        SoulCages.Payment payment = null;
         boolean completed = false;
         try {
             mob.load(SoulSnapshots.sanitize(entry.snapshot()));
@@ -83,12 +81,11 @@ public final class SoulService {
             if (MinecraftForge.EVENT_BUS.post(new SoulEvent.Summon(player, mob))) return;
             SoulNames.update(mob, player);
             // Charge only after integrations approve, before join callbacks can use the companion.
-            SoulCages.Active cage = SoulCages.active(player);
-            if (!SoulCages.spend(player, entry.cost)) {
-                message(player, cage.present() ? "energy_needed" : "cage_needed", entry.cost);
+            payment = SoulCages.trySpend(player, entry.cost);
+            if (payment == null) {
+                message(player, SoulCages.hasCage(player) ? "energy_needed" : "cage_needed", entry.cost);
                 return;
             }
-            paidCage = cage.stack();
             // Canonical identity must be visible to EntityJoinWorldEvent.
             entry.activeEntity = mob.getUUID();
             entry.dimension = player.level.dimension().location().toString();
@@ -107,16 +104,12 @@ public final class SoulService {
             org.apache.logging.log4j.LogManager.getLogger().error("Unable to summon {}", entry.entityType, error);
             message(player, "unsupported");
         } finally {
-            if (!completed && !paidCage.isEmpty()) {
-                // Roll back to the exact charged item, even if a callback moved it to another slot.
-                SoulCage.setEnergy(paidCage, SoulCage.energy(paidCage) + entry.cost);
-                player.inventory.setChanged();
-            }
+            if (!completed && payment != null) payment.refund();
         }
     }
     private static boolean place(MobEntity mob, ServerPlayerEntity player) {
         Vector3d ahead = player.position().add(player.getLookAngle().multiply(3, 0, 3));
-        Vector3d destination = SoulPlacement.findNear(mob, player, ahead);
+        Vector3d destination = SoulPlacement.findForSummon(mob, player, ahead);
         if (destination == null) return false;
         mob.moveTo(destination.x, destination.y, destination.z, player.yRot, 0);
         return true;

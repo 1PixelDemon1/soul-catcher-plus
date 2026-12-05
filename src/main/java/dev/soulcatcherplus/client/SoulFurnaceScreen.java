@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.client;
 
+import dev.soulcatcherplus.item.SoulCage;
+
 import com.mojang.blaze3d.matrix.MatrixStack;
 import dev.soulcatcherplus.furnace.SoulFurnaceMenu;
 import net.minecraft.client.gui.screen.inventory.ContainerScreen;
@@ -34,7 +36,8 @@ public final class SoulFurnaceScreen extends ContainerScreen<SoulFurnaceMenu> {
     }
     @Override protected void renderLabels(MatrixStack pose, int mouseX, int mouseY) {
         font.draw(pose, title, (imageWidth - font.width(title)) / 2f, 9, 0xFFB3E9E7);
-        font.draw(pose, new TranslationTextComponent("screen.soulcatcherplus.soul_furnace_energy", menu.energy(), menu.capacity()),
+        font.draw(pose, new TranslationTextComponent("screen.soulcatcherplus.soul_furnace_energy",
+                SoulCage.displayAmount(menu.energy()), SoulCage.displayAmount(menu.capacity())),
             17, 79, 0xFF6DDDE9);
         font.draw(pose, inventory.getDisplayName(), 17, 94, 0xFF9DB3B7);
     }

@@ -26,6 +26,7 @@ public final class ClientRegistration {
         wrapCageModel(event, SoulCatcherPlus.DIAMOND_CAGE.getId());
         wrapCageModel(event, SoulCatcherPlus.NETHERITE_CAGE.getId());
         wrapCageModel(event, SoulCatcherPlus.SUPREME_CAGE.getId());
+        wrapCageModel(event, SoulCatcherPlus.DEBUG_SOUL_CAGE.getId());
     }
 
     private static void wrapCageModel(ModelBakeEvent event, ResourceLocation itemId) {

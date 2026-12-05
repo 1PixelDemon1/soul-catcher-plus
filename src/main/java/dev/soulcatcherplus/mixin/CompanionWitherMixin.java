@@ -18,11 +18,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = WitherEntity.class, remap = false)
 public abstract class CompanionWitherMixin {
-    @Shadow(aliases = "field_82223_h", remap = false) @Final private int[] nextHeadUpdate;
-    @Shadow(aliases = "field_82224_i", remap = false) @Final private int[] idleHeadUpdates;
-    @Shadow(aliases = "field_82222_j", remap = false) private int destroyBlocksTick;
-    @Shadow(aliases = "field_184744_bE", remap = false) @Final private ServerBossInfo bossEvent;
-    @Shadow(aliases = "func_82216_a", remap = false)
+    @Shadow(remap = true) @Final private int[] nextHeadUpdate;
+    @Shadow(remap = true) @Final private int[] idleHeadUpdates;
+    @Shadow(remap = true) private int destroyBlocksTick;
+    @Shadow(remap = true) @Final private ServerBossInfo bossEvent;
+    @Shadow(remap = true)
     private void performRangedAttack(int head, LivingEntity target) { throw new AssertionError(); }
 
     @Inject(method = {"customServerAiStep", "func_70619_bc"}, at = @At("HEAD"), cancellable = true, remap = false)

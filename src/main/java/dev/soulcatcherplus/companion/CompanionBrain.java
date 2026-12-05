@@ -31,7 +31,7 @@ import net.minecraft.pathfinding.FlyingPathNavigator;
 
 public final class CompanionBrain {
     public static final String OWNER = "scp_owner", ENTRY = "scp_entry", MODE = "scp_mode";
-    private static final int AGGRESSIVE_RANGE = 16, HARD_TELEPORT_RADIUS = 64;
+    private static final int AGGRESSIVE_RANGE = 16;
     private static final int FOLLOW_DISTANCE = 4, STUCK_TICKS = 100, TELEPORT_RETRY_TICKS = 20;
     // Server-thread-only transient state; values hold positions, never a strong reference to the mob.
     private static final Map<MobEntity, ReturnProgress> RETURNS = new WeakHashMap<>();
@@ -70,6 +70,10 @@ public final class CompanionBrain {
         return target != mob && target.isAlive() && !allied(mob, target)
             && !(target instanceof PlayerEntity p && (p.isCreative() || p.isSpectator()))
             && mob.canAttack(target);
+    }
+    public static boolean isFriendlyTarget(LivingEntity attacker, LivingEntity target) {
+        return target != null && attacker instanceof MobEntity mob && !mob.level.isClientSide
+            && isSoul(mob) && allied(mob, target);
     }
     public static void installStandardGoals(MobEntity mob) {
         resetReturn(mob);
@@ -115,8 +119,11 @@ public final class CompanionBrain {
         }
         if (mob.getTarget() != null && !canAttack(mob, mob.getTarget())) mob.setTarget(null);
         Mode mode = mode(mob);
-        boolean returning = updateReturn(mob, player, mode);
-        if (!returning) updateCombat(mob, player, mode);
+        double followRange = followsOwner(mode) ? followRange(mob) : 0;
+        double aggressionDistance = entry.aggressionDistance() == SoulEntry.AUTO_DISTANCE
+            ? defaultAggressionDistance(followRange) : entry.aggressionDistance();
+        boolean returning = updateReturn(mob, player, mode, entry, followRange, aggressionDistance);
+        if (!returning) updateCombat(mob, player, mode, aggressionDistance * aggressionDistance);
         SoulAdapters.get(mob).tick(mob, player);
         if (returning) mob.setTarget(null);
         mob.setPersistenceRequired();
@@ -131,8 +138,16 @@ public final class CompanionBrain {
         return Double.isFinite(range) && range >= FOLLOW_DISTANCE ? range : SoulAdapter.DEFAULT_FOLLOW_RANGE;
     }
 
+    public static double defaultAggressionDistance(MobEntity mob) {
+        return mob == null ? SoulEntry.DEFAULT_AGGRESSION_DISTANCE : defaultAggressionDistance(followRange(mob));
+    }
+    private static double defaultAggressionDistance(double range) {
+        return Math.max(SoulEntry.DEFAULT_AGGRESSION_DISTANCE, range);
+    }
+
     /** This watchdog runs even if a native goal prevents our return goal from starting. */
-    private static boolean updateReturn(MobEntity mob, ServerPlayerEntity player, Mode mode) {
+    private static boolean updateReturn(MobEntity mob, ServerPlayerEntity player, Mode mode, SoulEntry entry,
+            double followRange, double aggressionDistance) {
         double distance = mob.distanceToSqr(player);
         if (!followsOwner(mode) || distance <= FOLLOW_DISTANCE * FOLLOW_DISTANCE) {
             resetReturn(mob);
@@ -140,11 +155,15 @@ public final class CompanionBrain {
         }
         ReturnProgress progress = RETURNS.get(mob);
         long now = mob.level.getGameTime();
-        double range = followRange(mob);
-        double teleportRange = Math.max(HARD_TELEPORT_RADIUS, range);
-        // Aggressive companions finish their current fight until the hard leash
-        // is crossed. An idle companion still returns at the ordinary follow range.
-        double returnRange = mode == Mode.AGGRESSIVE && mob.getTarget() != null ? teleportRange : range;
+        boolean fighting = mob.getTarget() != null;
+        int idleDistance = entry.followTeleportDistance() == SoulEntry.AUTO_DISTANCE
+            ? SoulEntry.DEFAULT_FOLLOW_TELEPORT : entry.followTeleportDistance();
+        double teleportRange = fighting ? aggressionDistance : idleDistance;
+        if (fighting && distance <= teleportRange * teleportRange) {
+            resetReturn(mob);
+            return false;
+        }
+        double returnRange = fighting ? teleportRange : Math.min(followRange, teleportRange);
         if (progress == null) {
             if (distance <= returnRange * returnRange) return false;
             progress = new ReturnProgress(mob.position(), now);
@@ -175,22 +194,20 @@ public final class CompanionBrain {
             return now - lastProgressAt >= STUCK_TICKS;
         }
     }
-    private static void updateCombat(MobEntity mob, ServerPlayerEntity player, Mode mode) {
-        if (mode == Mode.FOLLOW && mob.getTarget() != null && !insideCombatArea(mob, mob.getTarget(), player))
-            mob.setTarget(null);
+    private static void updateCombat(MobEntity mob, ServerPlayerEntity player, Mode mode, double aggressionDistanceSq) {
         if (mode == Mode.WAIT) mob.setTarget(null);
         else if (mode == Mode.GUARD) {
             guard(mob);
         } else if (mode == Mode.AGGRESSIVE) {
-            if (mob.getTarget() == null) findHostile(mob, player);
+            if (mob.getTarget() == null) findHostile(mob, player, aggressionDistanceSq);
         } else if (mob.getTarget() == null) {
             LivingEntity attacker = player.getLastHurtByMob();
             LivingEntity victim = player.getLastHurtMob();
             if (attacker != null && player.tickCount - player.getLastHurtByMobTimestamp() < 200
-                    && mob.distanceToSqr(attacker) < 32 * 32 && insideCombatArea(mob, attacker, player)
+                    && mob.distanceToSqr(attacker) < 32 * 32 && insideCombatArea(attacker, player, aggressionDistanceSq)
                     && canAttack(mob, attacker)) mob.setTarget(attacker);
             else if (victim != null && player.tickCount - player.getLastHurtMobTimestamp() < 200
-                    && mob.distanceToSqr(victim) < 32 * 32 && insideCombatArea(mob, victim, player)
+                    && mob.distanceToSqr(victim) < 32 * 32 && insideCombatArea(victim, player, aggressionDistanceSq)
                     && canAttack(mob, victim)) mob.setTarget(victim);
         }
     }
@@ -201,9 +218,8 @@ public final class CompanionBrain {
                 || mob.getTarget().distanceToSqr(Vector3d.atCenterOf(guard)) > 16 * 16)) mob.setTarget(null);
         if (mob.getTarget() == null) findEnemy(mob, guard);
     }
-    private static boolean insideCombatArea(MobEntity mob, LivingEntity target, ServerPlayerEntity player) {
-        double range = followRange(mob);
-        return target.distanceToSqr(player) <= range * range;
+    private static boolean insideCombatArea(LivingEntity target, ServerPlayerEntity player, double aggressionDistanceSq) {
+        return target.distanceToSqr(player) <= aggressionDistanceSq;
     }
     /** Try loaded positions near the owner without recreating the mob or changing its orders. */
     public static boolean teleportToOwner(MobEntity mob, ServerPlayerEntity player) {
@@ -225,10 +241,10 @@ public final class CompanionBrain {
                 && e.distanceToSqr(net.minecraft.util.math.vector.Vector3d.atCenterOf(guard)) < 16 * 16)
             .stream().min(java.util.Comparator.comparingDouble(mob::distanceToSqr)).ifPresent(mob::setTarget);
     }
-    private static void findHostile(MobEntity mob, ServerPlayerEntity owner) {
+    private static void findHostile(MobEntity mob, ServerPlayerEntity owner, double aggressionDistanceSq) {
         mob.level.getEntitiesOfClass(MobEntity.class, mob.getBoundingBox().inflate(AGGRESSIVE_RANGE),
             target -> canAttack(mob, target) && mob.distanceToSqr(target) <= AGGRESSIVE_RANGE * AGGRESSIVE_RANGE
-                && insideCombatArea(mob, target, owner)
+                && insideCombatArea(target, owner, aggressionDistanceSq)
                 && mob.getSensing().canSee(target) && SoulAdapters.get(target).isHostile(target, owner))
             .stream().min(java.util.Comparator.comparingDouble(mob::distanceToSqr)).ifPresent(mob::setTarget);
     }

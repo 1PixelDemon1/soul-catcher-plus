@@ -64,7 +64,7 @@ public final class SoulRemnant extends Entity {
         }
     }
     @Override public ActionResultType interact(PlayerEntity player, Hand hand) {
-        if (!(player.getItemInHand(hand).getItem() instanceof dev.soulcatcherplus.item.SoulScythe)) return ActionResultType.PASS;
+        if (!dev.soulcatcherplus.item.SoulMedium.worksWith(player.getItemInHand(hand))) return ActionResultType.PASS;
         if (player instanceof ServerPlayerEntity server && availableTo(server) && !collect(server)) return ActionResultType.FAIL;
         return ActionResultType.sidedSuccess(level.isClientSide);
     }
@@ -81,7 +81,7 @@ public final class SoulRemnant extends Entity {
 
     /** A silent eligibility check for collectors; no scythe is required for raven delivery. */
     public boolean canCollect(ServerPlayerEntity player) {
-        if (!availableTo(player) || !SoulCages.active(player).present()) return false;
+        if (!availableTo(player) || !SoulCages.hasCage(player)) return false;
         PlayerSouls data = SoulService.data(player);
         return data.entries.size() < PlayerSouls.MAX_ENTRIES || knownBy(data);
     }
@@ -89,7 +89,7 @@ public final class SoulRemnant extends Entity {
     /** Shared, server-authoritative collection path for right-click and physical raven delivery. */
     public boolean collect(ServerPlayerEntity player) {
         if (!availableTo(player) || player.distanceToSqr(this) > 6 * 6) return false;
-        if (!SoulCages.active(player).present()) { SoulService.message(player, "cage_needed"); return false; }
+        if (!SoulCages.hasCage(player)) { SoulService.message(player, "cage_needed"); return false; }
         PlayerSouls data = SoulService.data(player);
         boolean known = knownBy(data);
         if (!known) {

@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Reuse the synced hovering phase ID; this controller never visits native End waypoints. */
 @Mixin(value = PhaseManager.class, remap = false)
 public abstract class CompanionDragonPhaseMixin {
-    @Shadow(aliases = "field_188760_b", remap = false) @Final private EnderDragonEntity dragon;
+    @Shadow(remap = true) @Final private EnderDragonEntity dragon;
     @Unique private IPhase soulcatcherplus$phase;
 
     @Inject(method = {"getCurrentPhase", "func_188756_a"}, at = @At("HEAD"), cancellable = true, remap = false)
