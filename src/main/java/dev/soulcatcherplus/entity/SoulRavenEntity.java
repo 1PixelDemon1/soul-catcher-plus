@@ -22,6 +22,7 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -136,6 +137,19 @@ public final class SoulRavenEntity extends PathfinderMob {
         if (perched) {
             navigation.stop();
             setDeltaMovement(Vec3.ZERO);
+        }
+    }
+
+    @Override public void move(MoverType type, Vec3 movement) {
+        boolean previousNoPhysics = noPhysics;
+        if (CompanionBrain.isSoul(this)) {
+            noPhysics = true;
+            setOnGround(false);
+        }
+        try {
+            super.move(type, movement);
+        } finally {
+            noPhysics = previousNoPhysics;
         }
     }
 

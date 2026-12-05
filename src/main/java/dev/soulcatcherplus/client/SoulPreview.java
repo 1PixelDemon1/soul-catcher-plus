@@ -36,10 +36,10 @@ final class SoulPreview {
         if (client.level == null) return;
         try {
             var type = ForgeRegistries.ENTITY_TYPES.getValue(Identifier.parse(packet.entityType()));
-            if (type == null || !(type.create(client.level, net.minecraft.world.entity.EntitySpawnReason.LOAD) instanceof Mob mob)) {
+            Mob mob = dev.soulcatcherplus.data.SoulSnapshots.createPreview(type, client.level, packet.appearance());
+            if (mob == null) {
                 failed.add(packet.entry()); return;
             }
-            dev.soulcatcherplus.data.SoulNbt.restore(mob, packet.appearance().copy());
             dev.soulcatcherplus.api.client.SoulPreviews.mark(mob);
             // A detached preview never joins a level or runs entity ticks. The marker
             // lets it use the exact same dispatcher tint/provider as a summoned soul.

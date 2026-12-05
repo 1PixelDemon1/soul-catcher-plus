@@ -1,0 +1,22 @@
+{
+  "name": "guide.soulcatcherplus.equipment.seal.name",
+  "category": "soulcatcherplus:equipment",
+  "icon": "soulcatcherplus:soul_seal",
+  "sortnum": 8,
+  "pages": [
+    {
+      "type": "text",
+      "title": "guide.soulcatcherplus.equipment.seal.name",
+      "text": "guide.soulcatcherplus.equipment.seal.page0"
+    },
+    {
+      "type": "text",
+      "title": "guide.soulcatcherplus.equipment.seal.name",
+      "text": "guide.soulcatcherplus.equipment.seal.page1"
+    },
+    {
+      "type": "crafting",
+      "recipe": "soulcatcherplus:soul_seal"
+    }
+  ]
+}

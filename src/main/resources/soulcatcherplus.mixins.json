@@ -14,7 +14,13 @@
     "CompanionDragonBreathMixin",
     "CompanionDragonFightMixin",
     "CompanionWaitMovementMixin",
-    "SoulTotemMixin"
+    "SoulTotemMixin",
+    "SoulMediumInteractionMixin",
+    "CompanionAttackMixin",
+    "CompanionBrainMemoryMixin",
+    "CompanionTargetPredicateMixin",
+    "CompanionPiglinMixin",
+    "CompanionPiglinBruteMixin"
   ],
   "client": [
     "client.SoulEntityRenderMixin",

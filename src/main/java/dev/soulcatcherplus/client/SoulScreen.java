@@ -4,11 +4,13 @@ package dev.soulcatcherplus.client;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import dev.soulcatcherplus.companion.SoulCages;
+import dev.soulcatcherplus.data.SoulEntry;
 import dev.soulcatcherplus.data.SummonRules;
 import dev.soulcatcherplus.data.SoulBalance;
 import dev.soulcatcherplus.network.SoulNetwork;
 import java.util.*;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.ConfirmScreen;
@@ -39,6 +41,8 @@ public final class SoulScreen extends Screen {
     private float scale = 1, originX, originY;
     private boolean turning;
     private SoulButton primary, previousForm, nextForm, follow, wait, guard, aggressive, teleport, scope, recallAll, forget;
+    private SoulDistanceSlider followTeleport, aggressionDistance;
+    private SoulButton resetFollowTeleport, resetAggressionDistance;
 
     private record SoulGroup(String entityType, List<SoulNetwork.Row> forms) {
         SoulNetwork.Row active() { return forms.stream().filter(SoulNetwork.Row::active).findFirst().orElse(null); }
@@ -195,16 +199,16 @@ public final class SoulScreen extends Screen {
         scale = Math.max(0.25f, Math.min(1.5f, Math.min((width - 12f) / W, (height - 12f) / H)));
         originX = (width - W * scale) / 2;
         originY = (height - H * scale) / 2;
-        button(592, 19, 16, 20, net.minecraft.network.chat.Component.literal("×"), SoulButton.Style.SUBTLE, this::onClose).hint(text("close"));
+        button(592, 19, 16, 20, net.minecraft.network.chat.Component.literal("Г—"), SoulButton.Style.SUBTLE, this::onClose).hint(text("close"));
         searchBox = addRenderableWidget(new EditBox(font, 30, 92, 132, 12, text("search")));
         searchBox.setBordered(false);
         searchBox.setTextColor(SoulTheme.LIGHT);
         searchBox.setMaxLength(80);
         searchBox.setValue(query);
         searchBox.setResponder(this::searchChanged);
-        previousForm = button(198, 245, 24, 22, net.minecraft.network.chat.Component.literal("‹"), SoulButton.Style.SUBTLE,
+        previousForm = button(198, 245, 24, 22, net.minecraft.network.chat.Component.literal("вЂ№"), SoulButton.Style.SUBTLE,
             () -> changeForm(-1)).hint(text("previous_form"));
-        nextForm = button(390, 245, 24, 22, net.minecraft.network.chat.Component.literal("›"), SoulButton.Style.SUBTLE,
+        nextForm = button(390, 245, 24, 22, net.minecraft.network.chat.Component.literal("вЂє"), SoulButton.Style.SUBTLE,
             () -> changeForm(1)).hint(text("next_form"));
         forget = button(234, 276, 144, 18, text("forget"), SoulButton.Style.DANGER, this::confirmForget)
             .hint(text("forget_hint"));
@@ -215,6 +219,12 @@ public final class SoulScreen extends Screen {
             if (active == null) send(SoulNetwork.Action.SUMMON);
             else send(SoulNetwork.Action.RECALL, active.id());
         });
+        followTeleport = addRenderableWidget(new SoulDistanceSlider(false, 192));
+        resetFollowTeleport = button(548, 192, 44, 16, text("follow_teleport_reset"), SoulButton.Style.SUBTLE,
+            followTeleport::reset);
+        aggressionDistance = addRenderableWidget(new SoulDistanceSlider(true, 210));
+        resetAggressionDistance = button(548, 210, 44, 16, text("follow_teleport_reset"), SoulButton.Style.SUBTLE,
+            aggressionDistance::reset);
         follow = button(448, 231, 70, 20, text("follow_short"), SoulButton.Style.SUBTLE,
             () -> send(SoulNetwork.Action.FOLLOW)).hint(text("follow_hint"));
         wait = button(522, 231, 70, 20, text("wait"), SoulButton.Style.SUBTLE,
@@ -330,6 +340,13 @@ public final class SoulScreen extends Screen {
         teleport.active = state.group() ? state.rows().stream().anyMatch(SoulNetwork.Row::active) : active != null;
         teleport.setMessage(text(state.group() ? "teleport_all" : "teleport"));
         String command = displayedCommand(active);
+        followTeleport.showFor(row);
+        aggressionDistance.showFor(row);
+        resetFollowTeleport.visible = resetAggressionDistance.visible = row != null;
+        resetFollowTeleport.active = row != null && !followTeleport.isDefault();
+        resetAggressionDistance.active = row != null && !aggressionDistance.isDefault();
+        if (row == null && (getFocused() instanceof SoulDistanceSlider
+                || getFocused() == resetFollowTeleport || getFocused() == resetAggressionDistance)) setFocused(null);
         follow.selected(command.equals("FOLLOW"));
         wait.selected(command.equals("WAIT"));
         guard.selected(command.equals("GUARD"));
@@ -373,8 +390,8 @@ public final class SoulScreen extends Screen {
         g.text(font, title, 50, 19, SoulTheme.LIGHT, false);
         g.text(font, text("subtitle"), 50, 34, SoulTheme.MUTED, false);
         metric(g, 333, 119, SoulCages.location(state.cageSlot()),
-            state.cageCapacity() == 0 ? "—" : state.energy() + " / " + state.cageCapacity(), SoulTheme.TEAL);
-        metric(g, 460, 125, text("capacity_label"), state.activeCount() + " / " + state.summonLimit(), SoulTheme.GOLD);
+            state.cageCapacity() == 0 ? "—" : dev.soulcatcherplus.item.SoulCage.displayAmount(state.energy()) + " / " + dev.soulcatcherplus.item.SoulCage.displayAmount(state.cageCapacity()), SoulTheme.TEAL);
+        metric(g, 460, 125, text("capacity_label"), state.activeCount() + " / " + SummonRules.displayLimit(state.summonLimit()), SoulTheme.GOLD);
         SoulTheme.panel(g, 18, 60, 156, 240);
         SoulTheme.panel(g, 182, 60, 248, 240);
         SoulTheme.panel(g, 438, 60, 164, 240);
@@ -468,11 +485,11 @@ public final class SoulScreen extends Screen {
         String health = row == null ? "—" : java.math.BigDecimal.valueOf(row.maxHealth())
             .setScale(1, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
         g.text(font, health, 592 - font.width(health), 137, SoulTheme.GOLD, false);
-        g.textWithWordWrap(font, summonHint(), 449, 195, 140, SoulTheme.MUTED);
-        g.fill(448, 225, 592, 226, SoulTheme.BORDER);
+        if (!followTeleport.visible) g.textWithWordWrap(font, summonHint(), 449, 195, 140, SoulTheme.MUTED);
+        g.fill(448, 228, 592, 229, SoulTheme.BORDER);
     }
     private String fit(String text, int width) {
-        return font.width(text) <= width ? text : font.plainSubstrByWidth(text, width - font.width("…")) + "…";
+        return font.width(text) <= width ? text : font.plainSubstrByWidth(text, width - font.width("вЂ¦")) + "вЂ¦";
     }
     private double localX(double x) { return (x - originX) / scale; }
     private double localY(double y) { return (y - originY) / scale; }
@@ -527,7 +544,87 @@ public final class SoulScreen extends Screen {
         }
         return super.keyPressed(event);
     }
-    @Override public void removed() { preview.clear(); }
+    @Override public boolean keyReleased(net.minecraft.client.input.KeyEvent event) {
+        boolean handled = super.keyReleased(event);
+        commitDistances();
+        return handled;
+    }
+    @Override public void removed() {
+        if (followTeleport != null) commitDistances();
+        preview.clear();
+    }
+    private void commitDistances() {
+        followTeleport.commit();
+        aggressionDistance.commit();
+    }
+
+    private final class SoulDistanceSlider extends AbstractSliderButton {
+        private final boolean aggression;
+        private UUID entry;
+        private boolean dirty;
+        private int pendingUntil;
+        private int setting, defaultAggression = SoulEntry.DEFAULT_AGGRESSION_DISTANCE;
+
+        SoulDistanceSlider(boolean aggression, int y) {
+            super(448, y, 96, 16, Component.empty(), 0);
+            this.aggression = aggression;
+        }
+
+        void showFor(SoulNetwork.Row row) {
+            visible = active = row != null;
+            UUID id = row == null ? null : row.id();
+            boolean selectionChanged = !Objects.equals(entry, id);
+            if (selectionChanged) {
+                commit();
+                entry = id;
+                dirty = false;
+                pendingUntil = 0;
+            }
+            if (row == null || dirty) return;
+            int confirmed = aggression ? row.aggressionDistance() : row.followTeleportDistance();
+            if (setting == confirmed) pendingUntil = 0;
+            if (ticks >= pendingUntil && (selectionChanged || setting != confirmed
+                    || defaultAggression != row.defaultAggressionDistance())) {
+                defaultAggression = row.defaultAggressionDistance();
+                setSetting(confirmed);
+            }
+        }
+
+        private int distance() {
+            return SoulEntry.MIN_FOLLOW_TELEPORT
+                + (int)Math.round(value * (SoulEntry.MAX_FOLLOW_TELEPORT - SoulEntry.MIN_FOLLOW_TELEPORT));
+        }
+        boolean isDefault() { return setting == SoulEntry.AUTO_DISTANCE; }
+
+        private void setSetting(int setting) {
+            this.setting = setting;
+            int distance = setting;
+            if (isDefault()) distance = aggression ? Math.min(defaultAggression, SoulEntry.MAX_FOLLOW_TELEPORT)
+                : SoulEntry.DEFAULT_FOLLOW_TELEPORT;
+            value = (distance - SoulEntry.MIN_FOLLOW_TELEPORT)
+                / (double)(SoulEntry.MAX_FOLLOW_TELEPORT - SoulEntry.MIN_FOLLOW_TELEPORT);
+            updateMessage();
+        }
+        void reset() {
+            setSetting(SoulEntry.AUTO_DISTANCE);
+            dirty = true;
+            commit();
+        }
+        void commit() {
+            if (!dirty || entry == null || minecraft.getConnection() == null) return;
+            SoulNetwork.sendToServer(new SoulNetwork.SoulDistanceRequest(entry, aggression, setting));
+            dirty = false;
+            pendingUntil = ticks + 40;
+        }
+        @Override protected void updateMessage() {
+            if (!aggression) setMessage(isDefault() ? text("follow_teleport_auto") : text("follow_teleport", setting));
+            else setMessage(isDefault() ? text("aggression_distance_auto") : text("aggression_distance", setting));
+        }
+        @Override protected void applyValue() {
+            setting = distance();
+            dirty = true;
+        }
+    }
     // Minecraft applies this pause to an unpublished integrated server, not multiplayer/LAN.
     @Override public boolean isPauseScreen() { return true; }
 }

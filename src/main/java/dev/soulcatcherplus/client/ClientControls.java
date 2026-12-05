@@ -29,7 +29,7 @@ public final class ClientControls {
 
     static boolean canUseMenus(Minecraft client) {
         return client.level != null && client.player != null && client.player.isAlive()
-            && !client.player.isSpectator() && SoulScythe.heldBy(client.player) != null
+            && !client.player.isSpectator() && dev.soulcatcherplus.item.SoulMedium.baseSlots(client.player) > 0
             && client.getConnection() != null && client.isWindowActive();
     }
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent.Post event) {

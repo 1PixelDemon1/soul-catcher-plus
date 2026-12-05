@@ -182,7 +182,7 @@ public final class SoulWheelScreen extends Screen {
         g.centeredText(font, state == null ? net.minecraft.network.chat.Component.translatable("screen.soulcatcherplus.energy")
             : SoulCages.location(state.cageSlot()), CX, CY - 21, SoulTheme.MUTED);
         g.centeredText(font, state == null ? "…" : state.cageCapacity() == 0 ? "—"
-            : state.energy() + " / " + state.cageCapacity(), CX, CY - 3, SoulTheme.TEAL);
+            : dev.soulcatcherplus.item.SoulCage.displayAmount(state.energy()) + " / " + dev.soulcatcherplus.item.SoulCage.displayAmount(state.cageCapacity()), CX, CY - 3, SoulTheme.TEAL);
         g.centeredText(font, text("active", state == null ? "—" : state.companions().size()), CX, CY + 17, SoulTheme.MUTED);
         if (companions.isEmpty()) {
             sector(g, COMPANION_INNER, COMPANION_OUTER, 0, TAU, SoulTheme.PANEL);

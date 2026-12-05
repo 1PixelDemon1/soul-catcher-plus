@@ -64,7 +64,8 @@ public enum ForgottenForm {
         save(snapshot);
         snapshot.remove("CustomName");
         snapshot.remove("CustomNameVisible");
-        SoulEntry form = new SoulEntry(UUID.randomUUID(), active.entityType, nameKey(), snapshot, active.maxHealth);
+        SoulEntry form = new SoulEntry(UUID.randomUUID(), active.entityType, nameKey(), snapshot, active.maxHealth,
+            active.equipmentIdentity());
         PlayerSouls collection = SoulService.data(owner);
         if (collection.entries.values().stream().anyMatch(entry -> SoulVariants.same(entry, form))) {
             SoulService.message(owner, "form_already_known", Component.translatable(nameKey()));

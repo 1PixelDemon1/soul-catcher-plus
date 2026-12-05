@@ -31,7 +31,7 @@ public final class SoulNetwork {
             Optional<NetworkDirection> direction) {
         CHANNEL.messageBuilder(type,id,direction.orElseThrow()).encoder(encoder).decoder(decoder).consumerNetworkThread(handler).add();
     }
-    private static final int VERSION = 17;
+    private static final int VERSION = 21;
     // Even two 256-character UTF-8 strings per row keep a part below 64 KiB.
     public static final int STATE_ROWS_PER_PART = 32;
     private static final int MAX_PREVIEW_BYTES = 16 * 1024;
@@ -42,7 +42,8 @@ public final class SoulNetwork {
     }
     public static final SimpleChannel CHANNEL = ChannelBuilder.named(Identifier.fromNamespaceAndPath(SoulCatcherPlus.ID,"main")).networkProtocolVersion(VERSION).simpleChannel();
     public record Row(UUID id, String entityType, String name, int cost, double maxHealth, boolean active,
-            long cooldown, String command, SummonRules.Status status, boolean favorite, boolean localizedFormName) {
+            long cooldown, String command, SummonRules.Status status, boolean favorite, boolean localizedFormName,
+            int followTeleportDistance, int aggressionDistance, int defaultAggressionDistance) {
         public String displayName() {
             return localizedFormName ? Component.translatable(name).getString() : name;
         }
@@ -59,7 +60,8 @@ public final class SoulNetwork {
             if (size < 0 || size > STATE_ROWS_PER_PART) throw new IllegalArgumentException("Invalid soul state part size");
             List<Row> rows = new ArrayList<>();
             for (int i = 0; i < size; i++) rows.add(new Row(b.readUUID(), b.readUtf(256), b.readUtf(256), b.readVarInt(),
-                b.readDouble(), b.readBoolean(), b.readVarLong(), b.readUtf(16), b.readEnum(SummonRules.Status.class), b.readBoolean(), b.readBoolean()));
+                b.readDouble(), b.readBoolean(), b.readVarLong(), b.readUtf(16), b.readEnum(SummonRules.Status.class),
+                b.readBoolean(), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readVarInt()));
             return new State(open, energy, cageCapacity, cageSlot, activeCount, limit, mode, group, selected, com.google.common.collect.ImmutableList.copyOf(rows));
         }
         void write(FriendlyByteBuf b) {
@@ -72,7 +74,9 @@ public final class SoulNetwork {
             b.writeVarInt(rows.size());
             for (Row row : rows) { b.writeUUID(row.id); b.writeUtf(row.entityType, 256); b.writeUtf(row.name, 256); b.writeVarInt(row.cost);
                 b.writeDouble(row.maxHealth); b.writeBoolean(row.active); b.writeVarLong(row.cooldown);
-                b.writeUtf(row.command, 16); b.writeEnum(row.status); b.writeBoolean(row.favorite); b.writeBoolean(row.localizedFormName); }
+                b.writeUtf(row.command, 16); b.writeEnum(row.status); b.writeBoolean(row.favorite);
+                b.writeBoolean(row.localizedFormName); b.writeVarInt(row.followTeleportDistance);
+                b.writeVarInt(row.aggressionDistance); b.writeVarInt(row.defaultAggressionDistance); }
         }
     }
     public record StatePart(UUID snapshot, int offset, int total, State state) {
@@ -217,7 +221,25 @@ public final class SoulNetwork {
                     () -> dev.soulcatcherplus.client.ClientPackets::showSacrificeTotem));
                 context.setPacketHandled(true);
             }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        registerMessage(13, SoulDistanceRequest.class, SoulDistanceRequest::write,
+            SoulDistanceRequest::read, SoulNetwork::soulDistanceRequest, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.build();
+    }
+    public record SoulDistanceRequest(UUID entry, boolean aggression, int distance) {
+        static SoulDistanceRequest read(FriendlyByteBuf b) { return new SoulDistanceRequest(b.readUUID(), b.readBoolean(), b.readVarInt()); }
+        void write(FriendlyByteBuf b) { b.writeUUID(entry); b.writeBoolean(aggression); b.writeVarInt(distance); }
+    }
+    private static void soulDistanceRequest(SoulDistanceRequest packet, net.minecraftforge.event.network.CustomPayloadEvent.Context context) {
+        context.enqueueWork(() -> {
+            ServerPlayer player = context.getSender();
+            if (player == null || !player.isAlive() || player.isSpectator()) return;
+            SoulEntry entry = SoulService.data(player).entries.get(packet.entry);
+            if (entry == null) return;
+            boolean changed = packet.aggression ? entry.setAggressionDistance(packet.distance)
+                : entry.setFollowTeleportDistance(packet.distance);
+            if (changed) SoulService.changed(player);
+        });
+        context.setPacketHandled(true);
     }
     public static void sendAltarCollection(ServerPlayer player) { sendState(player, false); }
     private enum TotemFlash { SHOW }
@@ -275,8 +297,8 @@ public final class SoulNetwork {
     }
     private static void sendState(ServerPlayer player, boolean openScreen) {
         PlayerSouls data = SoulService.data(player);
-        SoulCages.Active cage = SoulCages.active(player);
-        SummonRules.Context availabilityContext = SoulService.summonContext(player);
+        SoulCages.Pool pool = SoulCages.pool(player);
+        SummonRules.Context availabilityContext = SoulService.summonContext(player, pool);
         List<Row> rows = data.entries.values().stream().map(e -> {
             Mob active = SoulService.activeMob(player, e);
             String command = currentCommand(active);
@@ -285,12 +307,13 @@ public final class SoulNetwork {
             boolean localizedForm = form != null && !e.hasCustomName();
             return new Row(e.id, e.entityType, localizedForm ? form.nameKey() : abbreviate(e.name),
                 e.cost, e.maxHealth, e.activeEntity != null, availability.recoverySeconds(), command,
-                availability.status(), data.isFavorite(e.entityType), localizedForm);
+                availability.status(), data.isFavorite(e.entityType), localizedForm, e.followTeleportDistance(),
+                e.aggressionDistance(), (int)Math.round(CompanionBrain.defaultAggressionDistance(active)));
         }).collect(com.google.common.collect.ImmutableList.toImmutableList());
         UUID snapshot = UUID.randomUUID();
         // Always send one part, including an empty collection. Clients apply only a complete snapshot.
         for (int offset = 0; offset < Math.max(1, rows.size()); offset += STATE_ROWS_PER_PART) {
-            State part = new State(openScreen, cage.energy(), cage.capacity(), cage.slot(), availabilityContext.activeCount(), availabilityContext.limit(),
+            State part = new State(openScreen, pool.energy(), pool.capacity(), pool.displaySlot(), availabilityContext.activeCount(), availabilityContext.limit(),
                 data.commandMode, data.commandGroup, data.selected,
                 com.google.common.collect.ImmutableList.copyOf(rows.subList(offset, Math.min(rows.size(), offset + STATE_ROWS_PER_PART))));
             CHANNEL.send(new StatePart(snapshot, offset, rows.size(), part), PacketDistributor.PLAYER.with(player));
@@ -362,7 +385,7 @@ public final class SoulNetwork {
     }
     private static void sendWheelState(ServerPlayer player) {
         PlayerSouls data = SoulService.data(player);
-        SoulCages.Active cage = SoulCages.active(player);
+        SoulCages.Pool pool = SoulCages.pool(player);
         List<Companion> companions = data.entries.values().stream().filter(e -> e.activeEntity != null).map(entry -> {
             Mob mob = SoulService.activeMob(player, entry);
             boolean loaded = mob != null && Float.isFinite(mob.getHealth()) && Float.isFinite(mob.getMaxHealth());
@@ -373,7 +396,7 @@ public final class SoulNetwork {
             return new Companion(entry.id, name, localizedName, loaded ? Math.max(0, mob.getHealth()) : 0,
                 loaded ? Math.max(1, mob.getMaxHealth()) : 0, loaded ? currentCommand(mob) : "", loaded);
         }).collect(com.google.common.collect.ImmutableList.toImmutableList());
-        CHANNEL.send(new WheelState(cage.energy(), cage.capacity(), cage.slot(), companions), PacketDistributor.PLAYER.with(player));
+        CHANNEL.send(new WheelState(pool.energy(), pool.capacity(), pool.displaySlot(), companions), PacketDistributor.PLAYER.with(player));
     }
     private static void wheelRequest(WheelRequest packet, net.minecraftforge.event.network.CustomPayloadEvent.Context context) {
         context.enqueueWork(() -> {

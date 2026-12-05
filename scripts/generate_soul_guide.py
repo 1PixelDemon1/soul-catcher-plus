@@ -77,7 +77,7 @@ def paginate(text):
 
 def write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
 
 
 def tr(key, en, ru):
@@ -163,19 +163,26 @@ def main():
     entry('basics/capture', ('Your first soul', 'Первая душа'), 'soulcatcherplus:textures/entity/soul_remnant/small.png', 0, [
         ('Begin with simple equipment and your first soul. A good catcher learns to care for companions as well as summon them.$(br2)To catch a soul, you will need a scythe and a soul cage. Keep the cage in your offhand or on your hotbar.$(br2)Switch the scythe to Harvest mode and use it on a creature — right mouse button by default. A mark will appear. It fades quickly: defeat the creature before the bond breaks.$(br2)A glowing soul will remain after your victory. Use the scythe on it to preserve the captured form in your bestiary. Only you can claim a soul bearing your mark.$(br2)Do not linger: an unattended trace will soon fade away.',
          'Начни с простого снаряжения и первой души. Хороший ловец умеет не только призывать спутников, но и беречь их.$(br2)Для ловли понадобятся коса и клетка душ. Держи клетку во второй руке или на панели быстрого доступа.$(br2)Переключи косу в режим «Сбор» и примени её к существу — по умолчанию правой кнопкой мыши. На нём появится метка. Она недолговечна: успей одержать победу, пока связь не оборвалась.$(br2)После победы останется светящаяся душа. Примени к ней косу, чтобы сохранить пойманный облик в бестиарии. Забрать отмеченную тобой душу сможешь только ты.$(br2)Не медли: оставленный без внимания след вскоре рассеется.')])
+    entry('basics/shrine', ('Abandoned shrine', 'Заброшенное святилище'), 'minecraft:soul_sand', 5, [
+        ('Old catchers left small shrines among the trees and on the plains.$(br2)If you find one, look among the stones for soul sand. A little of it will help you make your first tools.',
+         'Старые ловцы оставляли небольшие святилища среди деревьев и на равнинах.$(br2)Если встретишь такое святилище, поищи среди камней песок душ. Он пригодится для первых поделок.')])
     entry('basics/energy', ('Soul energy', 'Энергия душ'), 'soulcatcherplus:iron_soul_cage', 1, [
         ('Victories fill your cages with energy. Both you and your summoned companions can gather it.$(br2)This power sustains a summon. The mightier the creature, the more energy it takes to bring it back into the world.$(br2)A captured form remains in your bestiary. Once a bond is made, you can call upon that soul again, as long as you have the strength to summon it.',
          'Победы наполняют клетки энергией. Её собираешь и ты, и твои призванные спутники.$(br2)Эта сила поддерживает призыв. Чем могущественнее существо, тем больше энергии потребуется, чтобы вернуть его в мир.$(br2)Пойманный облик остаётся в бестиарии. Однажды установив связь, ты сможешь вновь обращаться к этой душе, пока хватает сил для призыва.')])
     entry('basics/collection', ('The bestiary', 'Бестиарий'), 'soulcatcherplus:soul_icon', 2, [
-        ('Hold a scythe in either hand and open the bestiary with its assigned key — O by default.$(br2)Choose a captured soul and summon it. Make sure your party has room and your cage holds enough energy.$(br2)Different creature forms can be found and preserved separately. Especially mighty souls are marked in purple.$(br2)Mark your favorite companions with a star to find them more easily. Here you can also choose the tint of their spectral forms or release an unwanted soul forever.',
-         'Возьми косу в любую руку и открой бестиарий назначенной клавишей — по умолчанию O.$(br2)Выбери пойманную душу и призови её. Убедись, что в отряде есть свободное место, а в клетке достаточно энергии.$(br2)Разные облики существ можно находить и сохранять отдельно. Особенно могучие души отмечены фиолетовым.$(br2)Отметь любимых спутников звёздочкой, чтобы быстрее находить их среди остальных. Здесь же можно подобрать оттенок их призрачных обликов или навсегда отпустить ненужную душу.')])
+        ('Hold a scythe in either hand and open the bestiary with its assigned key — O by default.$(br2)Choose a captured soul and summon it. Make sure your party has room and your cages hold enough energy.',
+         'Возьми косу в любую руку и открой бестиарий назначенной клавишей — по умолчанию O.$(br2)Выбери пойманную душу и призови её. Убедись, что в отряде есть свободное место, а в клетках достаточно энергии.'),
+        ('The bestiary can remember several forms of the same creature. Look at their gear: a horse with a saddle can be kept as a separate form from one without. Especially mighty souls are marked in purple.',
+         'Бестиарий может хранить несколько обликов одного существа. Присмотрись к снаряжению: лошадь с седлом и лошадь без него можно сохранить как разные облики. Особенно могучие души отмечены фиолетовым.'),
+        ('Mark your favorite companions with a star. Here you can also change the color and transparency of their spectral forms or release an unwanted form forever.',
+         'Отмечай любимых спутников звёздочкой. Здесь же можно настроить цвет и прозрачность призрачных обликов или навсегда отпустить ненужный облик.')])
     entry('basics/orders', ('Orders', 'Приказы'), 'soulcatcherplus:diamond_soul_scythe', 3, [
         ('With a scythe in hand, hold the command wheel key — R by default. Point at a companion, then at an order, and release the key.$(br2)Returning the pointer to the center clears your choice. All creatures lets you address the entire party.',
          'С косой в руке удерживай клавишу кольца приказов — по умолчанию R. Наведи указатель на спутника, затем на приказ и отпусти клавишу.$(br2)Возврат указателя в центр снимает выбор. «Все существа» позволяет обратиться ко всему отряду.'),
-        ('$(thing)Follow$() — accompany you, defend you and help against those you strike. A companion that strays too far will leave the fight to return.',
-         '$(thing)Следовать$() — сопровождать тебя, защищать и помогать против тех, кого ты ударил. Слишком отдалившись, спутник оставит бой и вернётся.'),
-        ('$(thing)Aggressive$() — follow you and seek nearby hostile creatures. Once fighting, the soul keeps its chosen enemy instead of following your every step.$(br2)Only when you are beyond teleport range will it abandon the fight and try to return. Without a target, it follows normally.',
-         '$(thing)Агрессия$() — следовать за тобой и искать врагов поблизости. Вступив в бой, душа продолжит сражаться с выбранной целью, не отвлекаясь на твои перемещения.$(br2)Лишь за пределом телепортации она оставит бой и попытается вернуться. Без цели спутник следует за тобой как обычно.'),
+        ('$(thing)Follow$() — accompany you, defend you and help against those you strike.$(br2)$(thing)Aggressive$() — follow you and seek out hostile creatures. In both orders, a soul with a target can stay in the fight until it reaches its aggression limit.',
+         '$(thing)Следовать$() — сопровождать тебя, защищать и помогать против тех, кого ты ударил.$(br2)$(thing)Агрессия$() — следовать за тобой и самостоятельно искать врагов. При обоих приказах душа с целью может продолжать бой в пределах дальности агрессии.'),
+        ('Select a soul in the bestiary to set its ranges. $(thing)Teleport$() sets how far it can stray without a target. $(thing)Aggression$() sets how far it searches for enemies and how far it can chase them. Set a slider to Auto to restore the usual range.',
+         'Выбери душу в бестиарии, чтобы настроить её дальности. $(thing)Перенос$() задаёт, как далеко она может уйти без цели. $(thing)Агрессия$() задаёт дальность поиска врагов и предел погони. Положение «Авто» возвращает обычную дальность.'),
         ('$(thing)Wait$() — stay in place and stop fighting.$(br2)$(thing)Guard$() — defend the place where you stood when giving the order. The companion watches for nearby monsters and pursues them around that post.',
          '$(thing)Ждать$() — оставаться на месте и прекратить бой.$(br2)$(thing)Охранять$() — защищать место, где ты стоял при отдаче приказа. Спутник ищет поблизости монстров и преследует их в пределах своего поста.'),
         ('$(thing)Teleport$() — bring a companion close, keeping its health and orders. A guard takes up a new post beside you.',
@@ -192,8 +199,10 @@ def main():
         ('A scythe is both a weapon and a bond with your party. A finer tool lets you lead more companions.$(br2)Begin with an iron scythe. In time, diamond and netherite may take its place. A netherite scythe requires a smithing table and a diamond base.$(br2)The supreme scythe is made from bones and a Nether Star. It is a tool for a catcher ready to gather a powerful party.$(br2)Scythes accept sword enchantments. Do not neglect these charms when seeking dangerous prey.',
          'Коса служит оружием и удерживает связь с отрядом. Более совершенное орудие позволяет вести за собой больше спутников.$(br2)Начни с железной косы. Позже её место смогут занять алмазная и незеритовая. Для незеритовой понадобится кузнечный стол и алмазная основа.$(br2)Высшую косу создают из костей и звезды Незера. Это орудие для ловца, готового собрать вокруг себя сильный отряд.$(br2)Косы принимают зачарования мечей. Не пренебрегай чарами, отправляясь за опасной добычей.')])
     entry('equipment/cages', ('Soul cages', 'Клетки душ'), 'soulcatcherplus:supreme_soul_cage', 1, [
-        ('The blue light inside a cage reveals the energy held within. A finer vessel can hold a greater reserve.$(br2)An iron cage will serve you at first. Diamond and netherite will prepare you for more demanding summons. The supreme cage is made from bones and a Nether Star.$(br2)Summoning uses the cage in your offhand. If there is none, it uses the leftmost cage on your hotbar.$(br2)The energy for a single summon must be held in one cage. When gathering your spoils, a full vessel passes the excess to the next available cages.',
-         'Голубое свечение внутри клетки выдаёт заключённую в ней энергию. Чем лучше сосуд, тем больший запас он способен удержать.$(br2)Железная клетка пригодится в начале пути. Алмазная и незеритовая позволят готовиться к более требовательным призывам. Высшую создают из костей и звезды Незера.$(br2)Для призыва используется клетка во второй руке. Если её там нет — самая левая клетка на панели быстрого доступа.$(br2)Энергия для одного призыва должна находиться в одной клетке. При сборе добычи заполненный сосуд передаёт излишек следующим доступным клеткам.')])
+        ('The blue light inside a cage reveals the energy held within. A finer vessel can hold a greater reserve.$(br2)An iron cage will serve you at first. Diamond and netherite will prepare you for more demanding summons. The supreme cage is made from bones and a Nether Star.',
+         'Голубое свечение внутри клетки выдаёт заключённую в ней энергию. Чем лучше сосуд, тем больший запас он способен удержать.$(br2)Железная клетка пригодится в начале пути. Алмазная и незеритовая позволят готовиться к более требовательным призывам. Высшую создают из костей и звезды Незера.'),
+        ('The cages in your offhand and on your hotbar share one reserve. When one fills, the next takes the overflow. A demanding summon can draw from several cages at once.',
+         'Клетки во второй руке и на панели быстрого доступа образуют общий запас. Когда одна клетка заполнится, энергия пойдёт в следующую. Для сложного призыва можно взять энергию сразу из нескольких клеток.')])
     # Recipe-only entry: each pair of pages is a full spread, independent of prose pagination.
     entry('equipment/blueprints', ('Drawings', 'Чертежи'), 'minecraft:crafting_table', 2, [
         crafting('soul_scythe', 'diamond_soul_scythe'),
@@ -213,9 +222,19 @@ def main():
          'Крадучись, примени мотыгу к растению как костную муку.$(br2)Для подкормки держи заряженную клетку в другой руке или на панели быстрого доступа.'),
         crafting('soulbound_hoe', smithing=True)])
     entry('equipment/bow', ('Soul Energy Bow', 'Лук душ'), 'soulcatcherplus:soul_energy_bow', 7, [
-        ('The bow shapes soul energy into a shot. Keep a charged cage in your other hand or on your hotbar.',
-         'Лук превращает энергию душ в снаряд. Для выстрела держи заряженную клетку в другой руке или на панели быстрого доступа.'),
+        ('The bow shapes soul energy into a shot. Keep a charged cage in your other hand or on your hotbar.$(br2)A foe felled by this bow can replenish your reserve even while your scythe is put away.',
+         'Лук превращает энергию душ в снаряд. Для выстрела держи заряженную клетку в другой руке или на панели быстрого доступа.$(br2)Победа из лука пополнит запас душ, даже если коса убрана.'),
         crafting('soul_energy_bow', smithing=True)])
+    entry('equipment/seal', ('Soul Seal', 'Печать души'), 'soulcatcherplus:soul_seal', 8, [
+        ('A soul can learn to carry new gear. Use a seal on your summoned companion to record its current state in the bestiary.$(br2)If you fit your horse with armor and press a seal to it, it can return with that armor the next time you summon it.',
+         'Спутник может обзавестись новым снаряжением. Примени печать к своей призванной душе, чтобы бестиарий запомнил её нынешний облик.$(br2)Если надеть на лошадь броню и приложить печать, она сможет вернуться в этой броне при следующем призыве.'),
+        crafting('soul_seal')])
+    entry('equipment/conduit', ('Soul Conduit', 'Проводник душ'), 'soulcatcherplus:soul_conduit', 9, [
+        ('A fragment of a scythe can carry its bond into another item. At a smithing table, put your chosen item in the base slot and the conduit in the addition slot.',
+         'Осколок косы может передать её силу другому предмету. На кузнечном столе положи предмет в паз для основы, а проводник в паз для материала.'),
+        ('An item bearing $(thing)Soul Medium$() lets you catch souls and give orders as you would with a scythe. While held, it provides one companion slot before armor enchantments.',
+         'Предмет с эффектом «$(thing)Проводник душ$()» позволяет ловить души и отдавать приказы, как с косой. Пока он в руке, он даёт одно место в отряде без учёта чар на броне.'),
+        crafting('soul_conduit')])
 
     entry('enchantments/harvester', ('Soul Harvester', 'Жнец душ'), 'soulcatcherplus:soul_scythe', 0, [
         ('An enchanted scythe helps draw more energy from your victories.$(br2)Keep it in your hand when going into battle, and your cage will fill more generously.',
@@ -235,8 +254,10 @@ def main():
          'Положи в алтарь бумагу и заряженную клетку. Выбери облик из бестиария и создай свиток за указанную цену.$(br2)Облик останется у тебя. Копию можно передать другому ловцу.'),
         crafting('soul_transfer_altar')])
     entry('forgotten/raven', ('Soul Raven', 'Призрачный ворон'), 'soulcatcherplus:forgotten_soul_scroll', 2, [
-        ('A small raven rests on its owner’s shoulder and watches for nearby spoils.$(br2)It seeks items and souls that you can claim, gathers several finds and brings them back. If your inventory is full, the spoils will be left at your feet.$(br2)You will need a cage to receive the souls it brings.$(br2)The raven is no fighter. Take care of your collector.',
-         'Небольшой ворон отдыхает на плече своего хозяина и следит за оставленной поблизости добычей.$(br2)Он разыскивает предметы и доступные тебе души, подбирает несколько находок и приносит их обратно. Если в твоём инвентаре нет места, добыча останется у ног.$(br2)Для принятия принесённых душ нужна клетка.$(br2)Ворон не создан для сражений. Береги своего собирателя.')])
+        ('The raven watches for spoils from your shoulder. It can slip through walls to find dropped items and souls you can claim.',
+         'Ворон высматривает добычу с твоего плеча. Он может пролететь сквозь стену за брошенными предметами и душами, которые ты можешь забрать.'),
+        ('The raven brings back several finds at a time. If your pack is full, it leaves the spoils at your feet.$(br2)Keep a cage to receive the souls it brings.',
+         'Ворон приносит по нескольку находок за раз. Если сумка полна, он оставит добычу у твоих ног.$(br2)Чтобы принимать принесённые души, держи при себе клетку.')])
     entry('forgotten/courier', ('Soul Courier', 'Призрачный курьер'), 'minecraft:ender_chest', 3, [
         ('A little skeleton carries an Ender Chest much heavier than itself. Use the courier to reach your storage far from home.$(br2)Other travelers can call upon it too. Each will see their own belongings.$(br2)The courier waits patiently while its chest is open. Even if its summon ends, the contents of your storage will remain safe.',
          'Маленький скелет несёт эндер-сундук, который заметно тяжелее его самого. Воспользуйся курьером, чтобы добраться до своего хранилища вдали от дома.$(br2)Другие путешественники тоже могут обращаться к нему. Каждый увидит собственные вещи.$(br2)Пока сундук открыт, курьер терпеливо ждёт. Даже если его призыв оборвётся, содержимое хранилища останется в сохранности.')])
@@ -245,8 +266,10 @@ def main():
          'Шаман сопровождает отряд с посохом и амулетом. Своими обрядами он укрепляет тебя и союзные души, помогая им сражаться и оправляться от ран.$(br2)Держись поблизости, чтобы его помощь не прерывалась.$(br2)Сам шаман избегает боя. Позаботься о его защите — и он позаботится о тех, кого ты ведёшь за собой.')])
 
     entry('devices/pylon', ('Soul Pylon', 'Пилон душ'), 'soulcatcherplus:soul_pylon', 0, [
-        ('Open the pylon and place a soul scroll and a charged cage inside.$(br2)The pylon draws from the cage to summon the soul as a guardian that patrols nearby.',
-         'Открой меню пилона и вложи в него свиток души и заряженную клетку.$(br2)Пилон черпает энергию из клетки и призывает стража, который охраняет место вокруг пилона.'),
+        ('Open the pylon and place a soul scroll and a charged cage inside. The pylon draws from the cage to summon a guardian to patrol nearby.',
+         'Открой меню пилона и вложи в него свиток души и заряженную клетку. Пилон черпает энергию из клетки и призывает стража, который охраняет окрестности.'),
+        ('Victories replenish the cage. A fallen guardian can return while energy remains.$(br2)A raven gathers items and leaves them around its pylon.',
+         'Победы стража наполняют клетку. Павшего стража можно призвать снова, пока есть энергия.$(br2)Ворон собирает предметы и оставляет их вокруг пилона.'),
         crafting('soul_pylon')])
     entry('devices/projector', ('Soul Projector', 'Проектор душ'), 'soulcatcherplus:soul_projector', 1, [
         ('Place a scroll inside to display an image of its soul above the projector.',
@@ -258,10 +281,10 @@ def main():
         crafting('soul_fueled_furnace')])
 
     entry('commands/energy', ('Set soul energy', 'Запас энергии'), 'soulcatcherplus:iron_soul_cage', 0, [
-        ('$(thing)/soulcatcher energy <amount>$()$(br2)Sets the energy stored in your active cage. It replaces the current amount rather than adding to it.$(br2)Example:$(br)/soulcatcher energy 500',
-         '$(thing)/soulcatcher energy <число>$()$(br2)Устанавливает запас энергии в активной клетке. Заменяет текущее значение, а не прибавляет к нему.$(br2)Пример:$(br)/soulcatcher energy 500'),
-        ('Keep a cage in your offhand or hotbar. The offhand takes priority; otherwise the leftmost hotbar cage is used.$(br2)The input range is 0 to 1000000. The stored amount is capped at the cage’s actual capacity. Zero empties it.',
-         'Держи клетку во второй руке или на панели быстрого доступа. Приоритет у второй руки, затем у самой левой клетки панели.$(br2)Допустимы числа от 0 до 1000000. Запас ограничен фактической вместимостью клетки. Ноль опустошает её.'),
+        ('$(thing)/soulcatcher energy <amount>$()$(br2)Sets your combined cage reserve to the given amount.$(br2)Example:$(br)/soulcatcher energy 500',
+         '$(thing)/soulcatcher energy <число>$()$(br2)Устанавливает общий запас клеток равным указанному числу.$(br2)Пример:$(br)/soulcatcher energy 500'),
+        ('The command fills the offhand cage first, then hotbar cages from left to right. The input range is 0 to 1000000, bounded by the cages’ combined capacity. Zero empties them.',
+         'Команда заполняет сначала клетку во второй руке, затем клетки на панели быстрого доступа слева направо. Допустимы числа от 0 до 1000000 в пределах общей вместимости. Ноль опустошает клетки.'),
         ('This command acts on the player running it.$(br2)From the server console, run it as a player:$(br)/execute as Steve run soulcatcher energy 500',
          'Команда работает с клеткой игрока, от имени которого выполняется.$(br2)Из консоли сервера можно выполнить её от имени игрока:$(br)/execute as Steve run soulcatcher energy 500')])
     entry('commands/scroll', ('Give a soul scroll', 'Выдача свитков'), 'soulcatcherplus:soul_scroll', 1, [

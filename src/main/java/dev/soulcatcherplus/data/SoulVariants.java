@@ -9,8 +9,8 @@ import net.minecraft.resources.Identifier;
 /** Appearance-only defaults. Custom adapters can describe their own saved forms. */
 public final class SoulVariants {
     private static final List<String> APPEARANCE_KEYS = com.google.common.collect.ImmutableList.of(
-        "Variant", "variant", "Color", "color", "CatType", "RabbitType", "Type", "Size",
-        "VillagerData", "Skin", "skin", "Texture", "texture", "IsBaby", "Sheared",
+        "Variant", "variant", "Color", "color", "CatType", "RabbitType", "Type", "type", "Size",
+        "VillagerData", "Skin", "skin", "sex", "Texture", "texture", "IsBaby", "Sheared",
         "CollarColor", "Sitting", "Angry", "PuffState", "MainGene", "HiddenGene", "powered");
 
     public static CompoundTag appearance(CompoundTag snapshot) {
@@ -44,7 +44,7 @@ public final class SoulVariants {
     }
 
     public static boolean same(SoulEntry first, SoulEntry second) {
-        if (!first.entityType.equals(second.entityType)) return false;
+        if (!first.entityType.equals(second.entityType) || !first.hasSameEquipment(second)) return false;
         var adapter = SoulAdapters.get(Identifier.parse(first.entityType));
         return adapter.variantData(first.snapshot()).equals(adapter.variantData(second.snapshot()));
     }

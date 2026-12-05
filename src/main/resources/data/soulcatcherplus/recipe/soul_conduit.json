@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " D ",
+    "GSG",
+    " G "
+  ],
+  "key": {
+    "D": "minecraft:diamond",
+    "G": "minecraft:gold_ingot",
+    "S": "soulcatcherplus:soul_scythe"
+  },
+  "result": {
+    "id": "soulcatcherplus:soul_conduit"
+  }
+}

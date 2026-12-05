@@ -1,0 +1,13 @@
+{
+  "name": "guide.soulcatcherplus.basics.shrine.name",
+  "category": "soulcatcherplus:basics",
+  "icon": "minecraft:soul_sand",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "text",
+      "title": "guide.soulcatcherplus.basics.shrine.name",
+      "text": "guide.soulcatcherplus.basics.shrine.page0"
+    }
+  ]
+}
