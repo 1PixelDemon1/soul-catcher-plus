@@ -44,7 +44,13 @@ public final class SoulVisuals {
         MultiBufferSource source = buffers instanceof CompanionBuffers spectral ? spectral.delegate() : buffers;
         if (!CompanionBrain.isSoul(entity)) return source;
         var renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity);
-        ResourceLocation texture = renderer.getTextureLocation(entity);
+        ResourceLocation texture;
+        try {
+            texture = renderer.getTextureLocation(entity);
+        } catch (UnsupportedOperationException ignored) {
+            return source;
+        }
+        if (texture == null) return source;
         ResourceLocation type = entity.getType().builtInRegistryHolder().key().location();
         return new CompanionBuffers(source, type, texture, SoulAppearances.of(entity));
     }

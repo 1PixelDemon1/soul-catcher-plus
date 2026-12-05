@@ -40,10 +40,10 @@ final class SoulPreview {
         if (client.level == null) return;
         try {
             var type = ForgeRegistries.ENTITY_TYPES.getValue(new ResourceLocation(packet.entityType()));
-            if (type == null || !(type.create(client.level) instanceof Mob mob)) {
+            Mob mob = dev.soulcatcherplus.data.SoulSnapshots.createPreview(type, client.level, packet.appearance());
+            if (mob == null) {
                 failed.add(packet.entry()); return;
             }
-            mob.load(packet.appearance().copy());
             dev.soulcatcherplus.api.client.SoulPreviews.mark(mob);
             if (spectral) mob.getPersistentData().putUUID(dev.soulcatcherplus.companion.CompanionBrain.OWNER, new UUID(0,0));
             mob.setNoAi(true);

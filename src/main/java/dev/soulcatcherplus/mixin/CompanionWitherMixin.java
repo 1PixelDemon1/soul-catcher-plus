@@ -22,10 +22,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = WitherBoss.class, remap = false)
 public abstract class CompanionWitherMixin extends Monster {
-    @Shadow(aliases = "f_31427_", remap = false) @Final private int[] nextHeadUpdate;
-    @Shadow(aliases = "f_31428_", remap = false) @Final private int[] idleHeadUpdates;
-    @Shadow(aliases = "f_31429_", remap = false) private int destroyBlocksTick;
-    @Shadow(aliases = "f_31430_", remap = false) @Final private ServerBossEvent bossEvent;
+    @Shadow(remap = true) @Final private int[] nextHeadUpdate;
+    @Shadow(remap = true) @Final private int[] idleHeadUpdates;
+    @Shadow(remap = true) private int destroyBlocksTick;
+    @Shadow(remap = true) @Final private ServerBossEvent bossEvent;
     @Shadow(aliases = "m_31457_", remap = false)
     private void performRangedAttack(int head, LivingEntity target) { throw new AssertionError(); }
 

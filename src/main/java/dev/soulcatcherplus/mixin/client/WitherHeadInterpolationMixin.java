@@ -11,10 +11,10 @@ import org.spongepowered.asm.mixin.Shadow;
 /** Vanilla already saves both samples; render them at the same time as the body. */
 @Mixin(value = WitherBoss.class, remap = false)
 public abstract class WitherHeadInterpolationMixin implements WitherHeadInterpolation {
-    @Shadow(aliases = "f_31423_", remap = false) @Final private float[] xRotHeads;
-    @Shadow(aliases = "f_31424_", remap = false) @Final private float[] yRotHeads;
-    @Shadow(aliases = "f_31425_", remap = false) @Final private float[] xRotOHeads;
-    @Shadow(aliases = "f_31426_", remap = false) @Final private float[] yRotOHeads;
+    @Shadow(remap = true) @Final private float[] xRotHeads;
+    @Shadow(remap = true) @Final private float[] yRotHeads;
+    @Shadow(remap = true) @Final private float[] xRotOHeads;
+    @Shadow(remap = true) @Final private float[] yRotOHeads;
 
     @Override public float soulcatcherplus$headYaw(int head, float partialTick) {
         return Mth.rotLerp(partialTick, yRotOHeads[head], yRotHeads[head]);

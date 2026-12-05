@@ -31,7 +31,7 @@ public final class SoulRavenCollectGoal extends Goal {
     private ServerPlayer owner;
     private BlockPos pylon;
     private Entity target;
-    private long nextSearch, tripDeadline, returnDeadline, nextPath, nextSweep;
+    private long nextSearch, tripDeadline, returnDeadline, nextSweep;
 
     public SoulRavenCollectGoal(SoulRavenEntity raven) {
         this.raven = raven;
@@ -51,7 +51,12 @@ public final class SoulRavenCollectGoal extends Goal {
 
     @Override public boolean canContinueToUse() { return canUse(); }
 
-    @Override public void start() { returnDeadline = raven.level.getGameTime() + TRIP_TIMEOUT; }
+    @Override public boolean requiresUpdateEveryTick() { return true; }
+
+    @Override public void start() {
+        raven.getNavigation().stop();
+        returnDeadline = raven.level.getGameTime() + TRIP_TIMEOUT;
+    }
 
     @Override public void stop() {
         target = null;
@@ -80,13 +85,13 @@ public final class SoulRavenCollectGoal extends Goal {
                 else {
                     Vec3 drop = RavenPylonDrop.find(raven.level, pylon);
                     if (drop != null) deliverToPylon(drop, now);
-                    restNearPylon(home, now);
+                    restNearPylon(home);
                 }
             }
             else {
                 collectNearby(now);
                 Vec3 destination = pylon == null ? anchor.add(0, 1.3, 0) : home;
-                flyTo(destination.x, destination.y, destination.z, RETURN_SPEED, now);
+                flyTo(destination.x, destination.y, destination.z, RETURN_SPEED);
             }
             return;
         }
@@ -98,12 +103,11 @@ public final class SoulRavenCollectGoal extends Goal {
                 if (raven.distanceToSqr(target) <= 1.4 * 1.4 && raven.hasLineOfSight(target)) {
                     if (!raven.takeCargo(target)) ignore(target, now);
                     target = null;
-                    nextPath = 0;
                     nextSweep = 0;
                     collectNearby(now);
                 } else {
                     double speed = raven.distanceToSqr(target) < 4 * 4 ? APPROACH_SPEED : FETCH_SPEED;
-                    flyTo(target.getX(), target.getY() + 0.7, target.getZ(), speed, now);
+                    flyTo(target.getX(), target.getY() + 0.7, target.getZ(), speed);
                 }
                 return;
             }
@@ -119,14 +123,13 @@ public final class SoulRavenCollectGoal extends Goal {
             }
             if (target != null) {
                 tripDeadline = now + TRIP_TIMEOUT;
-                nextPath = 0;
                 raven.setPerched(false);
                 return;
             }
         }
-        if (pylon != null) restNearPylon(home, now);
+        if (pylon != null) restNearPylon(home);
         else if (raven.position().distanceToSqr(home) < 1.2 * 1.2) raven.setPerched(true);
-        else flyTo(home.x, home.y, home.z, RETURN_SPEED, now);
+        else flyTo(home.x, home.y, home.z, RETURN_SPEED);
     }
 
     private boolean available(Entity entity, long now) {
@@ -188,23 +191,17 @@ public final class SoulRavenCollectGoal extends Goal {
         return raven.level.noCollision(raven, raven.getBoundingBox().move(home.subtract(raven.position())));
     }
 
-    private void restNearPylon(Vec3 home, long now) {
+    private void restNearPylon(Vec3 home) {
         if (raven.isPerched()) return;
         if (raven.position().distanceToSqr(home) < 1.2 * 1.2 && canRestAt(home)) {
             raven.setPos(home.x, home.y, home.z);
             raven.setPerched(true);
-        } else flyTo(home.x, home.y, home.z, RETURN_SPEED, now);
+        } else flyTo(home.x, home.y, home.z, RETURN_SPEED);
     }
 
-    private void flyTo(double x, double y, double z, double speed, long now) {
+    private void flyTo(double x, double y, double z, double speed) {
         raven.setPerched(false);
-        raven.getNavigation().setSpeedModifier(speed);
-        if (now >= nextPath) {
-            nextPath = now + 10;
-            raven.getNavigation().moveTo(x, y, z, speed);
-        }
-        // Near a floating pickup/shoulder there may be no navigable endpoint block.
-        if (raven.getNavigation().isDone()) raven.getMoveControl().setWantedPosition(x, y, z, speed);
+        raven.getMoveControl().setWantedPosition(x, y, z, speed);
         raven.getLookControl().setLookAt(x, y, z);
     }
 

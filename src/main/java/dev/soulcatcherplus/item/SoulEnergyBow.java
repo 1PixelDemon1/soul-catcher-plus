@@ -29,7 +29,7 @@ public final class SoulEnergyBow extends BowItem {
 
     @Override public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
         ItemStack bow = player.getItemInHand(hand);
-        boolean hasEnergy = !SoulCages.chargedEquipmentCage(player, COST).isEmpty();
+        boolean hasEnergy = SoulCages.canSpend(player, COST);
         InteractionResultHolder<ItemStack> event = ForgeEventFactory.onArrowNock(bow, world, player, hand, hasEnergy);
         if (event != null) return event;
         if (!hasEnergy) return InteractionResultHolder.fail(bow);
@@ -40,10 +40,10 @@ public final class SoulEnergyBow extends BowItem {
     @Override public void releaseUsing(ItemStack bow, Level world, LivingEntity user, int timeLeft) {
         if (!(user instanceof ServerPlayer player)) return;
         int charge = ForgeEventFactory.onArrowLoose(bow, world, player, getUseDuration(bow) - timeLeft,
-            !SoulCages.chargedEquipmentCage(player, COST).isEmpty());
+            SoulCages.canSpend(player, COST));
         if (charge < 0) return;
         float power = getPowerForTime(charge);
-        if (power < .1f || SoulCages.chargedEquipmentCage(player, COST).isEmpty()) return;
+        if (power < .1f || !SoulCages.canSpend(player, COST)) return;
         SoulBoltEntity bolt = new SoulBoltEntity(player, world);
         bolt.shootFromRotation(player, player.getXRot(), player.getYRot(), 0, power * 3, 1);
         bolt.setCritArrow(power == 1);
@@ -54,7 +54,7 @@ public final class SoulEnergyBow extends BowItem {
         if (EnchantmentHelper.getItemEnchantmentLevel(Enchantments.FLAMING_ARROWS, bow) > 0) bolt.setSecondsOnFire(100);
         if (!world.addFreshEntity(bolt)) return;
         // A Forge spawn callback can change the inventory.
-        if (SoulCages.spendEquipment(player, COST).isEmpty()) {
+        if (SoulCages.trySpend(player, COST) == null) {
             bolt.discard();
             return;
         }

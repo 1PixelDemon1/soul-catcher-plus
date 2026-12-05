@@ -43,6 +43,7 @@ configurations { playtestMods { transitive = false } }
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     if (project.hasProperty('withPatchouli')) runtimeOnly fg.deobf('maven.modrinth:patchouli:1.19.2-77-forge')
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     if (project.hasProperty('withTwilightForest')) runtimeOnly fg.deobf('curse.maven:the-twilight-forest-227639:4389567')
     if (project.hasProperty('withMowzies')) {
@@ -61,6 +62,19 @@ tasks.withType(JavaCompile).configureEach {
     options.release = 17
     options.compilerArgs += ['-Xmaxerrs', '500']
 }
+// Carry the annotation processor's Shadow mappings into the runtime JAR.
+// Mixin aliases cannot resolve members widened by another mod's access transformer.
+def mixinMappings = layout.buildDirectory.file('generated/mixin/mappings.tsrg')
+tasks.named('compileJava', JavaCompile).configure {
+    dependsOn 'createMcpToSrg'
+    options.compilerArgs += [
+        '-AmappingTypes=tsrg',
+        "-AreobfTsrgFile=${layout.buildDirectory.file('createMcpToSrg/output.tsrg').get().asFile}",
+        "-AoutTsrgFile=${mixinMappings.get().asFile}"
+    ]
+    outputs.file(mixinMappings)
+}
+tasks.matching { it.name == 'reobfJar' }.configureEach { extraMappings.from(mixinMappings) }
 tasks.matching { it.name in ['runClient', 'runServer'] }.configureEach {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
 }

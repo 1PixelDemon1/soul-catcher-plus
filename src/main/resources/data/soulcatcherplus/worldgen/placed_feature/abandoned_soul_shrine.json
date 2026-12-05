@@ -1,0 +1,6 @@
+{
+  "feature": "soulcatcherplus:abandoned_soul_shrine",
+  "placement": [
+    { "type": "minecraft:rarity_filter", "chance": 96 }
+  ]
+}

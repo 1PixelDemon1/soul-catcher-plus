@@ -10,6 +10,11 @@
       "text": "guide.soulcatcherplus.devices.pylon.page0"
     },
     {
+      "type": "text",
+      "title": "guide.soulcatcherplus.devices.pylon.name",
+      "text": "guide.soulcatcherplus.devices.pylon.page1"
+    },
+    {
       "type": "crafting",
       "recipe": "soulcatcherplus:soul_pylon"
     }

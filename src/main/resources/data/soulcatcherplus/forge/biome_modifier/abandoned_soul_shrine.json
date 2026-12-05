@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#soulcatcherplus:has_abandoned_soul_shrine",
+  "features": "soulcatcherplus:abandoned_soul_shrine",
+  "step": "surface_structures"
+}
