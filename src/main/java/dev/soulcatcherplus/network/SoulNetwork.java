@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.network;
 
+import dev.soulcatcherplus.entity.SoulWyrmEntity;
+
 import net.minecraft.network.chat.Component;
 
 import dev.soulcatcherplus.SoulCatcherPlus;
@@ -27,7 +29,7 @@ import net.minecraftforge.network.*;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class SoulNetwork {
-    private static final String VERSION = "21";
+    private static final String VERSION = "23";
     // Even two 256-character UTF-8 strings per row keep a part below 64 KiB.
     public static final int STATE_ROWS_PER_PART = 32;
     // Server-thread-only, weakly held session state: unlike world time this clock runs while paused.
@@ -220,6 +222,22 @@ public final class SoulNetwork {
             }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(13, SoulDistanceRequest.class, SoulDistanceRequest::write,
             SoulDistanceRequest::read, SoulNetwork::soulDistanceRequest, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(14, WyrmPhaseInput.class, WyrmPhaseInput::write,
+            WyrmPhaseInput::read, SoulNetwork::wyrmPhaseInput, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+    }
+    public record WyrmPhaseInput(int mountId, boolean held) {
+        static WyrmPhaseInput read(FriendlyByteBuf b) { return new WyrmPhaseInput(b.readVarInt(), b.readBoolean()); }
+        void write(FriendlyByteBuf b) { b.writeVarInt(mountId); b.writeBoolean(held); }
+    }
+    private static void wyrmPhaseInput(WyrmPhaseInput packet, Supplier<NetworkEvent.Context> supplier) {
+        NetworkEvent.Context context = supplier.get();
+        context.enqueueWork(() -> {
+            ServerPlayer player = context.getSender();
+            if (player == null || !player.isAlive() || player.isSpectator()) return;
+            if (player.getVehicle() instanceof SoulWyrmEntity wyrm && wyrm.getId() == packet.mountId())
+                wyrm.setPhaseHeld(player, packet.held());
+        });
+        context.setPacketHandled(true);
     }
     public record SoulDistanceRequest(UUID entry, boolean aggression, int distance) {
         static SoulDistanceRequest read(FriendlyByteBuf b) { return new SoulDistanceRequest(b.readUUID(), b.readBoolean(), b.readVarInt()); }

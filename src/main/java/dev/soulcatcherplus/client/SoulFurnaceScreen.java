@@ -3,6 +3,7 @@ package dev.soulcatcherplus.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.soulcatcherplus.furnace.SoulFurnaceMenu;
+import dev.soulcatcherplus.item.SoulCage;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.util.Mth;
@@ -33,7 +34,7 @@ public final class SoulFurnaceScreen extends AbstractContainerScreen<SoulFurnace
     }
     @Override protected void renderLabels(PoseStack pose, int mouseX, int mouseY) {
         font.draw(pose, title, (imageWidth - font.width(title)) / 2f, 9, 0xFFB3E9E7);
-        font.draw(pose, Component.translatable("screen.soulcatcherplus.soul_furnace_energy", menu.energy(), menu.capacity()),
+        font.draw(pose, Component.translatable("screen.soulcatcherplus.soul_furnace_energy", SoulCage.displayAmount(menu.energy()), SoulCage.displayAmount(menu.capacity())),
             17, 79, 0xFF6DDDE9);
         font.draw(pose, playerInventoryTitle, 17, 94, 0xFF9DB3B7);
     }

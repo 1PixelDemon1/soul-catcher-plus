@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.client;
 
+import dev.soulcatcherplus.entity.SoulWyrmEntity;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.soulcatcherplus.projector.SoulProjectorTile;
 import net.minecraft.client.Minecraft;
@@ -24,7 +26,7 @@ public final class SoulProjectorRenderer implements BlockEntityRenderer<SoulProj
         mob.xRotO = 0;
         mob.setYRot(0);
         mob.setXRot(0);
-        float fit = Math.min(1.5f / Math.max(.25f, mob.getBbHeight()), 1.4f / Math.max(.25f, mob.getBbWidth()));
+        float fit = Math.min(1.5f / Math.max(.25f, mob.getBbHeight()), 1.4f / Math.max(.25f, (mob instanceof SoulWyrmEntity ? dev.soulcatcherplus.client.model.SoulWyrmModel.COIL_DIAMETER : mob.getBbWidth())));
         float size = fit * settings.scale() / 100f;
         float angle = settings.angle() + (settings.rotating() ? ((time % 240) + partialTick) * 1.5f : 0);
         var dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();

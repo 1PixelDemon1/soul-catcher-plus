@@ -11,7 +11,12 @@ import com.mojang.math.Vector3f;
 class CuboidModelPart<M> {
     private final float x, y, z;
     float rx, ry, rz;
-    float offsetY;
+    float offsetX, offsetY, offsetZ;
+    void place(float x, float y, float z) {
+        offsetX = x - this.x;
+        offsetY = y - this.y;
+        offsetZ = z - this.z;
+    }
     final List<CuboidModelPart<M>> children = new ArrayList<>();
     private final List<Cube<M>> cubes = new ArrayList<>();
 
@@ -37,7 +42,7 @@ class CuboidModelPart<M> {
     void render(M material, PoseStack pose, VertexConsumer buffer, int light, int overlay,
             float red, float green, float blue, float alpha) {
         pose.pushPose();
-        pose.translate(x / 16, (y + offsetY) / 16, z / 16);
+        pose.translate((x + offsetX) / 16, (y + offsetY) / 16, (z + offsetZ) / 16);
         pose.mulPose(Vector3f.ZP.rotationDegrees(rz));
         pose.mulPose(Vector3f.YP.rotationDegrees(ry));
         pose.mulPose(Vector3f.XP.rotationDegrees(rx));

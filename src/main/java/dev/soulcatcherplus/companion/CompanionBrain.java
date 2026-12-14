@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.companion;
 
+import dev.soulcatcherplus.entity.SoulWyrmEntity;
+
 import net.minecraft.world.entity.monster.Vex;
 
 import net.minecraft.world.entity.monster.Blaze;
@@ -80,6 +82,12 @@ public final class CompanionBrain {
         return target != mob && target.isAlive() && !allied(mob, target)
             && !(target instanceof Player p && (p.isCreative() || p.isSpectator()))
             && mob.canAttack(target);
+    }
+    /** Check before hurt(): multipart targets and custom mobs can replace the damage source. */
+    public static boolean isProtectedSoul(Entity attacker, Entity target) {
+        if (attacker == null || attacker.level.isClientSide) return false;
+        if (target instanceof net.minecraftforge.entity.PartEntity<?> part) target = part.getParent();
+        return target instanceof Mob soul && isSoul(soul) && allied(soul, attacker);
     }
     public static void installStandardGoals(Mob mob) {
         resetReturn(mob);
@@ -229,6 +237,7 @@ public final class CompanionBrain {
     }
     /** Try loaded positions near the owner without recreating the mob or changing its orders. */
     public static boolean teleportToOwner(Mob mob, ServerPlayer player) {
+        if (mob instanceof SoulWyrmEntity && mob.isVehicle()) return false;
         if (mob.level.isClientSide || mob.level != player.level) return false;
         Vec3 destination = SoulPlacement.findNear(mob, player, player.position());
         if (destination == null) return false;

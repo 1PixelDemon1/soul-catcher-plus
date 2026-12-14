@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus;
 
+import dev.soulcatcherplus.entity.SoulWyrmEntity;
+import dev.soulcatcherplus.entity.SoulWyrmAdapter;
+
 import dev.soulcatcherplus.entity.*;
 import dev.soulcatcherplus.api.SoulAdapters;
 import dev.soulcatcherplus.item.SoulScroll;
@@ -77,6 +80,7 @@ public final class SoulCatcherPlus {
     public static final RegistryObject<EntityType<SoulRavenEntity>> SOUL_RAVEN = ENTITIES.register("soul_raven", () -> EntityType.Builder.<SoulRavenEntity>of(SoulRavenEntity::new, MobCategory.MISC).sized(.45f,.65f).clientTrackingRange(8).updateInterval(3).build(ID+":soul_raven"));
     public static final RegistryObject<EntityType<SoulCourierEntity>> SOUL_COURIER = ENTITIES.register("soul_courier", () -> EntityType.Builder.<SoulCourierEntity>of(SoulCourierEntity::new, MobCategory.MISC).sized(.875f,1.4875f).clientTrackingRange(8).updateInterval(3).build(ID+":soul_courier"));
     public static final RegistryObject<EntityType<SoulShamanEntity>> SOUL_SHAMAN = ENTITIES.register("soul_shaman", () -> EntityType.Builder.<SoulShamanEntity>of(SoulShamanEntity::new, MobCategory.MISC).sized(.62f,1.22f).clientTrackingRange(8).updateInterval(3).build(ID+":soul_shaman"));
+    public static final RegistryObject<EntityType<SoulWyrmEntity>> SOUL_WYRM = ENTITIES.register("soul_wyrm", () -> EntityType.Builder.<SoulWyrmEntity>of(SoulWyrmEntity::new, MobCategory.MISC).sized(.85f,.875f).clientTrackingRange(10).updateInterval(1).build(ID+":soul_wyrm"));
     public SoulCatcherPlus() {
         net.minecraftforge.fml.ModLoadingContext.get().registerConfig(net.minecraftforge.fml.config.ModConfig.Type.CLIENT, SoulClientConfig.SPEC);
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
@@ -84,11 +88,13 @@ public final class SoulCatcherPlus {
             event.put(SOUL_RAVEN.get(), SoulRavenEntity.createAttributes());
             event.put(SOUL_COURIER.get(), SoulCourierEntity.createAttributes());
             event.put(SOUL_SHAMAN.get(), SoulShamanEntity.createAttributes());
+            event.put(SOUL_WYRM.get(), SoulWyrmEntity.createAttributes());
         });
         bus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
             SoulAdapters.register(SOUL_RAVEN.getId(), new SoulRavenAdapter());
             SoulAdapters.register(SOUL_COURIER.getId(), new SoulCourierAdapter());
             SoulAdapters.register(SOUL_SHAMAN.getId(), new SoulShamanAdapter());
+            SoulAdapters.register(SOUL_WYRM.getId(), new SoulWyrmAdapter());
             SoulAdapters.register(ForgeRegistries.ENTITY_TYPES.getKey(EntityType.WITHER), new dev.soulcatcherplus.companion.WitherSoulAdapter());
             SoulAdapters.register(ForgeRegistries.ENTITY_TYPES.getKey(EntityType.WARDEN), new dev.soulcatcherplus.companion.WardenSoulAdapter());
             SoulAdapters.register(ForgeRegistries.ENTITY_TYPES.getKey(EntityType.ENDER_DRAGON), new dev.soulcatcherplus.companion.DragonSoulAdapter());

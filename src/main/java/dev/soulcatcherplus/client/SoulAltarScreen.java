@@ -3,6 +3,7 @@ package dev.soulcatcherplus.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.soulcatcherplus.altar.SoulAltarMenu;
+import dev.soulcatcherplus.item.SoulCage;
 import dev.soulcatcherplus.data.SoulBalance;
 import dev.soulcatcherplus.network.SoulNetwork;
 import java.util.ArrayList;
@@ -159,7 +160,7 @@ public final class SoulAltarScreen extends AbstractContainerScreen<SoulAltarMenu
         center(pose, text("scroll"), SoulAltarMenu.RESULT_X + 8, 49);
         font.draw(pose, ">", 250, 65, CYAN);
         font.draw(pose, text("cost", selected == null ? "—" : selected.cost()), 170, 82, TEXT);
-        font.draw(pose, text("energy", menu.energy(), menu.capacity()), 170, 96, CYAN);
+        font.draw(pose, text("energy", SoulCage.displayAmount(menu.energy()), SoulCage.displayAmount(menu.capacity())), 170, 96, CYAN);
         font.draw(pose, font.plainSubstrByWidth(status().getString(), 123), 169, 138, MUTE);
         font.draw(pose, playerInventoryTitle, 75, 140, MUTE);
     }

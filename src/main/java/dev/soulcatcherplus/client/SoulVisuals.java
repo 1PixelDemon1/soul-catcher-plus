@@ -73,7 +73,7 @@ public final class SoulVisuals {
     private static boolean forgottenSoul(ResourceLocation type) {
         if (type == null || !SoulCatcherPlus.ID.equals(type.getNamespace())) return false;
         String name = type.getPath();
-        return name.equals("soul_raven") || name.equals("soul_courier") || name.equals("soul_shaman");
+        return name.equals("soul_raven") || name.equals("soul_courier") || name.equals("soul_shaman") || name.equals("soul_wyrm");
     }
     static VertexConsumer tint(VertexConsumer delegate, SoulAppearance appearance, float opacity, VertexFade fade) {
         float alpha = net.minecraft.util.Mth.clamp(opacity, 0, 1);
