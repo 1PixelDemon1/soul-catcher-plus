@@ -8,6 +8,9 @@ import org.spongepowered.asm.mixin.Unique;
 @Mixin(EntityRenderState.class)
 public abstract class SoulRenderStateMixin implements SoulRenderState {
     @Unique private dev.soulcatcherplus.data.SoulAppearance soulcatcherplus$tint = dev.soulcatcherplus.data.SoulAppearance.DEFAULT;
+    @Unique private Saddle soulcatcherplus$seat;
+    public void soulcatcherplus$setSaddle(Saddle seat) { soulcatcherplus$seat = seat; }
+    public Saddle soulcatcherplus$saddle() { return soulcatcherplus$seat; }
     @Unique private UUID soulcatcherplus$uuid;
     @Unique private boolean soulcatcherplus$soul;
     public UUID soulcatcherplus$uuid() { return soulcatcherplus$uuid; }

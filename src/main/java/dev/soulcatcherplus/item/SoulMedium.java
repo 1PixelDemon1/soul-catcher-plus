@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.item;
 
+import dev.soulcatcherplus.entity.SoulWyrmEntity;
+
 import dev.soulcatcherplus.api.SoulAdapters;
 import dev.soulcatcherplus.companion.*;
 import dev.soulcatcherplus.data.*;
@@ -36,7 +38,8 @@ public final class SoulMedium {
 
     public static InteractionResult interact(ItemStack stack, Player player, LivingEntity target) {
         // The porter's native interaction must remain usable while holding a command scythe.
-        if (target instanceof dev.soulcatcherplus.entity.SoulCourierEntity) return InteractionResult.PASS;
+        if (target instanceof dev.soulcatcherplus.entity.SoulCourierEntity
+                || target instanceof SoulWyrmEntity wyrm && wyrm.acceptsMountInteraction(player)) return InteractionResult.PASS;
         if (!(target instanceof Mob mob)) return InteractionResult.PASS;
         if (player instanceof ServerPlayer server) {
             SoulMinions.tryInherit(mob);

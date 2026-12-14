@@ -1,0 +1,23 @@
+{
+  "name": "guide.soulcatcherplus.forgotten.wyrm.name",
+  "category": "soulcatcherplus:forgotten",
+  "icon": "minecraft:saddle",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "text",
+      "title": "guide.soulcatcherplus.forgotten.wyrm.name",
+      "text": "guide.soulcatcherplus.forgotten.wyrm.page0"
+    },
+    {
+      "type": "text",
+      "title": "guide.soulcatcherplus.forgotten.wyrm.name",
+      "text": "guide.soulcatcherplus.forgotten.wyrm.page1"
+    },
+    {
+      "type": "text",
+      "title": "guide.soulcatcherplus.forgotten.wyrm.name",
+      "text": "guide.soulcatcherplus.forgotten.wyrm.page2"
+    }
+  ]
+}

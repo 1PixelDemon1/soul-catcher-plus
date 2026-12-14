@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus;
 
+import dev.soulcatcherplus.entity.SoulWyrmEntity;
+import dev.soulcatcherplus.entity.SoulWyrmAdapter;
+
 import dev.soulcatcherplus.item.SoulEnergyBow;
 import dev.soulcatcherplus.item.SoulboundHoe;
 import dev.soulcatcherplus.item.SoulItem;
@@ -110,6 +113,7 @@ public final class SoulCatcherPlus {
     public static final RegistryObject<EntityType<SoulRavenEntity>> SOUL_RAVEN = ENTITIES.register("soul_raven", () -> EntityType.Builder.<SoulRavenEntity>of(SoulRavenEntity::new, MobCategory.MISC).sized(.45f,.65f).clientTrackingRange(8).updateInterval(3).build(ENTITIES.key("soul_raven")));
     public static final RegistryObject<EntityType<SoulCourierEntity>> SOUL_COURIER = ENTITIES.register("soul_courier", () -> EntityType.Builder.<SoulCourierEntity>of(SoulCourierEntity::new, MobCategory.MISC).sized(.875f,1.4875f).clientTrackingRange(8).updateInterval(3).build(ENTITIES.key("soul_courier")));
     public static final RegistryObject<EntityType<SoulShamanEntity>> SOUL_SHAMAN = ENTITIES.register("soul_shaman", () -> EntityType.Builder.<SoulShamanEntity>of(SoulShamanEntity::new, MobCategory.MISC).sized(.62f,1.22f).clientTrackingRange(8).updateInterval(3).build(ENTITIES.key("soul_shaman")));
+    public static final RegistryObject<EntityType<SoulWyrmEntity>> SOUL_WYRM = ENTITIES.register("soul_wyrm", () -> EntityType.Builder.<SoulWyrmEntity>of(SoulWyrmEntity::new, MobCategory.MISC).sized(.85f,.875f).clientTrackingRange(10).updateInterval(1).build(ENTITIES.key("soul_wyrm")));
     public static final RegistryObject<EntityType<SoulBoltEntity>> SOUL_BOLT = ENTITIES.register("soul_bolt",
         () -> EntityType.Builder.<SoulBoltEntity>of(SoulBoltEntity::new, MobCategory.MISC)
             .sized(.2f, .2f).clientTrackingRange(8).updateInterval(1).build(ENTITIES.key("soul_bolt")));
@@ -120,11 +124,13 @@ public final class SoulCatcherPlus {
             event.put(SOUL_RAVEN.get(), SoulRavenEntity.createAttributes());
             event.put(SOUL_COURIER.get(), SoulCourierEntity.createAttributes());
             event.put(SOUL_SHAMAN.get(), SoulShamanEntity.createAttributes());
+            event.put(SOUL_WYRM.get(), SoulWyrmEntity.createAttributes());
         });
         net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent.getBus(bus).addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
             SoulAdapters.register(SOUL_RAVEN.getId(), new SoulRavenAdapter());
             SoulAdapters.register(SOUL_COURIER.getId(), new SoulCourierAdapter());
             SoulAdapters.register(SOUL_SHAMAN.getId(), new SoulShamanAdapter());
+            SoulAdapters.register(SOUL_WYRM.getId(), new SoulWyrmAdapter());
             SoulAdapters.register(ForgeRegistries.ENTITY_TYPES.getKey(net.minecraft.world.entity.EntityTypes.WITHER), new dev.soulcatcherplus.companion.WitherSoulAdapter());
             SoulAdapters.register(ForgeRegistries.ENTITY_TYPES.getKey(net.minecraft.world.entity.EntityTypes.WARDEN), new dev.soulcatcherplus.companion.WardenSoulAdapter());
             SoulAdapters.register(ForgeRegistries.ENTITY_TYPES.getKey(net.minecraft.world.entity.EntityTypes.ENDER_DRAGON), new dev.soulcatcherplus.companion.DragonSoulAdapter());

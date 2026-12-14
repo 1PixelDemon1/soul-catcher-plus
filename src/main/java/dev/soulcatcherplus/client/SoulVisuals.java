@@ -49,7 +49,7 @@ public final class SoulVisuals {
                 || original==RenderTypes.entityTranslucentCull(texture)) {
             var type = appearance.type();
             if ("soulcatcherplus".equals(type.getNamespace())
-                    && java.util.Set.of("soul_raven", "soul_shaman", "soul_courier").contains(type.getPath()))
+                    && java.util.Set.of("soul_raven", "soul_shaman", "soul_wyrm", "soul_courier").contains(type.getPath()))
                 return RenderTypes.entityTranslucentCull(texture);
             return RenderTypes.entityTranslucent(texture);
         }

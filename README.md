@@ -15,15 +15,16 @@ companions in battle.
   guard, attack nearby enemies, or recall.
 - Progress through four scythe tiers, custom enchantments, and advancements.
 - Unlock Forgotten Souls: Raven collects items/souls, Courier opens each visitor's
-  personal Ender Chest, and Shaman supplies support effects.
+  personal Ender Chest, and Shaman supports the party. Ride the Soul Wyrm on
+  land or underwater and hold **Ctrl** to pass through up to eight blocks of terrain.
 - Customize local soul color/opacity and read an optional English/Russian Patchouli guide.
 - Extend creature support through a public API.
 
 ## Supported versions
 
-**1.3.0.1** covers the core and Compat on all four targets below.
-The update improves Aggressive target commitment, shared placement, and companion orders.
-See the [release notes](https://github.com/1PixelDemon1/soul-catcher-plus/releases/tag/v1.3.0.1) for dependencies and validation.
+**[1.4.0](docs/releases/1.4.0.md)** supports the four Forge targets below.
+Use the same mod build on the server and clients. The optional
+[Compat addon](https://github.com/1PixelDemon1/soul-catcher-plus-compat) adds creature integrations.
 
 | Minecraft | Mod loader | Java |
 | --- | --- | --- |
@@ -101,7 +102,8 @@ Historical release artifacts and notes retain their original requirements.
 
 ## Release validation
 
-See the [1.3.0.1 release notes](https://github.com/1PixelDemon1/soul-catcher-plus/releases/tag/v1.3.0.1) for the validation matrix and integration limits.
+Both mods were built and launched together on each listed Forge build target.
+See the [release notes](docs/releases/1.4.0.md) for the scope of these checks.
 
 ## License
 

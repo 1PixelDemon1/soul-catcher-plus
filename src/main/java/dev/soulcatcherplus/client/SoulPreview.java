@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.client;
 
+import dev.soulcatcherplus.entity.SoulWyrmEntity;
+
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import dev.soulcatcherplus.network.SoulNetwork;
@@ -77,7 +79,7 @@ final class SoulPreview {
             var renderer=Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(mob);
             var state=renderer.createRenderState(mob,partialTick);
             state.shadowPieces.clear();state.outlineColor=0;state.nameTag=null;
-            float footprint=Math.max(1f,mob.getBbWidth()*1.65f);
+            float footprint=Math.max(1f,(mob instanceof SoulWyrmEntity ? dev.soulcatcherplus.client.model.SoulWyrmModel.COIL_DIAMETER : mob.getBbWidth() * 1.65f));
             float size=Math.max(.5f,Math.min(58,Math.min(width*.66f/footprint,height*.7f/Math.max(.75f,mob.getBbHeight()))))*zoom;
             var rotation=new org.joml.Quaternionf().rotateZ((float)Math.PI).rotateY((float)Math.toRadians(rotation()));
             // Entity extraction takes screen coordinates directly, unlike 2D widgets.

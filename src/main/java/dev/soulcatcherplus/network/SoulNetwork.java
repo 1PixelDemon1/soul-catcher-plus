@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.network;
 
+import dev.soulcatcherplus.entity.SoulWyrmEntity;
+
 import dev.soulcatcherplus.SoulCatcherPlus;
 import dev.soulcatcherplus.companion.*;
 import dev.soulcatcherplus.data.*;
@@ -31,7 +33,7 @@ public final class SoulNetwork {
             Optional<NetworkDirection> direction) {
         CHANNEL.messageBuilder(type,id,direction.orElseThrow()).encoder(encoder).decoder(decoder).consumerNetworkThread(handler).add();
     }
-    private static final int VERSION = 21;
+    private static final int VERSION = 23;
     // Even two 256-character UTF-8 strings per row keep a part below 64 KiB.
     public static final int STATE_ROWS_PER_PART = 32;
     private static final int MAX_PREVIEW_BYTES = 16 * 1024;
@@ -223,7 +225,21 @@ public final class SoulNetwork {
             }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         registerMessage(13, SoulDistanceRequest.class, SoulDistanceRequest::write,
             SoulDistanceRequest::read, SoulNetwork::soulDistanceRequest, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        registerMessage(14, WyrmPhaseInput.class, WyrmPhaseInput::write,
+            WyrmPhaseInput::read, SoulNetwork::wyrmPhaseInput, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.build();
+    }
+    public record WyrmPhaseInput(int mountId, boolean held) {
+        static WyrmPhaseInput read(FriendlyByteBuf b) { return new WyrmPhaseInput(b.readVarInt(), b.readBoolean()); }
+        void write(FriendlyByteBuf b) { b.writeVarInt(mountId); b.writeBoolean(held); }
+    }
+    private static void wyrmPhaseInput(WyrmPhaseInput packet, net.minecraftforge.event.network.CustomPayloadEvent.Context context) {
+        context.enqueueWork(() -> {
+            ServerPlayer player = context.getSender();
+            if (player == null || !player.isAlive() || player.isSpectator()) return;
+            if (player.getVehicle() instanceof SoulWyrmEntity wyrm && wyrm.getId() == packet.mountId())
+                wyrm.setPhaseHeld(player, packet.held());
+        });
     }
     public record SoulDistanceRequest(UUID entry, boolean aggression, int distance) {
         static SoulDistanceRequest read(FriendlyByteBuf b) { return new SoulDistanceRequest(b.readUUID(), b.readBoolean(), b.readVarInt()); }

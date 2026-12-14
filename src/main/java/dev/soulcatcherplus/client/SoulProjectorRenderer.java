@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.client;
 
+import dev.soulcatcherplus.entity.SoulWyrmEntity;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.soulcatcherplus.data.SoulAppearance;
@@ -47,7 +49,7 @@ final class SoulProjectorRenderer implements BlockEntityRenderer<SoulProjectorTi
             state.mob.lightCoords = LightCoordsUtil.FULL_BRIGHT;
             state.appearance = settings.appearance();
             state.size = Math.min(1.5f / Math.max(.25f, mob.getBbHeight()),
-                1.4f / Math.max(.25f, mob.getBbWidth())) * settings.scale() / 100f;
+                1.4f / Math.max(.25f, (mob instanceof SoulWyrmEntity ? dev.soulcatcherplus.client.model.SoulWyrmModel.COIL_DIAMETER : mob.getBbWidth()))) * settings.scale() / 100f;
             state.yaw = settings.angle() + (settings.rotating() ? (time % 240 + partial) * 1.5f : 0);
         } catch (RuntimeException error) {
             tile.markDisplayFailed();
