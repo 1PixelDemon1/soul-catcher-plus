@@ -104,7 +104,9 @@ public final class SoulWyrmEntity extends PathfinderMob {
     public record Section(Vec3 position, Vec3 forward) {}
 
     @Override public void tick() {
-        if (level().isClientSide()) trail.record(position(), forward(getYRot()), !isPhasing());
+        // commonTick already advanced interpolation. Start the trail at the same
+        // tick boundary as getPosition(partialTick), or the head points backwards.
+        if (level().isClientSide()) trail.record(getPosition(0), forward(getYRot()), !isPhasing());
         super.tick();
     }
 
