@@ -6,16 +6,16 @@ No changes yet.
 
 ## 1.4.0 — 2026-12-14
 
-Local stable release for core and separate Compat on Minecraft 1.16.5/1.19.2/1.20.1/26.3.
+Stable public release for core and separate Compat on Minecraft 1.16.5/1.19.2/1.20.1/26.3.
 
 - Add Soul Wyrm on all four ports: a 20-HP Forgotten Soul with owner-only mounting, ground/swim travel, held-Ctrl phasing (eight-block budget), and loaded-terrain air-pocket vision. Return to the last validated open rider position when phasing ends.
 - On 1.16.5 only, migrate experimental `void_worm` entity references, scroll/collection payloads, and favorites to `soul_wyrm`, retaining custom names.
 - Extend allied-soul protection to direct/sweeping player hits, friendly/piercing arrows, and multipart targets; preserve owned standard mobs/Wither through vanilla Peaceful despawn checks.
-- Improve Wyrm, preview/projector and cuboid rendering, 26.3 culling, and newer-port client cache references. Preserve mount interaction while holding a soul medium and detach riders before logout saves.
-- Include 29 guide entries in each of English/Russian on every port, alongside the prerelease's pooled cages, Soul Conduit, per-entry distances, equipment-aware identity, shrines, and intentional debug items.
+- Improve Wyrm, preview/projector and cuboid rendering, 26.3 culling, and newer-port client cache references. On 26.3, keep detached previews in their resting coil and align live head/trail interpolation. Preserve mount interaction while holding a soul medium and detach riders before logout saves.
+- Include 29 guide entries in each of English/Russian on every port, with the final two-page Wyrm spirit-form entry, alongside the prerelease's pooled cages, Soul Conduit, per-entry distances, equipment-aware identity, shrines, and intentional debug items.
 - Use protocol 23 on all ports, replacing prerelease 21; client/server core builds must match.
 
-All eight `build -x test` runs and 16 runtime/sources archive checks passed. Four isolated packaged core/Compat pair clients passed startup and normal exit 0 on the target Forge versions without external creature mods or opening worlds. No gameplay, multiplayer, automated tests, GameTests, UI automation, dedicated-server, or minimum-Forge checks are claimed. See [release notes](docs/releases/1.4.0.md).
+Final publication checks passed: eight `build -x test` runs, 16 runtime/sources archives, and four isolated core/Compat pair client startups with normal exit 0, without external creature mods or worlds. All eight launched runtime JARs match the release files, including the final 26.3 preview/head and Wyrm-text updates. No gameplay, multiplayer, automated tests, GameTests, UI automation, dedicated-server, or minimum-Forge checks are claimed. See [release notes](docs/releases/1.4.0.md).
 
 ## 1.4.0-prerelease — 2026-12-05
 
