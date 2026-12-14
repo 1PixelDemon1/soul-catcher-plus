@@ -265,10 +265,10 @@ def main():
         ('The shaman accompanies your party with a staff and an amulet. Its rites strengthen you and your allied souls, helping them fight and recover from wounds.$(br2)Stay nearby to keep its aid close at hand.$(br2)The shaman itself avoids combat. See to its protection, and it will care for those you lead.',
          'Шаман сопровождает отряд с посохом и амулетом. Своими обрядами он укрепляет тебя и союзные души, помогая им сражаться и оправляться от ран.$(br2)Держись поблизости, чтобы его помощь не прерывалась.$(br2)Сам шаман избегает боя. Позаботься о его защите — и он позаботится о тех, кого ты ведёшь за собой.')])
     entry('forgotten/wyrm', ('Soul Wyrm', 'Вирм душ'), 'minecraft:saddle', 5, [
-        ('Look for a blue flame at the tip of a coiled tail. The Soul Wyrm is a mount. Right-click it to climb into the saddle.$(br2)In water, look where you wish to swim. The wyrm can breathe below the surface. Mind your own breath.',
-         'Огонёк на кончике хвоста выдаёт свернувшегося кольцом Вирма душ. Нажми на него правой кнопкой мыши, чтобы сесть в седло.$(br2)В воде направляй вирма взглядом. Он дышит под водой, но тебе всё ещё нужен воздух.'),
-        ('Hold Ctrl and ride into solid stone. A blue glow traces nearby hollows. Look up or down to guide the wyrm through the rock.$(br2)One passage lasts up to eight blocks. Release Ctrl inside the rock and the wyrm will carry you back to the last clear spot.',
-         'Зажми Ctrl и направь вирма прямо в камень. Голубое сияние очертит ближайшие пустоты. Взглядом укажи путь вверх или вниз.$(br2)За один раз вирм проходит до восьми блоков. Если отпустишь Ctrl в толще камня, вирм вернётся туда, где было свободно.')])
+        ('Soul Wyrms wander between planes of existence.$(br2)Ride a wyrm and you may borrow its power for a few fleeting moments.',
+         'Вирмы душ странствуют между планами бытия.$(br2)Оседлав вирма, ты можешь ненадолго позаимствовать его силу.'),
+        ('Your ties to the material world loosen, and you can move freely $(l)in spirit form$().',
+         'Твоя связь с материальным миром ослабевает, и ты можешь свободно двигаться $(l)в облике души$().')])
 
     entry('devices/pylon', ('Soul Pylon', 'Пилон душ'), 'soulcatcherplus:soul_pylon', 0, [
         ('Open the pylon and place a soul scroll and a charged cage inside. The pylon draws from the cage to summon a guardian to patrol nearby.',
