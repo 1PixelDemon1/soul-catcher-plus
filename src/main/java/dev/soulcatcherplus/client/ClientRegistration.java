@@ -24,6 +24,7 @@ public final class ClientRegistration {
         event.registerEntityRenderer(SoulCatcherPlus.SOUL_RAVEN.get(), SoulRavenRenderer::new);
         event.registerEntityRenderer(SoulCatcherPlus.SOUL_COURIER.get(), SoulCourierRenderer::new);
         event.registerEntityRenderer(SoulCatcherPlus.SOUL_SHAMAN.get(), SoulShamanRenderer::new);
+        event.registerEntityRenderer(SoulCatcherPlus.SOUL_WYRM.get(), SoulWyrmRenderer::new);
     }
     @SubscribeEvent public static void additionalModels(net.minecraftforge.client.event.ModelEvent.RegisterAdditional event) {
         event.register(SoulPylonRenderer.SCROLL);

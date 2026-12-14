@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.client;
 
+import dev.soulcatcherplus.entity.SoulWyrmEntity;
+
 import net.minecraft.client.gui.GuiGraphics;
 
 import com.mojang.blaze3d.platform.Lighting;
@@ -90,10 +92,10 @@ final class SoulPreview {
         // Width/depth jointly bound the footprint while it rotates.
         float usableWidth = width * 0.66f;
         float usableHeight = height * 0.70f;
-        float footprint = Math.max(1.0f, mob.getBbWidth() * 1.65f);
+        float footprint = Math.max(1.0f, (mob instanceof SoulWyrmEntity ? dev.soulcatcherplus.client.model.SoulWyrmModel.COIL_DIAMETER : mob.getBbWidth() * 1.65f));
         float scale = Math.min(usableWidth / footprint, usableHeight / Math.max(0.75f, mob.getBbHeight()));
         scale = Math.max(0.5f, Math.min(58, scale)) * zoom;
-        pose.translate(centerX, baseline, 60);
+        pose.translate(centerX, mob instanceof SoulWyrmEntity ? baseline - height * .36f + scale * .35f : baseline, 60);
         pose.scale(scale, scale, -scale);
         pose.mulPose(Axis.ZP.rotationDegrees(180));
         pose.mulPose(Axis.YP.rotationDegrees(rotation));

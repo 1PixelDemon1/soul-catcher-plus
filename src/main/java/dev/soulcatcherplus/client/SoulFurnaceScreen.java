@@ -3,6 +3,7 @@ package dev.soulcatcherplus.client;
 
 import net.minecraft.client.gui.GuiGraphics;
 import dev.soulcatcherplus.furnace.SoulFurnaceMenu;
+import dev.soulcatcherplus.item.SoulCage;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.util.Mth;
@@ -33,7 +34,7 @@ public final class SoulFurnaceScreen extends AbstractContainerScreen<SoulFurnace
     }
     @Override protected void renderLabels(GuiGraphics pose, int mouseX, int mouseY) {
         pose.drawCenteredString(font, title, imageWidth / 2, 9, 0xFFB3E9E7);
-        pose.drawString(font, Component.translatable("screen.soulcatcherplus.soul_furnace_energy", menu.energy(), menu.capacity()),
+        pose.drawString(font, Component.translatable("screen.soulcatcherplus.soul_furnace_energy", SoulCage.displayAmount(menu.energy()), SoulCage.displayAmount(menu.capacity())),
             17, 79, 0xFF6DDDE9);
         pose.drawString(font, playerInventoryTitle, 17, 94, 0xFF9DB3B7);
     }

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.item;
 
+import dev.soulcatcherplus.entity.SoulWyrmEntity;
+
 import dev.soulcatcherplus.api.SoulAdapters;
 import dev.soulcatcherplus.companion.CompanionBrain;
 import dev.soulcatcherplus.companion.SoulCages;
@@ -43,7 +45,8 @@ public final class SoulMedium {
     }
 
     public static InteractionResult interact(ItemStack stack, Player player, LivingEntity target) {
-        if (!(target instanceof Mob mob) || target instanceof SoulCourierEntity) return InteractionResult.PASS;
+        if (!(target instanceof Mob mob) || target instanceof SoulCourierEntity
+                || target instanceof SoulWyrmEntity wyrm && wyrm.acceptsMountInteraction(player)) return InteractionResult.PASS;
         if (player instanceof ServerPlayer server) {
             SoulMinions.tryInherit(mob);
             PlayerSouls collection = SoulService.data(server);

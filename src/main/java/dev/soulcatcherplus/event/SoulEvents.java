@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.event;
 
+import dev.soulcatcherplus.entity.SoulWyrmEntity;
+
 import dev.soulcatcherplus.SoulCatcherPlus;
 import dev.soulcatcherplus.api.*;
 import dev.soulcatcherplus.companion.*;
@@ -176,12 +178,20 @@ public final class SoulEvents {
         if (event.getEntity() instanceof ServerPlayer player) SoulService.recallAll(player);
     }
     @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void directAttack(net.minecraftforge.event.entity.player.AttackEntityEvent event) {
+        if (CompanionBrain.isProtectedSoul(event.getEntity(), event.getTarget())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent public static void dismountWyrm(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity().getVehicle() instanceof SoulWyrmEntity) event.getEntity().stopRiding();
+    }
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void damage(LivingAttackEvent event) {
         if (event.getEntity().level().isClientSide) return;
         Entity attacker = event.getSource().getEntity();
         if (attacker instanceof Mob mob) SoulMinions.tryInherit(mob);
         if (event.getEntity() instanceof Mob mob) SoulMinions.tryInherit(mob);
-        if (CompanionBrain.isSoul(event.getEntity()) && event.getSource().is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) {
+        if ((CompanionBrain.isSoul(event.getEntity()) || event.getEntity().getVehicle() instanceof SoulWyrmEntity wyrm && wyrm.isPhasing()) && event.getSource().is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) {
             event.setCanceled(true);
             return;
         }

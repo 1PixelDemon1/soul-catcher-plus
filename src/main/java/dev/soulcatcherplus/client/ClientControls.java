@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.client;
 
+import dev.soulcatcherplus.entity.SoulWyrmEntity;
+
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.soulcatcherplus.SoulCatcherPlus;
 import dev.soulcatcherplus.item.SoulScythe;
@@ -27,6 +29,33 @@ public final class ClientControls {
     private static InputConstants.Key heldScanBinding;
     private static boolean scanWheelDown;
 
+    private static SoulWyrmEntity phaseMount;
+    private static boolean phaseHeld;
+    private static void updatePhaseInput(Minecraft client) {
+        SoulWyrmEntity mount = client.player != null && client.player.getVehicle() instanceof SoulWyrmEntity wyrm ? wyrm : null;
+        if (client.getConnection() == null) {
+            phaseMount = null;
+            phaseHeld = false;
+            return;
+        }
+        if (phaseMount != mount) {
+            if (phaseHeld && phaseMount != null) {
+                SoulNetwork.CHANNEL.sendToServer(new SoulNetwork.WyrmPhaseInput(phaseMount.getId(), false));
+            }
+            phaseMount = mount;
+            phaseHeld = false;
+        }
+        if (mount == null) return;
+        long window = client.getWindow().getWindow();
+        boolean held = client.screen == null && client.isWindowActive()
+            && (InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_CONTROL)
+                || InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_CONTROL));
+        if (phaseHeld != held) {
+            phaseHeld = held;
+            SoulNetwork.CHANNEL.sendToServer(new SoulNetwork.WyrmPhaseInput(mount.getId(), held));
+        }
+    }
+
     static boolean canUseMenus(Minecraft client) {
         return client.level != null && client.player != null && client.player.isAlive()
             && !client.player.isSpectator() && dev.soulcatcherplus.item.SoulMedium.baseSlots(client.player) > 0
@@ -35,6 +64,11 @@ public final class ClientControls {
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft client = Minecraft.getInstance();
+        if (client.player != null && client.player.getVehicle() instanceof SoulWyrmEntity) {
+            client.options.keySprint.setDown(false);
+            client.player.setSprinting(false);
+        }
+        updatePhaseInput(client);
         boolean collection = false, wheel = false;
         while (COLLECTION.consumeClick()) collection = true;
         while (COMMAND_WHEEL.consumeClick()) wheel = true;

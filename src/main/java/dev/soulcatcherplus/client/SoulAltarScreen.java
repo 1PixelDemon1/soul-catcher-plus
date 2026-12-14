@@ -3,6 +3,7 @@ package dev.soulcatcherplus.client;
 
 import net.minecraft.client.gui.GuiGraphics;
 import dev.soulcatcherplus.altar.SoulAltarMenu;
+import dev.soulcatcherplus.item.SoulCage;
 import dev.soulcatcherplus.data.SoulBalance;
 import dev.soulcatcherplus.network.SoulNetwork;
 import java.util.ArrayList;
@@ -159,7 +160,7 @@ public final class SoulAltarScreen extends AbstractContainerScreen<SoulAltarMenu
         center(pose, text("scroll"), SoulAltarMenu.RESULT_X + 8, 49);
         pose.drawString(font, ">", 250, 65, CYAN);
         pose.drawString(font, text("cost", selected == null ? "—" : selected.cost()), 170, 82, TEXT);
-        pose.drawString(font, text("energy", menu.energy(), menu.capacity()), 170, 96, CYAN);
+        pose.drawString(font, text("energy", SoulCage.displayAmount(menu.energy()), SoulCage.displayAmount(menu.capacity())), 170, 96, CYAN);
         pose.drawString(font, font.plainSubstrByWidth(status().getString(), 123), 169, 138, MUTE);
         pose.drawString(font, playerInventoryTitle, 75, 140, MUTE);
     }

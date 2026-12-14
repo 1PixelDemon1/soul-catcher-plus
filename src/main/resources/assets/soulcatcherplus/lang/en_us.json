@@ -185,6 +185,9 @@
   "item.soulcatcherplus.forgotten_soul_scroll.category": "Forgotten Souls",
   "entity.soulcatcherplus.soul_courier": "Soul Courier",
   "entity.soulcatcherplus.soul_shaman": "Soul Shaman",
+  "entity.soulcatcherplus.soul_wyrm": "Soul Wyrm",
+  "message.soulcatcherplus.soul_wyrm.seat_blocked": "There is no room to mount the Soul Wyrm here.",
+  "message.soulcatcherplus.soul_wyrm.phase_limit": "Phasing distance reached",
   "command.soulcatcherplus.scroll.unknown": "Unknown entity type: %s.",
   "command.soulcatcherplus.scroll.unsupported": "Cannot make a soul scroll for %s: it is not a mob.",
   "command.soulcatcherplus.scroll.create_failed": "Could not prepare a soul scroll for %s. See the server log.",
@@ -239,6 +242,8 @@
   "screen.soulcatcherplus.soul_furnace_energy": "Soul energy: %s / %s",
   "item.soulcatcherplus.soul_conduit": "Soul Conduit",
   "item.soulcatcherplus.soul_medium": "Soul Medium · Base companion slots: %s",
+  "item.soulcatcherplus.debug_soul_cage": "Debug Soul Cage",
+  "item.soulcatcherplus.debug_soul_scroll": "Debug Soul Scroll",
   "guide.soulcatcherplus.name": "Soul Catcher's Notes",
   "guide.soulcatcherplus.landing": "Death leaves a trace that few can see. A scythe holds it, a cage gathers its energy, and a bestiary remembers the creatures you have caught.",
   "guide.soulcatcherplus.subtitle": "Soul Catcher Plus",
@@ -331,6 +336,10 @@
   "guide.soulcatcherplus.forgotten.shaman.name": "Soul Shaman",
   "guide.soulcatcherplus.forgotten.shaman.page0": "The shaman accompanies your party with a staff and an amulet. Its rites strengthen you and your allied souls, helping them fight and recover from wounds.$(br2)Stay nearby to keep its aid close at hand.",
   "guide.soulcatcherplus.forgotten.shaman.page1": "The shaman itself avoids combat. See to its protection, and it will care for those you lead.",
+  "guide.soulcatcherplus.forgotten.wyrm.name": "Soul Wyrm",
+  "guide.soulcatcherplus.forgotten.wyrm.page0": "Look for a blue flame at the tip of a coiled tail. The Soul Wyrm is a mount. Right-click it to climb into the saddle.$(br2)In water, look where you wish to swim. The wyrm can breathe below the surface. Mind your own breath.",
+  "guide.soulcatcherplus.forgotten.wyrm.page1": "Hold Ctrl and ride into solid stone. A blue glow traces nearby hollows. Look up or down to guide the wyrm through the rock.",
+  "guide.soulcatcherplus.forgotten.wyrm.page2": "One passage lasts up to eight blocks. Release Ctrl inside the rock and the wyrm will carry you back to the last clear spot.",
   "guide.soulcatcherplus.devices.pylon.name": "Soul Pylon",
   "guide.soulcatcherplus.devices.pylon.page0": "Open the pylon and place a soul scroll and a charged cage inside. The pylon draws from the cage to summon a guardian to patrol nearby.",
   "guide.soulcatcherplus.devices.pylon.page1": "Victories replenish the cage. A fallen guardian can return while energy remains.$(br2)A raven gathers items and leaves them around its pylon.",
@@ -348,7 +357,5 @@
   "guide.soulcatcherplus.commands.scroll.page2": "Use an entity ID from Minecraft or an installed mod. Use Tab (default) to complete IDs and recipients.$(br2)Examples:$(br)/soulcatcher scroll minecraft:creeper",
   "guide.soulcatcherplus.commands.scroll.page3": "/soulcatcher scroll twilightforest:naga Steve",
   "guide.soulcatcherplus.commands.scroll.page4": "The namespace@mob form is also accepted:$(br)minecraft@creeper$(br2)The command chooses a normal, boss or Forgotten Soul scroll automatically. If the recipient has no room for it, free inventory space and try again.",
-  "guide.soulcatcherplus.commands.scroll.page5": "The ID must refer to a mob, not an item or projectile.",
-  "item.soulcatcherplus.debug_soul_cage": "Debug Soul Cage",
-  "item.soulcatcherplus.debug_soul_scroll": "Debug Soul Scroll"
+  "guide.soulcatcherplus.commands.scroll.page5": "The ID must refer to a mob, not an item or projectile."
 }
