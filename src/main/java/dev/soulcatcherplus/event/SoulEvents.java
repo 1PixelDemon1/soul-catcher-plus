@@ -6,6 +6,7 @@ import dev.soulcatcherplus.api.*;
 import dev.soulcatcherplus.companion.*;
 import dev.soulcatcherplus.data.*;
 import dev.soulcatcherplus.entity.SoulRemnant;
+import dev.soulcatcherplus.entity.SoulWyrmEntity;
 import dev.soulcatcherplus.enchantment.SoulEnchantments;
 import dev.soulcatcherplus.network.SoulNetwork;
 import dev.soulcatcherplus.item.SoulScroll;
@@ -34,6 +35,13 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = SoulCatcherPlus.ID)
 public final class SoulEvents {
+    @SubscribeEvent
+    public static void remapWyrm(net.minecraftforge.event.RegistryEvent.MissingMappings<net.minecraft.entity.EntityType<?>> event) {
+        for (var mapping : event.getMappings(SoulCatcherPlus.ID)) {
+            if (SoulEntry.LEGACY_WORM.equals(mapping.key.toString())) mapping.remap(SoulCatcherPlus.SOUL_WYRM.get());
+        }
+    }
+
     @SubscribeEvent public static void soulMediumTooltip(ItemTooltipEvent event) {
         if (SoulMedium.isApplied(event.getItemStack())) {
             event.getToolTip().add(new net.minecraft.util.text.TranslationTextComponent(
@@ -177,14 +185,25 @@ public final class SoulEvents {
     @SubscribeEvent public static void dimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayerEntity player) SoulService.recallAll(player);
     }
+    @SubscribeEvent public static void logOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        // Forge posts this before PlayerList saves the rider and their root vehicle.
+        if (event.getPlayer().getVehicle() instanceof SoulWyrmEntity) event.getPlayer().stopRiding();
+    }
     @SubscribeEvent public static void playerDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayerEntity player) SoulService.recallAll(player);
     }
     @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void directAttack(net.minecraftforge.event.entity.player.AttackEntityEvent event) {
+        if (CompanionBrain.isProtectedSoul(event.getPlayer(), event.getTarget())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void damage(LivingAttackEvent event) {
         if (event.getEntity().level.isClientSide) return;
         if (event.getEntity() instanceof MobEntity soul) SoulMinions.tryInherit(soul);
-        if (CompanionBrain.isSoul(event.getEntity()) && event.getSource() == net.minecraft.util.DamageSource.IN_WALL) {
+        if (event.getSource() == net.minecraft.util.DamageSource.IN_WALL
+                && (CompanionBrain.isSoul(event.getEntity())
+                    || event.getEntity().getVehicle() instanceof SoulWyrmEntity wyrm && wyrm.isPhasing())) {
             event.setCanceled(true);
             return;
         }
@@ -192,8 +211,7 @@ public final class SoulEvents {
         if (attacker instanceof MobEntity mob) SoulMinions.tryInherit(mob);
         if (attacker instanceof MobEntity mob && CompanionBrain.isSoul(mob) && CompanionBrain.allied(mob, event.getEntity()))
             event.setCanceled(true);
-        if (attacker != null && event.getEntity() instanceof MobEntity mob && CompanionBrain.isSoul(mob)
-                && CompanionBrain.allied(mob, attacker)) event.setCanceled(true);
+        if (CompanionBrain.isProtectedSoul(attacker, event.getEntity())) event.setCanceled(true);
     }
     @SubscribeEvent public static void drops(LivingDropsEvent event) {
         if (event.getEntity() instanceof MobEntity mob && !mob.level.isClientSide) SoulMinions.tryInherit(mob);

@@ -5,6 +5,8 @@ import com.mojang.blaze3d.vertex.IVertexBuilder;
 import dev.soulcatcherplus.api.client.SoulVisualProvider;
 import dev.soulcatcherplus.companion.CompanionBrain;
 import dev.soulcatcherplus.data.SoulAppearance;
+import dev.soulcatcherplus.entity.SoulWyrmEntity;
+import net.minecraftforge.client.event.RenderBlockOverlayEvent;
 import dev.soulcatcherplus.SoulCatcherPlus;
 import java.util.*;
 import net.minecraft.client.Minecraft;
@@ -21,6 +23,13 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = SoulCatcherPlus.ID, value = Dist.CLIENT)
 public final class SoulVisuals {
+    @SubscribeEvent public static void phaseOverlay(RenderBlockOverlayEvent event) {
+        if (event.getOverlayType() == RenderBlockOverlayEvent.OverlayType.BLOCK
+                && event.getPlayer().getVehicle() instanceof SoulWyrmEntity wyrm && wyrm.isPhasing()) {
+            event.setCanceled(true);
+        }
+    }
+
     @FunctionalInterface interface VertexFade { float opacity(double x, double y, double z); }
     private static final Map<ResourceLocation, SoulVisualProvider> PROVIDERS = new HashMap<>();
     public static void register(ResourceLocation entityType, SoulVisualProvider provider) {
@@ -75,7 +84,7 @@ public final class SoulVisuals {
     private static boolean forgottenSoul(ResourceLocation type) {
         if (type == null || !SoulCatcherPlus.ID.equals(type.getNamespace())) return false;
         String name = type.getPath();
-        return name.equals("soul_raven") || name.equals("soul_courier") || name.equals("soul_shaman");
+        return name.equals("soul_raven") || name.equals("soul_courier") || name.equals("soul_shaman") || name.equals("soul_wyrm");
     }
     static IVertexBuilder tint(IVertexBuilder delegate, SoulAppearance appearance, float opacity, VertexFade fade) {
         float alpha = net.minecraft.util.math.MathHelper.clamp(opacity, 0, 1);

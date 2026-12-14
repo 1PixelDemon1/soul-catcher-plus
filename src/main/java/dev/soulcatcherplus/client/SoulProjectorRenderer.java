@@ -7,6 +7,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.IRenderTypeBuffer;
 import net.minecraft.client.renderer.tileentity.TileEntityRenderer;
 import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
+import dev.soulcatcherplus.client.model.SoulWyrmModel;
+import dev.soulcatcherplus.entity.SoulWyrmEntity;
 import net.minecraft.entity.MobEntity;
 import net.minecraft.util.math.vector.Vector3f;
 
@@ -22,7 +24,9 @@ public final class SoulProjectorRenderer extends TileEntityRenderer<SoulProjecto
         mob.tickCount = (int)(time % 20000);
         mob.yRot = mob.yRotO = mob.yBodyRot = mob.yBodyRotO = mob.yHeadRot = mob.yHeadRotO = 0;
         mob.xRot = mob.xRotO = 0;
-        float fit = Math.min(1.5f / Math.max(.25f, mob.getBbHeight()), 1.4f / Math.max(.25f, mob.getBbWidth()));
+        float width = mob instanceof SoulWyrmEntity
+            ? SoulWyrmModel.COIL_DIAMETER : mob.getBbWidth();
+        float fit = Math.min(1.5f / Math.max(.25f, mob.getBbHeight()), 1.4f / Math.max(.25f, width));
         float size = fit * settings.scale() / 100f;
         float angle = settings.angle() + (settings.rotating() ? ((time % 240) + partialTick) * 1.5f : 0);
         var dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();

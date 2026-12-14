@@ -146,7 +146,7 @@ public final class SoulProjectorTile extends TileEntity implements ISidedInvento
     @Override public void handleUpdateTag(BlockState state, CompoundNBT tag) { readVisuals(tag); }
     @Override public void onDataPacket(NetworkManager network, SUpdateTileEntityPacket packet) { readVisuals(packet.getTag()); }
     private void readVisuals(CompoundNBT tag) {
-        CompoundNBT incoming = tag.getCompound("Projection");
+        CompoundNBT incoming = SoulEntry.migrateWyrm(tag.getCompound("Projection"));
         if (!incoming.equals(projection)) { display = null; displayFailed = false; }
         projection = incoming.copy();
         settings = ProjectorSettings.load(tag.getCompound("Settings"));

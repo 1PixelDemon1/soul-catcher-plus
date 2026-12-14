@@ -84,7 +84,7 @@ public class SoulScroll extends Item {
     }
 
     private CompoundNBT payload(ItemStack stack) {
-        if (stack.hasTag() && stack.getTag().contains(SOUL)) return stack.getTag().getCompound(SOUL);
+        if (stack.hasTag() && stack.getTag().contains(SOUL)) return SoulEntry.migrateWyrm(stack.getTag().getCompound(SOUL));
         CompoundNBT payload = new CompoundNBT();
         payload.putString("Type", ForgeRegistries.ENTITIES.getKey(defaultSoul.get()).toString());
         return payload;

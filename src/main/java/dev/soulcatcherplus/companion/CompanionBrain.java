@@ -15,6 +15,7 @@ import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.FlyingEntity;
 import net.minecraft.entity.LivingEntity;
+import dev.soulcatcherplus.entity.SoulWyrmEntity;
 import net.minecraft.entity.MobEntity;
 import net.minecraft.entity.ai.controller.FlyingMovementController;
 import net.minecraft.entity.ai.goal.Goal;
@@ -74,6 +75,13 @@ public final class CompanionBrain {
     public static boolean isFriendlyTarget(LivingEntity attacker, LivingEntity target) {
         return target != null && attacker instanceof MobEntity mob && !mob.level.isClientSide
             && isSoul(mob) && allied(mob, target);
+    }
+
+    /** Check before hurt(): multipart targets and custom mobs can replace the damage source. */
+    public static boolean isProtectedSoul(Entity attacker, Entity target) {
+        if (attacker == null || attacker.level.isClientSide) return false;
+        if (target instanceof net.minecraftforge.entity.PartEntity<?> part) target = part.getParent();
+        return target instanceof MobEntity soul && isSoul(soul) && allied(soul, attacker);
     }
     public static void installStandardGoals(MobEntity mob) {
         resetReturn(mob);
@@ -223,7 +231,8 @@ public final class CompanionBrain {
     }
     /** Try loaded positions near the owner without recreating the mob or changing its orders. */
     public static boolean teleportToOwner(MobEntity mob, ServerPlayerEntity player) {
-        if (mob.level.isClientSide || mob.level != player.level) return false;
+        if (mob.level.isClientSide || mob.level != player.level
+                || mob instanceof SoulWyrmEntity && mob.isVehicle()) return false;
         Vector3d destination = SoulPlacement.findNear(mob, player, player.position());
         if (destination == null) return false;
         mob.stopRiding();

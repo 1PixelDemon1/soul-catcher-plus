@@ -64,8 +64,10 @@ public final class PlayerSouls {
             data.entries.put(entry.id, entry);
             ownedTypes.add(entry.entityType);
         }
-        for (INBT raw : tag.getList("Favorites", net.minecraftforge.common.util.Constants.NBT.TAG_STRING))
-            if (ownedTypes.contains(raw.getAsString())) data.favoriteTypes.add(raw.getAsString());
+        for (INBT raw : tag.getList("Favorites", net.minecraftforge.common.util.Constants.NBT.TAG_STRING)) {
+            String type = SoulEntry.currentType(raw.getAsString());
+            if (ownedTypes.contains(type)) data.favoriteTypes.add(type);
+        }
         return data;
     }
 }
