@@ -9,6 +9,7 @@ import dev.soulcatcherplus.companion.SoulService;
 import dev.soulcatcherplus.data.PlayerSouls;
 import dev.soulcatcherplus.data.SoulProfiles;
 import dev.soulcatcherplus.entity.SoulCourierEntity;
+import dev.soulcatcherplus.entity.SoulWyrmEntity;
 import dev.soulcatcherplus.pylon.PylonSouls;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.MobEntity;
@@ -43,7 +44,8 @@ public final class SoulMedium {
     }
 
     public static ActionResultType interact(ItemStack stack, PlayerEntity player, LivingEntity target) {
-        if (!(target instanceof MobEntity mob) || target instanceof SoulCourierEntity) return ActionResultType.PASS;
+        if (!(target instanceof MobEntity mob) || target instanceof SoulCourierEntity
+                || target instanceof SoulWyrmEntity wyrm && wyrm.acceptsMountInteraction(player)) return ActionResultType.PASS;
         if (player instanceof ServerPlayerEntity server) {
             SoulMinions.tryInherit(mob);
             PlayerSouls collection = SoulService.data(server);

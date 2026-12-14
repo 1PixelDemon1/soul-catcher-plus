@@ -17,7 +17,8 @@ companions in battle.
   guard, attack nearby enemies, or recall.
 - Progress through four scythe tiers, custom enchantments, and advancements.
 - Unlock Forgotten Souls: Raven collects items/souls, Courier opens each visitor's
-  personal Ender Chest, and Shaman supplies support effects.
+  personal Ender Chest, and Shaman supports the party. Ride the Soul Wyrm on
+  land or underwater and hold **Ctrl** to pass through up to eight blocks of terrain.
 - Choose the color and opacity of your summoned souls.
 - Bind guardians to Soul Pylons, display forms with Soul Projectors, and copy them
   onto scrolls at a Soul Transfer Altar.
@@ -27,9 +28,9 @@ companions in battle.
 
 ## Supported versions
 
-**[1.4.0 Prerelease on GitHub](https://github.com/1PixelDemon1/soul-catcher-plus/releases/tag/v1.4.0-prerelease)** targets all four Forge versions below. See the [prerelease notes](docs/releases/1.4.0-prerelease.md) for features, artifacts, and validation limits.
-
-**1.3.0.1** fixes loader compatibility on Forge 1.16.5 and 1.20.1. All four targets are listed below. See the [hotfix notes](docs/releases/1.3.0.1.md) and the [1.3.0 feature overview](docs/releases/1.3.0.md).
+**[1.4.0](docs/releases/1.4.0.md)** supports the four Forge targets below.
+Use the same mod build on the server and clients. The optional
+[Compat addon](https://github.com/1PixelDemon1/soul-catcher-plus-compat) adds creature integrations.
 
 | Minecraft | Forge build target | Minimum Forge | Java |
 | --- | --- | --- | --- |
@@ -107,11 +108,8 @@ Historical release artifacts and notes retain their original requirements.
 
 ## Release validation
 
-The 1.4.0 prerelease passed fresh builds/package audits and four isolated paired
-core/Compat client startups on the listed Forge build targets. No fresh gameplay,
-multiplayer, or minimum-Forge verification is claimed. See the
-[prerelease notes](docs/releases/1.4.0-prerelease.md) for exact dependency profiles.
-The [1.3.0.1 notes](docs/releases/1.3.0.1.md) retain their historical Forge matrix.
+Both mods were built and launched together on each listed Forge build target.
+See the [release notes](docs/releases/1.4.0.md) for the scope of these checks.
 
 ## License
 

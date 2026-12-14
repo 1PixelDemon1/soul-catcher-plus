@@ -15,7 +15,7 @@ public final class ForgottenSoulScroll extends SoulScroll {
 
     private static EntityType<?>[] souls() {
         return new EntityType<?>[] {SoulCatcherPlus.SOUL_RAVEN.get(), SoulCatcherPlus.SOUL_COURIER.get(),
-            SoulCatcherPlus.SOUL_SHAMAN.get()};
+            SoulCatcherPlus.SOUL_SHAMAN.get(), SoulCatcherPlus.SOUL_WYRM.get()};
     }
 
     static boolean contains(String type) {

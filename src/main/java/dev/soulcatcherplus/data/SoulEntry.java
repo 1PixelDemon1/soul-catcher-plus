@@ -10,6 +10,26 @@ import net.minecraft.util.text.StringTextComponent;
 import net.minecraft.util.text.TranslationTextComponent;
 
 public final class SoulEntry {
+    public static final String LEGACY_WORM = "soulcatcherplus:void_worm";
+
+    public static String currentType(String type) {
+        return LEGACY_WORM.equals(type) ? "soulcatcherplus:soul_wyrm" : type;
+    }
+
+    /** Soul payloads store their own type and display name outside Forge's entity registry. */
+    public static CompoundNBT migrateWyrm(CompoundNBT tag) {
+        if (!LEGACY_WORM.equals(tag.getString("Type"))) return tag;
+        CompoundNBT updated = tag.copy();
+        updated.putString("Type", currentType(LEGACY_WORM));
+        String oldName = tag.getString("Name");
+        if (!tag.getCompound("Snapshot").contains("CustomName")
+                && ("Void Worm".equals(oldName) || "Пустотный червь".equals(oldName)
+                    || "entity.soulcatcherplus.void_worm".equals(oldName))) {
+            updated.putString("Name", new TranslationTextComponent("entity.soulcatcherplus.soul_wyrm").getString());
+        }
+        return updated;
+    }
+
     public static final String EQUIPMENT_IDENTITY_TAG = "EquipmentIdentity";
     public static final int DEFAULT_FOLLOW_TELEPORT = 16, MIN_FOLLOW_TELEPORT = 8, MAX_FOLLOW_TELEPORT = 128;
     public static final int AUTO_DISTANCE = 0, DEFAULT_AGGRESSION_DISTANCE = 64;
@@ -90,6 +110,7 @@ public final class SoulEntry {
         return tag;
     }
     public static SoulEntry load(CompoundNBT tag) {
+        tag = migrateWyrm(tag);
         String type = tag.getString("Type");
         double maxHealth = tag.contains("MaxHealth") ? tag.getDouble("MaxHealth")
             : SoulBalance.legacyHealth(tag.getCompound("Snapshot"), tag.getInt("Cost"));

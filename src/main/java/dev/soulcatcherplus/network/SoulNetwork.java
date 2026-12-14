@@ -5,6 +5,7 @@ import dev.soulcatcherplus.SoulCatcherPlus;
 import dev.soulcatcherplus.altar.SoulAltarMenu;
 import dev.soulcatcherplus.companion.*;
 import dev.soulcatcherplus.data.*;
+import dev.soulcatcherplus.entity.SoulWyrmEntity;
 import dev.soulcatcherplus.api.SoulAdapters;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
@@ -25,7 +26,7 @@ import net.minecraftforge.fml.network.*;
 import net.minecraftforge.fml.network.simple.SimpleChannel;
 
 public final class SoulNetwork {
-    private static final String VERSION = "21";
+    private static final String VERSION = "23";
     // Even two 256-character UTF-8 strings per row keep a part below 64 KiB.
     public static final int STATE_ROWS_PER_PART = 32;
     // Server-thread-only, weakly held session state: unlike world time this clock runs while paused.
@@ -199,6 +200,12 @@ public final class SoulNetwork {
             b.writeDouble(x); b.writeDouble(y); b.writeDouble(z); b.writeFloat(width); b.writeFloat(height);
         }
     }
+    @com.github.bsideup.jabel.Desugar
+    public record WyrmPhaseInput(int mountId, boolean held) {
+        static WyrmPhaseInput read(PacketBuffer b) { return new WyrmPhaseInput(b.readVarInt(), b.readBoolean()); }
+        void write(PacketBuffer b) { b.writeVarInt(mountId); b.writeBoolean(held); }
+    }
+
     public static void register() {
         CHANNEL.registerMessage(0, StatePart.class, StatePart::write, StatePart::read, SoulNetwork::state,
             Optional.of(NetworkDirection.PLAY_TO_CLIENT));
@@ -233,6 +240,16 @@ public final class SoulNetwork {
             }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(13, SoulDistanceRequest.class, SoulDistanceRequest::write,
             SoulDistanceRequest::read, SoulNetwork::soulDistanceRequest, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(14, WyrmPhaseInput.class, WyrmPhaseInput::write, WyrmPhaseInput::read,
+            (packet, supplier) -> {
+                NetworkEvent.Context context = supplier.get();
+                context.enqueueWork(() -> {
+                    ServerPlayerEntity rider = context.getSender();
+                    if (rider != null && rider.getVehicle() instanceof SoulWyrmEntity wyrm && wyrm.getId() == packet.mountId())
+                        wyrm.setPhaseHeld(rider, packet.held());
+                });
+                context.setPacketHandled(true);
+            }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
     @com.github.bsideup.jabel.Desugar
     public record SoulDistanceRequest(UUID entry, boolean aggression, int distance) {

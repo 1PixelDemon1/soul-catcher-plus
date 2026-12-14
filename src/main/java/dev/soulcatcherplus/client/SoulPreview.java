@@ -13,6 +13,8 @@ import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.util.ResourceLocation;
+import dev.soulcatcherplus.client.model.SoulWyrmModel;
+import dev.soulcatcherplus.entity.SoulWyrmEntity;
 import net.minecraft.entity.MobEntity;
 import net.minecraftforge.registries.ForgeRegistries;
 
@@ -85,10 +87,12 @@ final class SoulPreview {
         // Width/depth jointly bound the footprint while it rotates.
         float usableWidth = width * 0.66f;
         float usableHeight = height * 0.70f;
-        float footprint = Math.max(1.0f, mob.getBbWidth() * 1.65f);
+        boolean coiled = mob instanceof SoulWyrmEntity;
+        float footprint = coiled
+            ? SoulWyrmModel.COIL_DIAMETER : Math.max(1.0f, mob.getBbWidth() * 1.65f);
         float scale = Math.min(usableWidth / footprint, usableHeight / Math.max(0.75f, mob.getBbHeight()));
         scale = Math.max(0.5f, Math.min(58, scale)) * zoom;
-        pose.translate(centerX, baseline, 60);
+        pose.translate(centerX, coiled ? baseline - height * .36f + scale * .35f : baseline, 60);
         pose.last().pose().multiply(Matrix4f.createScaleMatrix(scale, scale, -scale));
         pose.mulPose(Vector3f.ZP.rotationDegrees(180));
         pose.mulPose(Vector3f.YP.rotationDegrees(rotation));

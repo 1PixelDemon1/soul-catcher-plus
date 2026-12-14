@@ -41,6 +41,7 @@ public final class ClientRegistration {
         RenderingRegistry.registerEntityRenderingHandler(SoulCatcherPlus.SOUL_RAVEN.get(), SoulRavenRenderer::new);
         RenderingRegistry.registerEntityRenderingHandler(SoulCatcherPlus.SOUL_COURIER.get(), SoulCourierRenderer::new);
         RenderingRegistry.registerEntityRenderingHandler(SoulCatcherPlus.SOUL_SHAMAN.get(), SoulShamanRenderer::new);
+        RenderingRegistry.registerEntityRenderingHandler(SoulCatcherPlus.SOUL_WYRM.get(), SoulWyrmRenderer::new);
         event.enqueueWork(() -> {
             net.minecraft.client.gui.ScreenManager.register(SoulFurnaces.MENU.get(), SoulFurnaceScreen::new);
             ClientRegistry.bindTileEntityRenderer(SoulFurnaces.TILE.get(), SoulFurnaceRenderer::new);

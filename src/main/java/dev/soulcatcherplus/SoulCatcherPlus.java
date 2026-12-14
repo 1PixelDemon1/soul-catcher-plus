@@ -9,6 +9,8 @@ import dev.soulcatcherplus.entity.SoulCourierEntity;
 import dev.soulcatcherplus.entity.SoulCourierAdapter;
 import dev.soulcatcherplus.entity.SoulShamanEntity;
 import dev.soulcatcherplus.entity.SoulShamanAdapter;
+import dev.soulcatcherplus.entity.SoulWyrmEntity;
+import dev.soulcatcherplus.entity.SoulWyrmAdapter;
 import dev.soulcatcherplus.api.SoulAdapters;
 import dev.soulcatcherplus.enchantment.SoulEnchantments;
 import dev.soulcatcherplus.item.SoulScythe;
@@ -102,6 +104,11 @@ public final class SoulCatcherPlus {
             .sized(0.62f, 1.22f).clientTrackingRange(8).updateInterval(3)
             .build(ID + ":soul_shaman"));
 
+    public static final RegistryObject<EntityType<SoulWyrmEntity>> SOUL_WYRM = ENTITIES.register("soul_wyrm",
+        () -> EntityType.Builder.<SoulWyrmEntity>of(SoulWyrmEntity::new, EntityClassification.MISC)
+            .sized(.85f, .875f).clientTrackingRange(10).updateInterval(1)
+            .build(ID + ":soul_wyrm"));
+
     public SoulCatcherPlus() {
         net.minecraftforge.fml.ModLoadingContext.get().registerConfig(
             net.minecraftforge.fml.config.ModConfig.Type.CLIENT, SoulClientConfig.SPEC);
@@ -130,6 +137,7 @@ public final class SoulCatcherPlus {
         event.put(SOUL_RAVEN.get(), SoulRavenEntity.createAttributes());
         event.put(SOUL_COURIER.get(), SoulCourierEntity.createAttributes());
         event.put(SOUL_SHAMAN.get(), SoulShamanEntity.createAttributes());
+        event.put(SOUL_WYRM.get(), SoulWyrmEntity.createAttributes());
     }
 
     private static void commonSetup(FMLCommonSetupEvent event) {
@@ -138,6 +146,7 @@ public final class SoulCatcherPlus {
             SoulAdapters.register(SOUL_RAVEN.getId(), new SoulRavenAdapter());
             SoulAdapters.register(SOUL_COURIER.getId(), new SoulCourierAdapter());
             SoulAdapters.register(SOUL_SHAMAN.getId(), new SoulShamanAdapter());
+            SoulAdapters.register(SOUL_WYRM.getId(), new SoulWyrmAdapter());
             SoulAdapters.register(EntityType.WITHER.getRegistryName(), new dev.soulcatcherplus.companion.WitherSoulAdapter());
             SoulAdapters.register(EntityType.ENDER_DRAGON.getRegistryName(), new dev.soulcatcherplus.companion.DragonSoulAdapter());
         });

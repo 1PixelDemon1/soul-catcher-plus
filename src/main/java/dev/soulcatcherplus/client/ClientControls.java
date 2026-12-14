@@ -3,6 +3,7 @@ package dev.soulcatcherplus.client;
 
 import net.minecraft.client.util.InputMappings;
 import dev.soulcatcherplus.SoulCatcherPlus;
+import dev.soulcatcherplus.entity.SoulWyrmEntity;
 import dev.soulcatcherplus.item.SoulMedium;
 import dev.soulcatcherplus.network.SoulNetwork;
 import net.minecraft.client.settings.KeyBinding;
@@ -26,6 +27,8 @@ public final class ClientControls {
     private static boolean wheelBlockedUntilRelease;
     private static InputMappings.Input heldScanBinding;
     private static boolean scanWheelDown;
+    private static SoulWyrmEntity phaseMount;
+    private static boolean phaseHeld;
 
     static boolean canUseMenus(Minecraft client) {
         return client.level != null && client.player != null && client.player.isAlive()
@@ -33,8 +36,13 @@ public final class ClientControls {
             && client.getConnection() != null && client.isWindowActive();
     }
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
         Minecraft client = Minecraft.getInstance();
+        if (client.player != null && client.player.getVehicle() instanceof SoulWyrmEntity) {
+            client.options.keySprint.setDown(false);
+            client.player.setSprinting(false);
+        }
+        if (event.phase != TickEvent.Phase.END) return;
+        updatePhaseInput(client);
         boolean collection = false, wheel = false;
         while (COLLECTION.consumeClick()) collection = true;
         while (COMMAND_WHEEL.consumeClick()) wheel = true;
@@ -48,6 +56,31 @@ public final class ClientControls {
         if (collection) SoulNetwork.CHANNEL.sendToServer(new SoulNetwork.Request(SoulNetwork.Action.OPEN, null));
         else if (wheel && !wheelBlockedUntilRelease && wheelHeld()) client.setScreen(new SoulWheelScreen());
     }
+    private static void updatePhaseInput(Minecraft client) {
+        SoulWyrmEntity mount = client.player != null && client.player.getVehicle() instanceof SoulWyrmEntity wyrm ? wyrm : null;
+        if (client.getConnection() == null) {
+            phaseMount = null;
+            phaseHeld = false;
+            return;
+        }
+        if (phaseMount != mount) {
+            if (phaseHeld && phaseMount != null) {
+                SoulNetwork.CHANNEL.sendToServer(new SoulNetwork.WyrmPhaseInput(phaseMount.getId(), false));
+            }
+            phaseMount = mount;
+            phaseHeld = false;
+        }
+        if (mount == null) return;
+        long window = client.getWindow().getWindow();
+        boolean held = client.screen == null && client.isWindowActive()
+            && (InputMappings.isKeyDown(window, GLFW.GLFW_KEY_LEFT_CONTROL)
+                || InputMappings.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_CONTROL));
+        if (phaseHeld != held) {
+            phaseHeld = held;
+            SoulNetwork.CHANNEL.sendToServer(new SoulNetwork.WyrmPhaseInput(mount.getId(), held));
+        }
+    }
+
     @SubscribeEvent public static void key(InputEvent.KeyInputEvent event) {
         if (!COMMAND_WHEEL.matches(event.getKey(), event.getScanCode())) return;
         if (event.getAction() == GLFW.GLFW_RELEASE) wheelTriggerReleased();
