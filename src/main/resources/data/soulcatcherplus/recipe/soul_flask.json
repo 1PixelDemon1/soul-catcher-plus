@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GCG",
+    "GSG",
+    "BPB"
+  ],
+  "key": {
+    "G": "minecraft:glass",
+    "C": "minecraft:oak_slab",
+    "S": "minecraft:soul_sand",
+    "B": "minecraft:gold_ingot",
+    "P": "minecraft:polished_blackstone"
+  },
+  "result": {
+    "id": "soulcatcherplus:soul_flask",
+    "count": 1
+  }
+}

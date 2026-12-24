@@ -7,6 +7,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.soulcatcherplus.SoulCatcherPlus;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraftforge.common.loot.IGlobalLootModifier;
@@ -22,8 +23,11 @@ public final class ForgottenSoulLoot extends LootModifier {
     private final float chance;
     private ForgottenSoulLoot(LootItemCondition[] conditions, float chance) { super(conditions); this.chance=chance; }
     @Override protected ObjectArrayList<ItemStack> doApply(net.minecraft.world.level.storage.loot.LootTable table, ObjectArrayList<ItemStack> loot, LootContext context) {
-        if (context.getQueriedLootTableId().getPath().startsWith("chests/") && context.getRandom().nextFloat() < chance)
-            loot.add(SoulCatcherPlus.FORGOTTEN_SOUL_SCROLL.get().randomPreset(context.getRandom()));
+        if (context.getQueriedLootTableId().getPath().startsWith("chests/") && context.getRandom().nextFloat() < chance) {
+            boolean overworld = context.getLevel().dimension().equals(Level.OVERWORLD);
+            ItemStack scroll = SoulCatcherPlus.FORGOTTEN_SOUL_SCROLL.get().chestLoot(context.getRandom(), overworld);
+            if (!scroll.isEmpty()) loot.add(scroll);
+        }
         return loot;
     }
     @Override public MapCodec<? extends IGlobalLootModifier> codec() { return FORGOTTEN_SOULS.get(); }

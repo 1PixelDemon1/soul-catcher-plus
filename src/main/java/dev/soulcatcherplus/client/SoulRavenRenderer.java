@@ -8,6 +8,9 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
+import dev.soulcatcherplus.entity.SoulWyrmEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.util.Mth;
 
 public final class SoulRavenRenderer extends SoulModelRenderer<SoulRavenEntity> {
     private static final Identifier TEXTURE=Identifier.fromNamespaceAndPath("soulcatcherplus","textures/entity/soul_raven.png");
@@ -19,10 +22,25 @@ public final class SoulRavenRenderer extends SoulModelRenderer<SoulRavenEntity> 
     @Override public void extractRenderState(SoulRavenEntity entity,SoulModelState state,float partial) {
         super.extractRenderState(entity,state,partial);
         state.alternateForm = entity.isLongTailedTit();state.flight=entity.getFlightBlend(partial);
-        if(entity.isPerched() && entity.perchOwner()!=null) {
-            var shoulder=SoulRavenEntity.shoulderPosition(entity.perchOwner(),partial);
+        state.mountedShoulder = null;
+        Player owner = entity.isPerched() ? entity.perchOwner() : null;
+        if (owner != null) {
+            var shoulder = SoulRavenEntity.shoulderPosition(owner, partial);
+            if (owner.getVehicle() instanceof SoulWyrmEntity wyrm) {
+                // Apply the shoulder offset after the same saddle rotation used by the rider.
+                shoulder = owner.getPosition(partial);
+                state.bodyYaw = mountedBodyYaw(owner, wyrm, partial);
+                state.mountedShoulder = SoulRavenEntity.shoulderOffset(owner, state.bodyYaw);
+            }
             state.x=shoulder.x;state.y=shoulder.y;state.z=shoulder.z;
         }
+    }
+    // LivingEntityRenderer bases seated body yaw on the mount and limits the head turn.
+    private static float mountedBodyYaw(Player owner, SoulWyrmEntity wyrm, float partialTick) {
+        float head = Mth.rotLerp(partialTick, owner.yHeadRotO, owner.yHeadRot);
+        float mount = Mth.rotLerp(partialTick, wyrm.yBodyRotO, wyrm.yBodyRot);
+        float turn = Mth.clamp(Mth.wrapDegrees(head - mount), -85f, 85f);
+        return head - turn + (Math.abs(turn) > 50f ? turn * .2f : 0);
     }
     @Override public boolean shouldRender(SoulRavenEntity raven,net.minecraft.client.renderer.culling.Frustum clipping,
             double x,double y,double z,float partial) {

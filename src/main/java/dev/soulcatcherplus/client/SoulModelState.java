@@ -6,6 +6,7 @@ public final class SoulModelState extends EntityRenderState {
     dev.soulcatcherplus.entity.SoulWyrmEntity.Section[] spine;
     net.minecraft.world.phys.Vec3 origin;
     java.util.List<SoulWyrmVision.Face> cavities;
+    net.minecraft.world.phys.Vec3 mountedShoulder;
     float heading;
     boolean alternateForm;
     public float bodyYaw, headYaw, pitch, swing, amount, flight, lid, castPhase;

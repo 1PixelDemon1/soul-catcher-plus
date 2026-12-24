@@ -12,6 +12,7 @@ public final class SoulCageModel {
     public enum Material { IRON, DIAMOND, NETHERITE, SUPREME }
     public enum Surface { FRAME, SOUL, GLASS }
     private final Part root;
+    private static final float LOOP_SECONDS = 4f;
     private static final float[] CAGE_TILT = {0, 1, 0, -1, 0};
     private static final float[] SOUL_TILT = {-5, 5, -5};
 
@@ -21,7 +22,8 @@ public final class SoulCageModel {
 
     public void render(Surface surface, float seconds, PoseStack pose,
             VertexConsumer buffer, int light, int overlay) {
-        root.render(surface, seconds, pose, buffer, light, overlay);
+        // The pylon turns in 12 seconds, but all internal keyframes repeat every four.
+        root.render(surface, seconds % LOOP_SECONDS, pose, buffer, light, overlay);
     }
 
     /** Linear interpolation matches the four-second Blockbench keyframes. */

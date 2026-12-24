@@ -19,7 +19,7 @@ public final class SoulAltars {
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(ForgeRegistries.MENU_TYPES, SoulCatcherPlus.ID);
     public static final RegistryObject<Block> BLOCK = BLOCKS.register("soul_transfer_altar", () -> new SoulAltarBlock(BLOCKS.key("soul_transfer_altar")));
     public static final RegistryObject<Item> ITEM = SoulCatcherPlus.ITEMS.register("soul_transfer_altar",
-        () -> new BlockItem(BLOCK.get(), new Item.Properties().setId(SoulCatcherPlus.ITEMS.key(BLOCK.getId().getPath()))));
+        () -> new BlockItem(BLOCK.get(), new Item.Properties().useBlockDescriptionPrefix().setId(SoulCatcherPlus.ITEMS.key(BLOCK.getId().getPath()))));
     public static final RegistryObject<BlockEntityType<SoulAltarTile>> TILE = TILES.register("soul_transfer_altar",
         () -> new BlockEntityType<>(SoulAltarTile::new, java.util.Set.of(BLOCK.get())));
     public static final RegistryObject<MenuType<SoulAltarMenu>> MENU = MENUS.register("soul_transfer_altar",

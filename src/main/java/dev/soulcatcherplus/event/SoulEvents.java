@@ -45,20 +45,34 @@ public final class SoulEvents {
         return true;
     }
 
+    @SubscribeEvent public static boolean trackScrollToss(net.minecraftforge.event.entity.item.ItemTossEvent event) {
+        if (event.getEntity().getItem().is(SoulCatcherPlus.INACTIVE_SOUL_SCROLL.get()))
+            event.getEntity().setThrower(event.getPlayer());
+        return false;
+    }
+
+    @SubscribeEvent public static boolean interactFlask(PlayerInteractEvent.RightClickBlock event) {
+        if (event.getEntity().isSecondaryUseActive() && event.getUseBlock() == net.minecraftforge.common.util.Result.DEFAULT
+                && event.getItemStack().getItem() instanceof dev.soulcatcherplus.item.SoulCage
+                && event.getLevel().getBlockState(event.getPos()).is(dev.soulcatcherplus.flask.SoulFlasks.BLOCK.get()))
+            event.setUseBlock(net.minecraftforge.common.util.Result.ALLOW);
+        return false;
+    }
+
     @SubscribeEvent(priority = Priority.HIGHEST)
-    public static boolean interact(net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific event) {
-        var item = event.getItemStack().getItem();
-        if (!(item instanceof dev.soulcatcherplus.item.SoulScythe || item instanceof dev.soulcatcherplus.item.SoulSeal)) return false;
+    public static boolean interact(PlayerInteractEvent.EntityInteractSpecific event) {
+        var stack = event.getItemStack();
+        var player = event.getEntity();
+        if (player.isSpectator() || !(CompanionBrain.resolveTarget(event.getTarget()) instanceof LivingEntity living)) return false;
         net.minecraft.world.InteractionResult result;
-        Entity target = event.getTarget();
-        if (target instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragonPart part) target = part.parentMob;
-        if (target instanceof LivingEntity living) {
-            result = item.interactLivingEntity(event.getItemStack(), event.getEntity(), living, event.getHand());
-        } else return false;
-        if (result != net.minecraft.world.InteractionResult.PASS) {
-            event.setCancellationResult(result); return true;
-        }
-            return false;
+        if (stack.getItem() instanceof dev.soulcatcherplus.item.SoulSeal)
+            result = stack.getItem().interactLivingEntity(stack, player, living, event.getHand());
+        else if (dev.soulcatcherplus.item.SoulMedium.worksWith(stack))
+            result = dev.soulcatcherplus.item.SoulMedium.interact(stack, player, living);
+        else return false;
+        if (result == net.minecraft.world.InteractionResult.PASS) return false;
+        event.setCancellationResult(result);
+        return true;
     }
     @SubscribeEvent public static void reload(AddReloadListenerEvent event) { event.addListener(new SoulProfiles()); }
     private static ServerPlayer creditedPlayer(Entity source) {
@@ -84,23 +98,26 @@ public final class SoulEvents {
         if (killer instanceof Mob attacker) SoulMinions.tryInherit(attacker);
         Mob guard = killer instanceof Mob attacker && dev.soulcatcherplus.pylon.PylonSouls.isPylon(attacker) ? attacker : null;
         if (guard != null) dev.soulcatcherplus.pylon.PylonSouls.creditVictory(guard, mob);
-        ServerPlayer player = creditedPlayer(killer);
-        if (player == null) return;
-        SoulProfiles.Profile profile = SoulProfiles.get(mob);
-        if (guard == null) SoulCages.credit(player, SoulEnchantments.victoryEnergy(player, profile.energy()));
+        else {
+            ServerPlayer credited = creditedPlayer(killer);
+            if (credited != null) SoulCages.credit(credited, SoulEnchantments.victoryEnergy(credited, SoulProfiles.get(mob).energy()));
+        }
         CompoundTag tag = mob.getPersistentData();
-        long now = player.level().getServer().overworld().getGameTime();
-        if (!dev.soulcatcherplus.data.SoulNbt.hasUuid(tag, "scp_mark_owner") || !dev.soulcatcherplus.data.SoulNbt.uuid(tag, "scp_mark_owner").equals(player.getUUID())
-                || tag.getLongOr("scp_mark_until", 0L) < now || !profile.enabled()) return;
+        if (!(mob.level() instanceof net.minecraft.server.level.ServerLevel world)
+                || !dev.soulcatcherplus.data.SoulNbt.hasUuid(tag, "scp_mark_owner")
+                || tag.getLongOr("scp_mark_until", 0L) < world.getServer().overworld().getGameTime()
+                || !SoulProfiles.get(mob).enabled()) return;
+        ServerPlayer player = world.getServer().getPlayerList().getPlayer(dev.soulcatcherplus.data.SoulNbt.uuid(tag, "scp_mark_owner"));
+        if (player == null) return;
         SoulAdapter adapter = SoulAdapters.get(mob);
         if (!adapter.canCapture(mob, player) || SoulEvent.Capture.BUS.post(new SoulEvent.Capture(player, mob))) return;
         try {
             SoulEntry soul = new SoulEntry(UUID.randomUUID(), mob.getType().builtInRegistryHolder().key().identifier().toString(),
                 mob.getName().getString(), SoulSnapshots.sanitize(adapter.capture(mob)), mob.getMaxHealth());
-            SoulRemnant remnant = SoulCatcherPlus.REMNANT.get().create(player.level(), net.minecraft.world.entity.EntitySpawnReason.LOAD);
+            SoulRemnant remnant = SoulCatcherPlus.REMNANT.get().create(world, net.minecraft.world.entity.EntitySpawnReason.LOAD);
             if (remnant != null) {
-                remnant.initialize(player, soul); remnant.snapTo(mob.getX(), mob.getY() + 0.5, mob.getZ());
-                player.level().addFreshEntity(remnant);
+                remnant.initialize(player, soul); remnant.snapTo(mob.getX(), Math.max(world.getMinY(), mob.getY()) + 0.5, mob.getZ());
+                world.addFreshEntity(remnant);
             }
         } catch (RuntimeException error) {
             org.apache.logging.log4j.LogManager.getLogger().error("Failed soul capture: {}", mob.getType(), error);
@@ -108,6 +125,7 @@ public final class SoulEvents {
         }
     }
     @SubscribeEvent public static boolean tick(LivingEvent.LivingTickEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) SoulService.tickTeleport(player);
         if (!(event.getEntity() instanceof Mob mob) || mob.level().isClientSide()) return false;
         if (mob.tickCount % 5 == 0) SoulMinions.tryInherit(mob);
         if (SoulMinions.isMinion(mob)) {

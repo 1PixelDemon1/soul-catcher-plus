@@ -18,7 +18,8 @@ public final class ClientRegistration {
         event.registerEntityRenderer(SoulCatcherPlus.SOUL_BOLT.get(), SoulBoltRenderer::new);
         event.registerBlockEntityRenderer(dev.soulcatcherplus.altar.SoulAltars.TILE.get(), SoulDeviceRenderer::new);
         event.registerBlockEntityRenderer(dev.soulcatcherplus.furnace.SoulFurnaces.TILE.get(), SoulDeviceRenderer::new);
-        event.registerBlockEntityRenderer(dev.soulcatcherplus.pylon.SoulPylons.TILE.get(), SoulDeviceRenderer::new);
+        event.registerBlockEntityRenderer(dev.soulcatcherplus.flask.SoulFlasks.TILE.get(), SoulFlaskRenderer::new);
+        event.registerBlockEntityRenderer(dev.soulcatcherplus.pylon.SoulPylons.TILE.get(), context -> new SoulDeviceRenderer<>(context, true));
         event.registerBlockEntityRenderer(dev.soulcatcherplus.projector.SoulProjectors.TILE.get(), SoulProjectorRenderer::new);
         event.registerEntityRenderer(SoulCatcherPlus.REMNANT.get(), SoulRemnantRenderer::new);
         event.registerEntityRenderer(SoulCatcherPlus.SOUL_RAVEN.get(), SoulRavenRenderer::new);

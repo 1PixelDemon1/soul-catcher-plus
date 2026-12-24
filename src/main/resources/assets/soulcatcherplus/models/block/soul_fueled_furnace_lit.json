@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/block",
-  "ambientocclusion": false,
+  "ambientocclusion": true,
   "textures": {
     "stone": "minecraft:block/polished_blackstone",
     "particle": "minecraft:block/polished_blackstone",

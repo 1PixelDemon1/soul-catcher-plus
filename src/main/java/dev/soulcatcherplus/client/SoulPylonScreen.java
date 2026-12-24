@@ -16,7 +16,35 @@ public final class SoulPylonScreen extends AbstractContainerScreen<SoulPylonCont
     public SoulPylonScreen(SoulPylonContainer menu, Inventory player, Component title) {
         super(menu, player, title, 230, 207);
         inventoryLabelX = 34;
-        inventoryLabelY = 107;
+        inventoryLabelY = 109;
+    }
+
+    private static final int SIZE = 11, GAP = 5;
+
+    @Override protected void init() {
+        super.init();
+        Component label = text("show_chain");
+        int width = SIZE + GAP + font.width(label);
+        var checkbox = addRenderableWidget(new net.minecraft.client.gui.components.Button(
+                leftPos + (imageWidth - width) / 2, topPos + 70, width, 14, label,
+                button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, SoulPylonContainer.TOGGLE_CHAIN),
+                caption -> caption.get().copy()) {
+            @Override protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+                int x = getX(), y = getY() + 1;
+                boolean highlighted = active && isHoveredOrFocused();
+                graphics.fill(x, y, x + SIZE, y + SIZE, highlighted ? GOLD : EDGE);
+                graphics.fill(x + 1, y + 1, x + SIZE - 1, y + SIZE - 1, INNER);
+                if (!menu.chainHidden()) {
+                    int ink = active ? CYAN : MUTED;
+                    for (int i = 0; i < 3; i++)
+                        graphics.fill(x + 2 + i, y + 5 + i, x + 3 + i, y + 7 + i, ink);
+                    for (int i = 1; i <= 4; i++)
+                        graphics.fill(x + 4 + i, y + 7 - i, x + 5 + i, y + 9 - i, ink);
+                }
+                graphics.text(font, getMessage(), x + SIZE + GAP, y + 2, highlighted ? GOLD : MUTED, false);
+            }
+        });
+        checkbox.active = !minecraft.player.isSpectator();
     }
 
     @Override public void extractRenderState(GuiGraphicsExtractor pose, int mouseX, int mouseY, float partialTick) {
@@ -47,8 +75,8 @@ public final class SoulPylonScreen extends AbstractContainerScreen<SoulPylonCont
         centered(pose, text("scroll"), SoulPylonContainer.SCROLL_X + 8, 35, MUTED);
         Component energy = menu.cage().isEmpty() ? text("insert")
             : text("energy", SoulCage.displayAmount(SoulCage.energy(menu.cage())), SoulCage.displayAmount(SoulCage.capacity(menu.cage())));
-        centered(pose, energy, imageWidth / 2, 79, CYAN);
-        centered(pose, text(menu.complete() ? "ready" : "needs_items"), imageWidth / 2, 93, MUTED);
+        centered(pose, energy, imageWidth / 2, 89, CYAN);
+        if (!menu.complete()) centered(pose, text("needs_items"), imageWidth / 2, 99, MUTED);
         pose.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, MUTED);
     }
     private void centered(GuiGraphicsExtractor pose, Component text, int x, int y, int color) {

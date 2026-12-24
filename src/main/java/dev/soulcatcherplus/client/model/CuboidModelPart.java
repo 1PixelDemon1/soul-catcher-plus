@@ -9,6 +9,12 @@ import com.mojang.math.Axis;
 
 /** Small shared renderer for authored Y-up cuboids with explicit per-face UVs. */
 class CuboidModelPart<M> {
+    static void reflectY(PoseStack pose) {
+        // A reflection preserves normal length. Avoid PoseStack.scale's inverse cube root of -1.
+        pose.last().pose().scale(1, -1, 1);
+        pose.last().normal().scale(1, -1, 1);
+    }
+
     private final float x, y, z;
     float rx, ry, rz;
     float offsetX, offsetY, offsetZ;

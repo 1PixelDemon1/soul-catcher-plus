@@ -24,7 +24,9 @@ abstract class SoulModelRenderer<T extends Mob> extends EntityRenderer<T,SoulMod
     }
     @Override public void submit(SoulModelState state,PoseStack pose,SubmitNodeCollector nodes,CameraRenderState camera) {
         if(!state.isInvisible) {
-            pose.pushPose();pose.rotate(Axis.YP.rotationDegrees(180-state.bodyYaw));
+            pose.pushPose();
+            if (state.mountedShoulder != null) pose.translate(state.mountedShoulder.x, state.mountedShoulder.y, state.mountedShoulder.z);
+            pose.rotate(Axis.YP.rotationDegrees(180-state.bodyYaw));
             pose.scale(-1,-1,1);pose.translate(0,-1.501,0);
             submitModel(state,pose,nodes);pose.popPose();
         }

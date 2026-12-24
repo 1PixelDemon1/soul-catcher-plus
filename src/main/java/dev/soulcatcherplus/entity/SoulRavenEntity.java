@@ -123,10 +123,13 @@ public final class SoulRavenEntity extends PathfinderMob {
 
     /** Shared server/client attachment point; the renderer also interpolates it between ticks. */
     public static Vec3 shoulderPosition(Player player, float partialTick) {
-        double yaw = Math.toRadians(Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot));
-        return new Vec3(Mth.lerp(partialTick, player.xo, player.getX()) + Math.cos(yaw) * 0.42,
-            Mth.lerp(partialTick, player.yo, player.getY()) + (player.isCrouching() ? 1.12 : 1.38),
-            Mth.lerp(partialTick, player.zo, player.getZ()) + Math.sin(yaw) * 0.42);
+        float yaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
+        return player.getPosition(partialTick).add(shoulderOffset(player, yaw));
+    }
+
+    public static Vec3 shoulderOffset(Player player, float bodyYaw) {
+        double yaw = Math.toRadians(bodyYaw);
+        return new Vec3(Math.cos(yaw) * 0.42, player.isCrouching() ? 1.12 : 1.38, Math.sin(yaw) * 0.42);
     }
 
     public void setPerched(boolean perched) {

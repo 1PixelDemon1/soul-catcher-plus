@@ -27,6 +27,7 @@ final class SoulProjectorRenderer implements BlockEntityRenderer<SoulProjectorTi
         EntityRenderState mob;
         SoulAppearance appearance;
         float size, yaw;
+        double height;
     }
 
     @Override public State createRenderState() { return new State(); }
@@ -39,6 +40,7 @@ final class SoulProjectorRenderer implements BlockEntityRenderer<SoulProjectorTi
         if (mob == null) return;
         try {
             var settings = tile.settings();
+            state.height = settings.heightBlocks();
             long time = tile.getLevel().getGameTime();
             mob.tickCount = (int)(time % 20000);
             var renderer = context.entityRenderer().getRenderer(mob);
@@ -64,7 +66,7 @@ final class SoulProjectorRenderer implements BlockEntityRenderer<SoulProjectorTi
         var appearance = new SoulVisuals.Appearance(state.mob.entityType.builtInRegistryHolder().key().identifier(),
             ARGB.colorFromFloat(tint.opacity(), tint.red(), tint.green(), tint.blue()), null);
         pose.pushPose();
-        pose.translate(.5, .65, .5);
+        pose.translate(.5, .65 + state.height, .5);
         pose.rotate(Axis.YP.rotationDegrees(state.yaw));
         pose.scale(state.size, state.size, state.size);
         try {

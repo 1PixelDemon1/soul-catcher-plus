@@ -33,7 +33,7 @@ public final class ClientPackets {
         pending = null;
         SoulNetwork.State header = assembly.header;
         open(new SoulNetwork.State(header.openScreen(), header.energy(), header.cageCapacity(), header.cageSlot(),
-            header.activeCount(), header.summonLimit(), header.commandMode(), header.group(), header.selected(),
+            header.activeCount(), header.summonLimit(), header.commandMode(), header.group(), header.summonOrder(), header.selected(),
             com.google.common.collect.ImmutableList.copyOf(assembly.rows)));
     }
     public static void open(SoulNetwork.State state) {

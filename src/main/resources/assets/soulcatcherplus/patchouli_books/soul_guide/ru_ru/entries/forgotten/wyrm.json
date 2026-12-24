@@ -1,7 +1,7 @@
 {
   "name": "guide.soulcatcherplus.forgotten.wyrm.name",
   "category": "soulcatcherplus:forgotten",
-  "icon": "minecraft:saddle",
+  "icon": "soulcatcherplus:inactive_soul_scroll",
   "sortnum": 5,
   "pages": [
     {

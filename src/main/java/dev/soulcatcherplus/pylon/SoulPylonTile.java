@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 
 import dev.soulcatcherplus.data.SoulEntry;
 import dev.soulcatcherplus.data.SoulLedger;
+import dev.soulcatcherplus.flask.SoulFlaskTile;
 import dev.soulcatcherplus.item.SoulCage;
 import dev.soulcatcherplus.item.SoulScroll;
 import java.util.UUID;
@@ -33,16 +34,23 @@ import net.minecraft.server.level.ServerLevel;
 
 /** Two real saved item stacks; the world ledger owns the active guardian reservation. */
 public final class SoulPylonTile extends BlockEntity implements WorldlyContainer, MenuProvider {
+    public static final int LINK_RANGE = 32;
     private static final int[] NO_AUTOMATION_SLOTS = {};
     private ItemStack cage = ItemStack.EMPTY, scroll = ItemStack.EMPTY;
     private UUID owner, bondId;
     private int guardianId = -1;
+    private boolean chainHidden;
     private boolean summoning, dismantling, editing;
 
     public SoulPylonTile(BlockPos pos, BlockState state) { super(SoulPylons.TILE.get(), pos, state); }
     public ItemStack cage() { return cage; }
     public ItemStack scroll() { return scroll; }
     public int guardianId() { return guardianId; }
+    public boolean chainHidden() { return chainHidden; }
+    void toggleChain() {
+        chainHidden = !chainHidden;
+        changed();
+    }
     public boolean loaded() { return !cage.isEmpty() && !scroll.isEmpty(); }
     public void setOwner(UUID owner) { this.owner = owner; changed(); }
     public boolean canEdit() { return !summoning && !dismantling && !editing && !isRemoved(); }
@@ -64,13 +72,40 @@ public final class SoulPylonTile extends BlockEntity implements WorldlyContainer
             && SoulLedger.get(world.getServer()).pylon(bond.soul.id) == bond;
     }
 
+    private SoulFlaskTile flask(Direction side) {
+        return level.getBlockEntity(worldPosition.relative(side)) instanceof SoulFlaskTile flask ? flask : null;
+    }
+
+    boolean canAffordSummon(int cost) {
+        int deficit = cost - SoulCage.energy(cage);
+        if (deficit <= 0) return true;
+        SoulFlaskTile reserve = flask(Direction.UP);
+        return reserve != null && reserve.stored() >= deficit;
+    }
+
+    // Called only after spawn callbacks. Re-read the reserve in case a callback removed it.
+    boolean payForSummon(int cost) {
+        int energy = SoulCage.energy(cage);
+        if (cost > energy) {
+            SoulFlaskTile reserve = flask(Direction.UP);
+            if (reserve == null || !reserve.withdrawExact(cost - energy)) return false;
+        }
+        SoulCage.setEnergy(cage, Math.max(0, energy - cost));
+        return true;
+    }
+
     void creditVictory(PylonBond bond, int amount) {
         if (amount <= 0 || !canEdit() || !loaded() || !current(bond)) return;
         int stored = SoulCage.energy(cage);
         int accepted = Math.min(amount, SoulCage.capacity(cage) - stored);
-        if (accepted <= 0) return;
-        SoulCage.setEnergy(cage, stored + accepted);
-        changed();
+        if (accepted > 0) {
+            SoulCage.setEnergy(cage, stored + accepted);
+            changed();
+        }
+        if (amount > accepted) {
+            SoulFlaskTile overflow = flask(Direction.DOWN);
+            if (overflow != null) overflow.acceptOverflow(amount - accepted);
+        }
     }
     private PylonBond currentBond() {
         if (bondId == null || !(level instanceof ServerLevel world)) return null;
@@ -195,6 +230,7 @@ public final class SoulPylonTile extends BlockEntity implements WorldlyContainer
 
     @Override protected void saveAdditional(ValueOutput tag) {
         super.saveAdditional(tag);
+        tag.putBoolean("ChainHidden", chainHidden);
         tag.store("Cage", ItemStack.OPTIONAL_CODEC, cage);
         tag.store("Scroll", ItemStack.OPTIONAL_CODEC, scroll);
         if (owner != null) dev.soulcatcherplus.data.SoulNbt.putUuid(tag, "Owner", owner);
@@ -203,6 +239,7 @@ public final class SoulPylonTile extends BlockEntity implements WorldlyContainer
 
     @Override protected void loadAdditional(ValueInput tag) {
         super.loadAdditional(tag);
+        chainHidden = tag.getBooleanOr("ChainHidden", false);
         cage = tag.read("Cage", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
         scroll = tag.read("Scroll", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
         if (!(cage.getItem() instanceof SoulCage)) cage = ItemStack.EMPTY;
@@ -220,6 +257,7 @@ public final class SoulPylonTile extends BlockEntity implements WorldlyContainer
         tag.store("Cage", ItemStack.OPTIONAL_CODEC, registries.createSerializationContext(NbtOps.INSTANCE), cage);
         if (!scroll.isEmpty()) tag.store("Scroll", ItemStack.OPTIONAL_CODEC, registries.createSerializationContext(NbtOps.INSTANCE), new ItemStack(scroll.getItem()));
         tag.putInt("Guardian", guardianId);
+        tag.putBoolean("ChainHidden", chainHidden);
         return tag;
     }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
@@ -231,6 +269,7 @@ public final class SoulPylonTile extends BlockEntity implements WorldlyContainer
         cage = tag.read("Cage", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
         scroll = tag.read("Scroll", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
         guardianId = tag.getIntOr("Guardian", 0);
+        chainHidden = tag.getBooleanOr("ChainHidden", false);
     }
-    @Override public AABB getRenderBoundingBox() { return new AABB(getBlockPos()).inflate(PylonSouls.RETURN_RADIUS); }
+    @Override public AABB getRenderBoundingBox() { return new AABB(getBlockPos()).inflate(LINK_RANGE); }
 }

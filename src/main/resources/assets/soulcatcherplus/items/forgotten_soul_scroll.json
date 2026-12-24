@@ -1,6 +1,20 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "soulcatcherplus:item/forgotten_soul_scroll"
+    "type": "minecraft:condition",
+    "property": "minecraft:component",
+    "predicate": "minecraft:custom_data",
+    "value": {
+      "Soul": {
+        "Type": "soulcatcherplus:soul_wyrm"
+      }
+    },
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "soulcatcherplus:item/wyrm_soul_scroll"
+    },
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "soulcatcherplus:item/forgotten_soul_scroll"
+    }
   }
 }

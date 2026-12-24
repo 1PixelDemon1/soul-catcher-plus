@@ -18,9 +18,9 @@ public final class SoulProjectors {
     public static final RegistryObject<Block> DARK = BLOCKS.register("soul_projector", () -> new SoulProjectorBlock(BLOCKS.key("soul_projector")));
     public static final RegistryObject<Block> LIGHT = BLOCKS.register("quartz_soul_projector", () -> new SoulProjectorBlock(BLOCKS.key("quartz_soul_projector")));
     public static final RegistryObject<Item> DARK_ITEM = SoulCatcherPlus.ITEMS.register("soul_projector",
-        () -> new BlockItem(DARK.get(), new Item.Properties().setId(SoulCatcherPlus.ITEMS.key(DARK.getId().getPath()))));
+        () -> new BlockItem(DARK.get(), new Item.Properties().useBlockDescriptionPrefix().setId(SoulCatcherPlus.ITEMS.key(DARK.getId().getPath()))));
     public static final RegistryObject<Item> LIGHT_ITEM = SoulCatcherPlus.ITEMS.register("quartz_soul_projector",
-        () -> new BlockItem(LIGHT.get(), new Item.Properties().setId(SoulCatcherPlus.ITEMS.key(LIGHT.getId().getPath()))));
+        () -> new BlockItem(LIGHT.get(), new Item.Properties().useBlockDescriptionPrefix().setId(SoulCatcherPlus.ITEMS.key(LIGHT.getId().getPath()))));
     public static final RegistryObject<BlockEntityType<SoulProjectorTile>> TILE = TILES.register("soul_projector",
         () -> new BlockEntityType<>(SoulProjectorTile::new, java.util.Set.of(DARK.get(), LIGHT.get())));
     public static final RegistryObject<MenuType<SoulProjectorContainer>> MENU = MENUS.register("soul_projector",

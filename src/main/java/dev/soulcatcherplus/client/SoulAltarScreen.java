@@ -18,9 +18,12 @@ import net.minecraft.util.Mth;
 import net.minecraft.network.chat.Component;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 
 public final class SoulAltarScreen extends AbstractContainerScreen<SoulAltarMenu> {
     private static final int LIST_X = 15, LIST_Y = 52, LIST_WIDTH = 138, ROW_HEIGHT = 13, VISIBLE_ROWS = 6;
+    private static final int LIST_HEIGHT = VISIBLE_ROWS * ROW_HEIGHT, TRACK_X = LIST_X + LIST_WIDTH;
+    private static final int TRACK_WIDTH = 6, THUMB_HEIGHT = 14, TRAVEL = LIST_HEIGHT - THUMB_HEIGHT;
     private static final int FRAME = 0xFF3A555B, BACK = 0xFF111E26, MUTE = 0xFF9DB3B7, TEXT = 0xFFDEEDEB, CYAN = 0xFF75DFE4;
     private List<SoulNetwork.Row> rows = new ArrayList<>();
     private final List<SoulNetwork.Row> filtered = new ArrayList<>();
@@ -30,6 +33,8 @@ public final class SoulAltarScreen extends AbstractContainerScreen<SoulAltarMenu
     private Button inscribe;
     private String query = "";
     private int offset;
+    private boolean scrolling;
+    private double grabOffset;
     private boolean loaded;
 
     public SoulAltarScreen(SoulAltarMenu menu, Inventory player, Component title) {
@@ -42,6 +47,7 @@ public final class SoulAltarScreen extends AbstractContainerScreen<SoulAltarMenu
 
     @Override protected void init() {
         super.init();
+        scrolling = false;
         search = addRenderableWidget(new EditBox(font, leftPos + LIST_X, topPos + 30, LIST_WIDTH, 16, text("search")));
         search.setMaxLength(64);
         search.setSuggestion(query.isEmpty() ? text("search").getString() : "");
@@ -76,6 +82,7 @@ public final class SoulAltarScreen extends AbstractContainerScreen<SoulAltarMenu
             if (label(row).toLowerCase(Locale.ROOT).contains(needle) || row.entityType().contains(needle)) filtered.add(row);
         }
         offset = Mth.clamp(offset, 0, maxOffset());
+        if (maxOffset() == 0) scrolling = false;
     }
 
     private int maxOffset() { return Math.max(0, filtered.size() - VISIBLE_ROWS); }
@@ -120,7 +127,7 @@ public final class SoulAltarScreen extends AbstractContainerScreen<SoulAltarMenu
         paint(pose, 15, 24, 297, 25, FRAME);
         paint(pose, 161, 30, 162, 130, FRAME);
         paint(pose, 15, 134, 297, 135, FRAME);
-        paint(pose, LIST_X, LIST_Y, LIST_X + LIST_WIDTH, LIST_Y + VISIBLE_ROWS * ROW_HEIGHT, 0xFF0B161D);
+        paint(pose, LIST_X, LIST_Y, LIST_X + LIST_WIDTH, LIST_Y + LIST_HEIGHT, 0xFF0B161D);
         for (int line = 0; line < VISIBLE_ROWS && offset + line < filtered.size(); line++) {
             var row = filtered.get(offset + line);
             int y = LIST_Y + line * ROW_HEIGHT;
@@ -131,9 +138,9 @@ public final class SoulAltarScreen extends AbstractContainerScreen<SoulAltarMenu
             }
         }
         if (maxOffset() > 0) {
-            int y = LIST_Y + (int)(offset * 64f / maxOffset());
-            paint(pose, 155, LIST_Y, 158, 130, 0xFF22333C);
-            paint(pose, 155, y, 158, y + 14, CYAN);
+            int y = LIST_Y + (int)Math.round(thumbPosition());
+            paint(pose, TRACK_X + 1, LIST_Y, TRACK_X + TRACK_WIDTH, LIST_Y + LIST_HEIGHT, 0xFF22333C);
+            paint(pose, TRACK_X + 1, y, TRACK_X + TRACK_WIDTH, y + THUMB_HEIGHT, CYAN);
         }
         slot(pose, SoulAltarMenu.CAGE_X, SoulAltarMenu.INPUT_Y);
         slot(pose, SoulAltarMenu.PAPER_X, SoulAltarMenu.INPUT_Y);
@@ -173,18 +180,39 @@ public final class SoulAltarScreen extends AbstractContainerScreen<SoulAltarMenu
         pose.fill(leftPos + x0, topPos + y0, leftPos + x1, topPos + y1, color);
     }
     private boolean overList(double x, double y) {
-        return x >= leftPos + LIST_X && x < leftPos + LIST_X + LIST_WIDTH + 6
-            && y >= topPos + LIST_Y && y < topPos + LIST_Y + ROW_HEIGHT * VISIBLE_ROWS;
+        return x >= leftPos + LIST_X && x < leftPos + TRACK_X + TRACK_WIDTH
+            && y >= topPos + LIST_Y && y < topPos + LIST_Y + LIST_HEIGHT;
     }
     private int rowAt(double x, double y) {
         if (!overList(x, y) || x >= leftPos + LIST_X + LIST_WIDTH) return -1;
         int index = offset + (int)(y - topPos - LIST_Y) / ROW_HEIGHT;
         return index < filtered.size() ? index : -1;
     }
-    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+    private double thumbPosition() {
+        return offset * (double)TRAVEL / maxOffset();
+    }
+    private void dragScroll(double y) {
+        double position = Mth.clamp(y - topPos - LIST_Y - grabOffset, 0, TRAVEL);
+        offset = (int)Math.round(position * maxOffset() / TRAVEL);
+    }
+    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double x = event.x(), y = event.y();
         int button = event.button();
-        if (event.button() == 0 && rowAt(x, y) >= 0) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && maxOffset() > 0 && overList(x, y) && x >= leftPos + TRACK_X) {
+            search.setFocused(false);
+            setFocused(null);
+            scrolling = true;
+            double localY = y - topPos - LIST_Y;
+            double thumb = thumbPosition();
+            if (localY >= Math.round(thumb) && localY < Math.round(thumb) + THUMB_HEIGHT) {
+                grabOffset = localY - thumb;
+            } else {
+                grabOffset = THUMB_HEIGHT / 2.0;
+                dragScroll(y);
+            }
+            return true;
+        }
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && rowAt(x, y) >= 0) {
             search.setFocused(false);
             selected = filtered.get(rowAt(x, y));
             inscribe.active = ready();
@@ -193,12 +221,27 @@ public final class SoulAltarScreen extends AbstractContainerScreen<SoulAltarMenu
         if (!search.isMouseOver(x, y)) search.setFocused(false);
         return super.mouseClicked(event, doubleClick);
     }
-    @Override public boolean mouseScrolled(double x, double y, double horizontal, double delta) {
-        if (delta != 0 && overList(x, y)) {
-            offset = Mth.clamp(offset + (delta > 0 ? -1 : 1), 0, maxOffset());
+    @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (scrolling && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+            dragScroll(event.y());
             return true;
         }
-        return super.mouseScrolled(x, y, horizontal, delta);
+        return super.mouseDragged(event, dx, dy);
+    }
+    @Override public boolean mouseReleased(MouseButtonEvent event) {
+        if (scrolling && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+            scrolling = false;
+            return true;
+        }
+        return super.mouseReleased(event);
+    }
+    boolean scrollList(double x, double y, double delta) {
+        if (delta == 0 || !overList(x, y) || maxOffset() == 0) return false;
+        offset = Mth.clamp(offset + (delta > 0 ? -1 : 1), 0, maxOffset());
+        return true;
+    }
+    @Override public boolean mouseScrolled(double x, double y, double horizontal, double delta) {
+        return scrollList(x, y, delta) || super.mouseScrolled(x, y, horizontal, delta);
     }
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
         int key = event.key();

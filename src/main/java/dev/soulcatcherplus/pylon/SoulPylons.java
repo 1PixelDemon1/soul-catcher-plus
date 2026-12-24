@@ -17,7 +17,7 @@ public final class SoulPylons {
     public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(ForgeRegistries.MENU_TYPES, SoulCatcherPlus.ID);
     public static final RegistryObject<Block> PYLON = BLOCKS.register("soul_pylon", () -> new SoulPylonBlock(BLOCKS.key("soul_pylon")));
     public static final RegistryObject<Item> ITEM = SoulCatcherPlus.ITEMS.register("soul_pylon",
-        () -> new BlockItem(PYLON.get(), new Item.Properties().setId(SoulCatcherPlus.ITEMS.key(PYLON.getId().getPath()))));
+        () -> new BlockItem(PYLON.get(), new Item.Properties().useBlockDescriptionPrefix().setId(SoulCatcherPlus.ITEMS.key(PYLON.getId().getPath()))));
     public static final RegistryObject<BlockEntityType<SoulPylonTile>> TILE = TILES.register("soul_pylon",
         () -> new BlockEntityType<>(SoulPylonTile::new, java.util.Set.of(PYLON.get())));
     public static final RegistryObject<MenuType<SoulPylonContainer>> MENU = MENUS.register("soul_pylon",

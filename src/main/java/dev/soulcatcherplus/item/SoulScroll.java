@@ -81,6 +81,11 @@ public class SoulScroll extends Item {
         return SoulBalance.isBossSoul(maxHealth) ? SoulCatcherPlus.BOSS_SOUL_SCROLL.get() : SoulCatcherPlus.SOUL_SCROLL.get();
     }
 
+    protected static boolean hasStoredSoul(ItemStack stack, Identifier type) {
+        CompoundTag soul = dev.soulcatcherplus.data.SoulItemData.read(stack).getCompoundOrEmpty(SOUL);
+        return soul != null && type.toString().equals(soul.getStringOr("Type", ""));
+    }
+
     private CompoundTag payload(ItemStack stack) {
         if (!dev.soulcatcherplus.data.SoulItemData.read(stack).isEmpty() && dev.soulcatcherplus.data.SoulItemData.read(stack).contains(SOUL)) return dev.soulcatcherplus.data.SoulItemData.read(stack).getCompoundOrEmpty(SOUL);
         CompoundTag payload = new CompoundTag();

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.data;
 
+import dev.soulcatcherplus.companion.CompanionBrain;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.HashSet;
@@ -17,6 +18,7 @@ public final class PlayerSouls {
     public SoulAppearance appearance = SoulAppearance.DEFAULT;
     public boolean commandMode;
     public boolean commandGroup = true;
+    public CompanionBrain.Mode summonOrder = CompanionBrain.Mode.FOLLOW;
     public final Map<UUID, SoulEntry> entries = new LinkedHashMap<>();
     private final Set<String> favoriteTypes = new HashSet<>();
     public boolean isFavorite(String entityType) { return favoriteTypes.contains(entityType); }
@@ -43,6 +45,7 @@ public final class PlayerSouls {
         tag.put("Appearance", appearance.save());
         tag.putBoolean("CommandMode", commandMode);
         tag.putBoolean("Group", commandGroup);
+        tag.putString("SummonOrder", summonOrder.name());
         if (selected != null) dev.soulcatcherplus.data.SoulNbt.putUuid(tag, "Selected", selected);
         ListTag list = new ListTag();
         entries.values().forEach(entry -> list.add(entry.save()));
@@ -57,6 +60,7 @@ public final class PlayerSouls {
         data.appearance = SoulAppearance.load(tag.getCompoundOrEmpty("Appearance"));
         data.commandMode = tag.getBooleanOr("CommandMode", false);
         data.commandGroup = tag.getBooleanOr("Group", false);
+        data.summonOrder = CompanionBrain.Mode.fromName(tag.getStringOr("SummonOrder", ""));
         if (dev.soulcatcherplus.data.SoulNbt.hasUuid(tag, "Selected")) data.selected = dev.soulcatcherplus.data.SoulNbt.uuid(tag, "Selected");
         Set<String> ownedTypes = new HashSet<>();
         for (Tag raw : tag.getListOrEmpty("Souls")) {

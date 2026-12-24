@@ -156,5 +156,7 @@ public final class SoulProjectorTile extends BlockEntity implements WorldlyConta
         projection = incoming.copy();
         settings = ProjectorSettings.load(tag.read("Settings", CompoundTag.CODEC).orElseGet(CompoundTag::new));
     }
-    @Override public AABB getRenderBoundingBox() { return new AABB(getBlockPos()).inflate(8); }
+    @Override public AABB getRenderBoundingBox() {
+        return new AABB(getBlockPos()).inflate(8).expandTowards(0, settings.heightBlocks(), 0);
+    }
 }

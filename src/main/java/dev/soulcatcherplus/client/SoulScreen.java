@@ -31,6 +31,7 @@ public final class SoulScreen extends Screen {
     private final Map<String, UUID> rememberedForms = new HashMap<>();
     private List<SoulGroup> groups = com.google.common.collect.ImmutableList.of();
     private List<SoulGroup> filteredGroups = com.google.common.collect.ImmutableList.of();
+    private final SoulSearch search = new SoulSearch();
     private String query = "", normalizedQuery = "";
     private EditBox searchBox;
     private UUID selected;
@@ -92,10 +93,9 @@ public final class SoulScreen extends Screen {
         return type == null ? group.forms().get(0).name() : type.getDescription().getString();
     }
     private void filterGroups() {
-        filteredGroups = normalizedQuery.isEmpty() ? groups : groups.stream().filter(group ->
-            name(group).toLowerCase(Locale.ROOT).contains(normalizedQuery)
-                || group.entityType().toLowerCase(Locale.ROOT).contains(normalizedQuery)
-                || group.forms().stream().anyMatch(form -> form.displayName().toLowerCase(Locale.ROOT).contains(normalizedQuery)))
+        filteredGroups = normalizedQuery.isEmpty() ? groups : groups.stream()
+            .filter(group -> search.matchesGroup(group.entityType(), group.forms().size()))
+            .filter(group -> group.forms().stream().anyMatch(search.matchingForms(group.entityType(), name(group))))
             .collect(com.google.common.collect.ImmutableList.toImmutableList());
     }
     private void searchChanged(String value) {
@@ -103,6 +103,7 @@ public final class SoulScreen extends Screen {
         String normalized = value.trim().toLowerCase(Locale.ROOT);
         if (normalized.equals(normalizedQuery)) return;
         normalizedQuery = normalized;
+        search.parse(normalized);
         scrollAmount = 0;
         scrolling = false;
         filterGroups();
@@ -160,8 +161,14 @@ public final class SoulScreen extends Screen {
     private void select(SoulGroup group) {
         SoulGroup current = groups.stream().filter(g -> g.entityType().equals(group.entityType())).findFirst().orElse(group);
         UUID remembered = rememberedForms.get(current.entityType());
-        select(current.forms().stream().filter(r -> r.id().equals(remembered)).findFirst()
-            .orElse(current.active() == null ? current.forms().get(0) : current.active()));
+        var matches = search.matchingForms(current.entityType(), name(current));
+        SoulNetwork.Row candidate = null;
+        for (SoulNetwork.Row form : current.forms()) {
+            if (!matches.test(form)) continue;
+            if (form.id().equals(remembered)) { candidate = form; break; }
+            if (candidate == null || form.active()) candidate = form;
+        }
+        if (candidate != null) select(candidate);
     }
     private void changeForm(int direction) {
         SoulGroup group = group();
@@ -199,16 +206,16 @@ public final class SoulScreen extends Screen {
         scale = Math.max(0.25f, Math.min(1.5f, Math.min((width - 12f) / W, (height - 12f) / H)));
         originX = (width - W * scale) / 2;
         originY = (height - H * scale) / 2;
-        button(592, 19, 16, 20, net.minecraft.network.chat.Component.literal("Г—"), SoulButton.Style.SUBTLE, this::onClose).hint(text("close"));
+        button(592, 19, 16, 20, net.minecraft.network.chat.Component.literal("×"), SoulButton.Style.SUBTLE, this::onClose).hint(text("close"));
         searchBox = addRenderableWidget(new EditBox(font, 30, 92, 132, 12, text("search")));
         searchBox.setBordered(false);
         searchBox.setTextColor(SoulTheme.LIGHT);
         searchBox.setMaxLength(80);
         searchBox.setValue(query);
         searchBox.setResponder(this::searchChanged);
-        previousForm = button(198, 245, 24, 22, net.minecraft.network.chat.Component.literal("вЂ№"), SoulButton.Style.SUBTLE,
+        previousForm = button(198, 245, 24, 22, net.minecraft.network.chat.Component.literal("‹"), SoulButton.Style.SUBTLE,
             () -> changeForm(-1)).hint(text("previous_form"));
-        nextForm = button(390, 245, 24, 22, net.minecraft.network.chat.Component.literal("вЂє"), SoulButton.Style.SUBTLE,
+        nextForm = button(390, 245, 24, 22, net.minecraft.network.chat.Component.literal("›"), SoulButton.Style.SUBTLE,
             () -> changeForm(1)).hint(text("next_form"));
         forget = button(234, 276, 144, 18, text("forget"), SoulButton.Style.DANGER, this::confirmForget)
             .hint(text("forget_hint"));
@@ -321,7 +328,7 @@ public final class SoulScreen extends Screen {
             if (common == null) common = companion.command();
             else if (!common.equals(companion.command())) return "";
         }
-        return common == null ? "" : common;
+        return common == null ? state.summonOrder().name() : common;
     }
     private void updateControls() {
         if (primary == null) return;
@@ -333,9 +340,7 @@ public final class SoulScreen extends Screen {
         primary.active = active != null || (row != null && row.status() == SummonRules.Status.READY);
         previousForm.active = nextForm.active = group != null && group.forms().size() > 1;
         forget.active = group != null;
-        boolean hasCommands = state.group()
-            ? state.rows().stream().anyMatch(r -> r.active() && !r.command().isEmpty())
-            : active != null && !active.command().isEmpty();
+        boolean hasCommands = state.group() || (active != null && !active.command().isEmpty());
         follow.active = wait.active = guard.active = aggressive.active = hasCommands;
         teleport.active = state.group() ? state.rows().stream().anyMatch(SoulNetwork.Row::active) : active != null;
         teleport.setMessage(text(state.group() ? "teleport_all" : "teleport"));
@@ -411,6 +416,8 @@ public final class SoulScreen extends Screen {
             g.text(font, text("search_hint"), 32, 94, SoulTheme.MUTED, false);
         Component hint = null;
         for (SoulButton button : controls) if ((button.isHovered() || button.isFocused()) && !button.hint().getString().isEmpty()) hint = button.hint();
+        if (!searchBox.isFocused() && localX(mouseX) >= 26 && localX(mouseX) < 166
+                && localY(mouseY) >= 88 && localY(mouseY) < 106) hint = text("search_help");
         g.pose().popMatrix();
         // Footer space now holds teleport; native tooltips also stay inside the actual screen bounds.
         if (hint != null) g.setTooltipForNextFrame(font, font.split(hint, Math.max(40, Math.min(240, width - 24))), mouseX, mouseY);
@@ -489,7 +496,7 @@ public final class SoulScreen extends Screen {
         g.fill(448, 228, 592, 229, SoulTheme.BORDER);
     }
     private String fit(String text, int width) {
-        return font.width(text) <= width ? text : font.plainSubstrByWidth(text, width - font.width("вЂ¦")) + "вЂ¦";
+        return font.width(text) <= width ? text : font.plainSubstrByWidth(text, width - font.width("…")) + "…";
     }
     private double localX(double x) { return (x - originX) / scale; }
     private double localY(double y) { return (y - originY) / scale; }
