@@ -4,6 +4,17 @@
 
 No changes yet.
 
+## 1.5.0-prerelease
+
+- Add the 5,000-soul Soul Flask, two-way cage transfers and storage that survives breaking the block. Place a flask above a pylon for summons, below it for excess energy, or in both positions.
+- Find the Soul Wyrm through an Inactive Soul Scroll thrown into the End void. Toggle spirit flight with Ctrl, fly 30% faster and pass through up to 12 blocks of terrain. Running out of range inside a wall preserves flight at the last safe position.
+- Separate active marks from kill credit. Improve marking on interactive and multipart targets. Soul Energy Bow hits apply a mark and each shot costs five souls.
+- Give personal companions tameable-style experience credit, remember group orders for standard summons and bring loaded followers along on same-dimension teleports. Wait and Guard stay in place.
+- Add a pylon chain checkbox, volumetric links, projector height controls and faster pickaxe mining. Improve altar scrolling, Forgotten Soul shading, raven placement, localized search help and Patchouli diagrams.
+- Update the core network protocol from 23 to 26. Use matching client and server builds.
+
+See the [prerelease notes](docs/releases/1.5.0-prerelease.md) for all four Forge targets.
+
 ## 1.4.0 — 2026-12-14
 
 Stable public release for core and separate Compat on Minecraft 1.16.5/1.19.2/1.20.1/26.3.

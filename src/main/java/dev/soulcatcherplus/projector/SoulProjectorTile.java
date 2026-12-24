@@ -151,5 +151,5 @@ public final class SoulProjectorTile extends TileEntity implements ISidedInvento
         projection = incoming.copy();
         settings = ProjectorSettings.load(tag.getCompound("Settings"));
     }
-    @Override public AxisAlignedBB getRenderBoundingBox() { return new AxisAlignedBB(worldPosition).inflate(8); }
+    @Override public AxisAlignedBB getRenderBoundingBox() { return new AxisAlignedBB(worldPosition).inflate(8).expandTowards(0, settings.heightBlocks(), 0); }
 }

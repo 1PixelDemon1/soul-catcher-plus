@@ -26,7 +26,7 @@ import net.minecraftforge.fml.network.*;
 import net.minecraftforge.fml.network.simple.SimpleChannel;
 
 public final class SoulNetwork {
-    private static final String VERSION = "23";
+    private static final String VERSION = "26";
     // Even two 256-character UTF-8 strings per row keep a part below 64 KiB.
     public static final int STATE_ROWS_PER_PART = 32;
     // Server-thread-only, weakly held session state: unlike world time this clock runs while paused.
@@ -46,12 +46,13 @@ public final class SoulNetwork {
     }
     @com.github.bsideup.jabel.Desugar
     public record State(boolean openScreen, int energy, int cageCapacity, int cageSlot, int activeCount, int summonLimit,
-            boolean commandMode, boolean group, UUID selected, List<Row> rows) {
+            boolean commandMode, boolean group, CompanionBrain.Mode summonOrder, UUID selected, List<Row> rows) {
         static State read(PacketBuffer b) {
             boolean open = b.readBoolean();
             int energy = b.readVarInt(), cageCapacity = b.readVarInt(), cageSlot = b.readInt();
             int activeCount = b.readVarInt(), limit = b.readVarInt();
             boolean mode = b.readBoolean(), group = b.readBoolean();
+            CompanionBrain.Mode summonOrder = b.readEnum(CompanionBrain.Mode.class);
             UUID selected = b.readBoolean() ? b.readUUID() : null;
             int size = b.readVarInt();
             if (size < 0 || size > STATE_ROWS_PER_PART) throw new IllegalArgumentException("Invalid soul state part size");
@@ -59,14 +60,14 @@ public final class SoulNetwork {
             for (int i = 0; i < size; i++) rows.add(new Row(b.readUUID(), b.readUtf(256), b.readUtf(256), b.readVarInt(),
                 b.readDouble(), b.readBoolean(), b.readVarLong(), b.readUtf(16), b.readEnum(SummonRules.Status.class),
                 b.readBoolean(), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readVarInt()));
-            return new State(open, energy, cageCapacity, cageSlot, activeCount, limit, mode, group, selected, com.google.common.collect.ImmutableList.copyOf(rows));
+            return new State(open, energy, cageCapacity, cageSlot, activeCount, limit, mode, group, summonOrder, selected, com.google.common.collect.ImmutableList.copyOf(rows));
         }
         void write(PacketBuffer b) {
             if (rows.size() > STATE_ROWS_PER_PART) throw new IllegalArgumentException("Soul state part too large");
             b.writeBoolean(openScreen);
             b.writeVarInt(energy); b.writeVarInt(cageCapacity); b.writeInt(cageSlot);
             b.writeVarInt(activeCount); b.writeVarInt(summonLimit);
-            b.writeBoolean(commandMode); b.writeBoolean(group);
+            b.writeBoolean(commandMode); b.writeBoolean(group); b.writeEnum(summonOrder);
             b.writeBoolean(selected != null); if (selected != null) b.writeUUID(selected);
             b.writeVarInt(rows.size());
             for (Row row : rows) { b.writeUUID(row.id); b.writeUtf(row.entityType, 256); b.writeUtf(row.name, 256); b.writeVarInt(row.cost);
@@ -160,11 +161,11 @@ public final class SoulNetwork {
     public record ProjectorUpdate(int window, dev.soulcatcherplus.projector.ProjectorSettings settings) {
         static ProjectorUpdate read(PacketBuffer b) {
             return new ProjectorUpdate(b.readVarInt(), new dev.soulcatcherplus.projector.ProjectorSettings(
-                b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readBoolean()));
+                b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readBoolean(), b.readUnsignedByte()));
         }
         void write(PacketBuffer b) {
             b.writeVarInt(window); b.writeInt(settings.scale()); b.writeInt(settings.color());
-            b.writeInt(settings.angle()); b.writeInt(settings.opacity()); b.writeBoolean(settings.rotating());
+            b.writeInt(settings.angle()); b.writeInt(settings.opacity()); b.writeBoolean(settings.rotating()); b.writeByte(settings.heightTenths());
         }
     }
     @com.github.bsideup.jabel.Desugar
@@ -201,9 +202,9 @@ public final class SoulNetwork {
         }
     }
     @com.github.bsideup.jabel.Desugar
-    public record WyrmPhaseInput(int mountId, boolean held) {
-        static WyrmPhaseInput read(PacketBuffer b) { return new WyrmPhaseInput(b.readVarInt(), b.readBoolean()); }
-        void write(PacketBuffer b) { b.writeVarInt(mountId); b.writeBoolean(held); }
+    public record WyrmPhaseToggle(int mountId) {
+        static WyrmPhaseToggle read(PacketBuffer b) { return new WyrmPhaseToggle(b.readVarInt()); }
+        void write(PacketBuffer b) { b.writeVarInt(mountId); }
     }
 
     public static void register() {
@@ -240,13 +241,13 @@ public final class SoulNetwork {
             }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(13, SoulDistanceRequest.class, SoulDistanceRequest::write,
             SoulDistanceRequest::read, SoulNetwork::soulDistanceRequest, Optional.of(NetworkDirection.PLAY_TO_SERVER));
-        CHANNEL.registerMessage(14, WyrmPhaseInput.class, WyrmPhaseInput::write, WyrmPhaseInput::read,
+        CHANNEL.registerMessage(14, WyrmPhaseToggle.class, WyrmPhaseToggle::write, WyrmPhaseToggle::read,
             (packet, supplier) -> {
                 NetworkEvent.Context context = supplier.get();
                 context.enqueueWork(() -> {
                     ServerPlayerEntity rider = context.getSender();
                     if (rider != null && rider.getVehicle() instanceof SoulWyrmEntity wyrm && wyrm.getId() == packet.mountId())
-                        wyrm.setPhaseHeld(rider, packet.held());
+                        wyrm.togglePhase(rider);
                 });
                 context.setPacketHandled(true);
             }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
@@ -305,7 +306,7 @@ public final class SoulNetwork {
         // Always send one part, including an empty collection. Clients apply only a complete snapshot.
         for (int offset = 0; offset < Math.max(1, rows.size()); offset += STATE_ROWS_PER_PART) {
             State part = new State(openScreen, pool.energy(), pool.capacity(), pool.displaySlot(), availabilityContext.activeCount(), availabilityContext.limit(),
-                data.commandMode, data.commandGroup, data.selected,
+                data.commandMode, data.commandGroup, data.summonOrder, data.selected,
                 com.google.common.collect.ImmutableList.copyOf(rows.subList(offset, Math.min(rows.size(), offset + STATE_ROWS_PER_PART))));
             CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StatePart(snapshot, offset, rows.size(), part));
         }

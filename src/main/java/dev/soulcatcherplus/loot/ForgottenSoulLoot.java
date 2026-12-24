@@ -10,6 +10,7 @@ import net.minecraft.loot.LootContext;
 import net.minecraft.loot.conditions.ILootCondition;
 import net.minecraft.util.JSONUtils;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.World;
 import net.minecraftforge.common.loot.GlobalLootModifierSerializer;
 import net.minecraftforge.common.loot.LootModifier;
 import net.minecraftforge.fml.RegistryObject;
@@ -32,8 +33,11 @@ public final class ForgottenSoulLoot extends LootModifier {
 
     @Override protected List<ItemStack> doApply(List<ItemStack> loot, LootContext context) {
         if (context.getQueriedLootTableId().getPath().startsWith("chests/")
-                && context.getRandom().nextFloat() < chance)
-            loot.add(SoulCatcherPlus.FORGOTTEN_SOUL_SCROLL.get().randomPreset(context.getRandom()));
+                && context.getRandom().nextFloat() < chance) {
+            boolean overworld = context.getLevel().dimension().equals(World.OVERWORLD);
+            ItemStack scroll = SoulCatcherPlus.FORGOTTEN_SOUL_SCROLL.get().chestLoot(context.getRandom(), overworld);
+            if (!scroll.isEmpty()) loot.add(scroll);
+        }
         return loot;
     }
 

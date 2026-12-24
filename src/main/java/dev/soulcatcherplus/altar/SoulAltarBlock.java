@@ -40,7 +40,7 @@ public final class SoulAltarBlock extends Block {
     };
 
     public SoulAltarBlock() {
-        super(Properties.of(Material.STONE).strength(3, 6).sound(SoundType.STONE).noOcclusion());
+        super(Properties.of(Material.STONE).harvestTool(net.minecraftforge.common.ToolType.PICKAXE).strength(3, 6).sound(SoundType.STONE).noOcclusion());
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
     @Override protected void createBlockStateDefinition(StateContainer.Builder<Block, BlockState> builder) { builder.add(FACING); }

@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "soulcatcherplus:quartz_soul_projector",
+    "soulcatcherplus:soul_flask",
+    "soulcatcherplus:soul_fueled_furnace",
+    "soulcatcherplus:soul_projector",
+    "soulcatcherplus:soul_pylon",
+    "soulcatcherplus:soul_transfer_altar"
+  ]
+}

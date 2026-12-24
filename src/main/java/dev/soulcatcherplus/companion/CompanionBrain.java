@@ -33,10 +33,18 @@ import net.minecraft.pathfinding.FlyingPathNavigator;
 public final class CompanionBrain {
     public static final String OWNER = "scp_owner", ENTRY = "scp_entry", MODE = "scp_mode";
     private static final int AGGRESSIVE_RANGE = 16;
-    private static final int FOLLOW_DISTANCE = 4, STUCK_TICKS = 100, TELEPORT_RETRY_TICKS = 20;
+    static final int FOLLOW_DISTANCE = 4;
+    private static final int STUCK_TICKS = 100, TELEPORT_RETRY_TICKS = 20;
     // Server-thread-only transient state; values hold positions, never a strong reference to the mob.
     private static final Map<MobEntity, ReturnProgress> RETURNS = new WeakHashMap<>();
-    public enum Mode { FOLLOW, WAIT, GUARD, AGGRESSIVE }
+    public enum Mode {
+        FOLLOW, WAIT, GUARD, AGGRESSIVE;
+
+        public static Mode fromName(String name) {
+            try { return valueOf(name); }
+            catch (IllegalArgumentException e) { return FOLLOW; }
+        }
+    }
     public static boolean isSoul(Entity entity) { return entity.getPersistentData().hasUUID(OWNER); }
     public static UUID owner(Entity entity) { return entity.getPersistentData().getUUID(OWNER); }
     /** Roots own the active UUID; minions validate their separately persisted root UUID. */
@@ -48,8 +56,7 @@ public final class CompanionBrain {
         return entry != null && root.equals(entry.activeEntity) ? entry : null;
     }
     public static Mode mode(MobEntity mob) {
-        try { return Mode.valueOf(mob.getPersistentData().getString(MODE)); }
-        catch (IllegalArgumentException e) { return Mode.FOLLOW; }
+        return Mode.fromName(mob.getPersistentData().getString(MODE));
     }
     /** Ordinary ground mobs keep vanilla gravity when told to wait. */
     public static boolean holdsFlightPosition(MobEntity mob) {
@@ -77,10 +84,15 @@ public final class CompanionBrain {
             && isSoul(mob) && allied(mob, target);
     }
 
+    /** A multipart hit belongs to the entity that owns the hitbox. */
+    public static Entity resolveTarget(Entity target) {
+        return target instanceof net.minecraftforge.entity.PartEntity<?> part ? part.getParent() : target;
+    }
+
     /** Check before hurt(): multipart targets and custom mobs can replace the damage source. */
     public static boolean isProtectedSoul(Entity attacker, Entity target) {
         if (attacker == null || attacker.level.isClientSide) return false;
-        if (target instanceof net.minecraftforge.entity.PartEntity<?> part) target = part.getParent();
+        target = resolveTarget(target);
         return target instanceof MobEntity soul && isSoul(soul) && allied(soul, attacker);
     }
     public static void installStandardGoals(MobEntity mob) {
@@ -136,7 +148,7 @@ public final class CompanionBrain {
         if (returning) mob.setTarget(null);
         mob.setPersistenceRequired();
     }
-    private static boolean followsOwner(Mode mode) { return mode == Mode.FOLLOW || mode == Mode.AGGRESSIVE; }
+    static boolean followsOwner(Mode mode) { return mode == Mode.FOLLOW || mode == Mode.AGGRESSIVE; }
     /** Custom flight must reach the owner's inner follow radius before resuming its idle orbit. */
     public static boolean isReturning(MobEntity mob) { return RETURNS.containsKey(mob); }
     static void resetReturn(MobEntity mob) { RETURNS.remove(mob); }

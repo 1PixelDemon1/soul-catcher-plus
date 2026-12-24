@@ -14,6 +14,25 @@
     "s": "8DE3EBFF",
     "w": "C3F1ECFF"
   },
+  "inactivePalette": {
+    "r": "778582FF",
+    "c": "667B84FF",
+    "b": "8BA2ABFF",
+    "s": "A1B8BFFF",
+    "w": "B3C9CFFF"
+  },
+  "wyrmPalette": {
+    "o": "392916FF",
+    "d": "82602CFF",
+    "m": "C39D4DFF",
+    "h": "EBD479FF",
+    "l": "FFF1A3FF",
+    "r": "905519FF",
+    "c": "A95B04FF",
+    "b": "FFD21AFF",
+    "s": "FFF36AFF",
+    "w": "FFFFD6FF"
+  },
   "pixels": [
     "................",
     "....ooooooooo...",

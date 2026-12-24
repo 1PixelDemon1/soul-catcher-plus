@@ -129,10 +129,13 @@ public final class SoulRavenEntity extends CreatureEntity implements IFlyingAnim
 
     /** Shared server/client attachment point; the renderer also interpolates it between ticks. */
     public static Vector3d shoulderPosition(PlayerEntity player, float partialTick) {
-        double yaw = Math.toRadians(MathHelper.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot));
-        return new Vector3d(MathHelper.lerp(partialTick, player.xo, player.getX()) + Math.cos(yaw) * 0.42,
-            MathHelper.lerp(partialTick, player.yo, player.getY()) + (player.isCrouching() ? 1.12 : 1.38),
-            MathHelper.lerp(partialTick, player.zo, player.getZ()) + Math.sin(yaw) * 0.42);
+        float yaw = MathHelper.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
+        return player.getPosition(partialTick).add(shoulderOffset(player, yaw));
+    }
+
+    public static Vector3d shoulderOffset(PlayerEntity player, float bodyYaw) {
+        double yaw = Math.toRadians(bodyYaw);
+        return new Vector3d(Math.cos(yaw) * 0.42, player.isCrouching() ? 1.12 : 1.38, Math.sin(yaw) * 0.42);
     }
 
     public void setPerched(boolean perched) {

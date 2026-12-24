@@ -33,7 +33,7 @@ public final class SoulPylonBlock extends Block {
         box(3.5, 4, 3.5, 12.5, 14, 12.5), box(1.46, 14, 1.46, 14.54, 16, 14.54));
 
     public SoulPylonBlock() {
-        super(Properties.of(Material.STONE).strength(3.5f, 6).sound(SoundType.STONE).noOcclusion());
+        super(Properties.of(Material.STONE).harvestTool(net.minecraftforge.common.ToolType.PICKAXE).strength(3.5f, 6).sound(SoundType.STONE).noOcclusion());
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
     @Override protected void createBlockStateDefinition(StateContainer.Builder<Block, BlockState> builder) { builder.add(FACING); }

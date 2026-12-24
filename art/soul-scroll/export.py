@@ -29,10 +29,13 @@ def export(spec, zoom, name):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('--variant', choices=('v2', 'boss', 'forgotten'), default='v2')
+    parser.add_argument('--variant', choices=('v2', 'boss', 'forgotten', 'wyrm', 'inactive'), default='v2')
     args = parser.parse_args()
     suffix = '-' + args.variant
-    spec = json.loads((HERE / f'sprite{suffix}.json').read_text(encoding='utf-8'))
+    source = 'forgotten' if args.variant in ('wyrm', 'inactive') else args.variant
+    spec = json.loads((HERE / f'sprite-{source}.json').read_text(encoding='utf-8'))
+    if source != args.variant:
+        spec['palette'].update(spec[args.variant + 'Palette'])
     export(spec, 1, f'soul_scroll{suffix}.png')
     export(spec, 32, f'preview{suffix}.png')
     print('Exported 16x16 RGBA Soul Scroll and 512x512 nearest-neighbor preview. Game assets unchanged.')

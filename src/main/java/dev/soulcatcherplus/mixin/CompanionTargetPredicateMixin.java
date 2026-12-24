@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = EntityPredicate.class, remap = false)
 public abstract class CompanionTargetPredicateMixin {
-    @Shadow(aliases = "field_221021_f") private boolean allowNonAttackable;
+    @Shadow(remap = true) private boolean allowNonAttackable;
 
     @Inject(method = {"test", "func_221015_a"}, at = @At("HEAD"), cancellable = true, remap = false)
     private void soulcatcherplus$protectAllies(LivingEntity attacker, LivingEntity target,

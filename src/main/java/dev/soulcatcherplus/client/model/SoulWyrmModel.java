@@ -58,7 +58,7 @@ public final class SoulWyrmModel extends EntityModel<SoulWyrmEntity> {
             int overlay, float red, float green, float blue, float alpha) {
         pose.pushPose();
         pose.translate(0, 1.501, 0);
-        pose.scale(1, -1, 1);
+        CuboidModelPart.reflectY(pose);
         for (CuboidModelPart<Material> root : roots) root.render(material, pose, buffer, light, overlay, red, green, blue, alpha);
         pose.popPose();
     }

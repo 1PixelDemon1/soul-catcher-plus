@@ -24,7 +24,7 @@ import net.minecraftforge.fml.network.NetworkHooks;
 
 public final class SoulFurnaceBlock extends Block {
     public SoulFurnaceBlock() {
-        super(Properties.of(Material.STONE).strength(3.5f).sound(SoundType.STONE).noOcclusion()
+        super(Properties.of(Material.STONE).harvestTool(net.minecraftforge.common.ToolType.PICKAXE).strength(3.5f).sound(SoundType.STONE).noOcclusion()
             .lightLevel(state -> state.getValue(BlockStateProperties.LIT) ? 10 : 0));
         registerDefaultState(stateDefinition.any().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH)
             .setValue(BlockStateProperties.LIT, false));

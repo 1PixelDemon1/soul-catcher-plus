@@ -43,6 +43,12 @@ final class SoulWyrmTrail {
             clear();
             anchor = point;
             travelHeading = facing;
+            if (!canRest) {
+                // With no previous path, extend the body straight behind the head.
+                points.addFirst(point);
+                lastForward = facing;
+                return;
+            }
             route = coilRoute(facing);
             stillTicks = LOOP_END;
             for (Vector3d step : route) points.addFirst(point.add(step));
@@ -62,7 +68,7 @@ final class SoulWyrmTrail {
             if (points.size() > MAX_SAMPLES) points.removeLast();
         }
         boolean moving = point.distanceToSqr(anchor) >= SAMPLE_STEP_SQR;
-        if (!moving && stillTicks == LOOP_END && route == null) return;
+        if (canRest && !moving && stillTicks == LOOP_END && route == null) return;
         if (!canRest || moving) {
             if (moving) {
                 // Ignore the visual offset when riding away during a partial loop.
@@ -123,11 +129,11 @@ final class SoulWyrmTrail {
         return path;
     }
 
-    SoulWyrmEntity.Section[] sample(Vector3d origin, Vector3d fallback, float partialTick) {
+    SoulWyrmEntity.Section[] sample(Vector3d origin, Vector3d fallback, float partialTick, boolean canRest) {
         // A newly tracked entity can render before its first client tick.
         if (anchor == null || origin.distanceToSqr(anchor) > DISCONTINUITY_SQR) {
             SoulWyrmTrail initial = new SoulWyrmTrail();
-            initial.record(origin, fallback, true);
+            initial.record(origin, fallback, canRest);
             return initial.samplePath(origin, initial.lastForward);
         }
         Vector3d head = origin.add(offset).add(nextOffset.subtract(offset).scale(partialTick));

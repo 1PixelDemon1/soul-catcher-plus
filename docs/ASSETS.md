@@ -19,7 +19,7 @@ copies use nearest-neighbor scaling. The runtime mod logo is `src/main/resources
 | Held scythes | `art/scythes/*.png`, `held-palettes.json`, `held-geometry.json` | `scripts/prepare_scythe_materials.ps1`, then `scripts/prepare_scythe_art.ps1` |
 | Scythe inventory icons | `art/scythes/inventory.json` | `python scripts/generate_assets.py` |
 | Animated cage icons | `art/soul-cages/animated/sprites.json` | `python scripts/prepare_cage_art.py` |
-| Soul scrolls | `art/soul-scroll/sprite-v2.json`, `sprite-boss.json`, `sprite-forgotten.json` | `python art/soul-scroll/export.py --variant v2`, `boss` or `forgotten` |
+| Soul scrolls | `art/soul-scroll/sprite-v2.json`, `sprite-boss.json`, `sprite-forgotten.json` (includes the Wyrm and inactive palettes) | `python art/soul-scroll/export.py --variant v2`, `boss`, `forgotten`, `wyrm` or `inactive` |
 | Guidebook icon | `art/soul-guide/guidebook-source-v3.png` | Approved runtime icon: `textures/item/soul_guide.png` |
 | Soul remnants | Runtime `textures/entity/soul_remnant/{small,medium,large,skull}.png` | Edit the existing PNGs directly |
 
@@ -27,7 +27,7 @@ Runtime texture paths in this document are relative to
 `src/main/resources/assets/soulcatcherplus`. Scythe and cage exporters update
 runtime files. The scroll exporter creates local 16x16 PNGs and enlarged previews;
 after reviewing them, copy the selected icon to the corresponding runtime item
-texture (`soul_scroll.png`, `boss_soul_scroll.png` or `forgotten_soul_scroll.png`).
+texture (`soul_scroll.png`, `boss_soul_scroll.png`, `forgotten_soul_scroll.png`, `wyrm_soul_scroll.png` or `inactive_soul_scroll.png`).
 The default scroll export is the approved second variant.
 
 The iron held-scythe master was created with the image-generation tool; material
