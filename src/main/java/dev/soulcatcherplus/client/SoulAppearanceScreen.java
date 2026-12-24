@@ -127,7 +127,7 @@ final class SoulAppearanceScreen extends Screen {
             g.fill(x, y, Math.min(x + 16, 342), Math.min(y + 16, 195),
                 ((x - 214) / 16 + (y - 46) / 16) % 2 == 0 ? 0xFF142932 : 0xFF1B333C);
         g.renderOutline(214, 46, 128, 149, SoulTheme.BORDER);
-        g.enableScissor((int)Math.ceil(originX + 215 * scale), (int)Math.ceil(originY + 47 * scale),
+        SoulTheme.enableScreenScissor(g, (int)Math.ceil(originX + 215 * scale), (int)Math.ceil(originY + 47 * scale),
             (int)Math.floor(originX + 341 * scale), (int)Math.floor(originY + 194 * scale));
         try {
             if (preview.available(entry)) preview.render(g, entry, 278, 179, 124, 142, partialTick);

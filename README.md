@@ -8,7 +8,7 @@ companions in battle.
 
 ## Features
 
-- Mark enemies with a soul scythe and capture their souls after defeating them.
+- Mark enemies with a soul scythe and capture their souls regardless of how they die.
 - Collect creature forms, browse 3D previews, and keep favorites at the top.
 - Store soul energy in iron, diamond, netherite, and supreme soul cages.
 - Summon spectral companions and give individual or group orders: follow, wait,
@@ -16,13 +16,14 @@ companions in battle.
 - Progress through four scythe tiers, custom enchantments, and advancements.
 - Unlock Forgotten Souls: Raven collects items/souls, Courier opens each visitor's
   personal Ender Chest, and Shaman supports the party. Ride the Soul Wyrm on
-  land or underwater and hold **Ctrl** to pass through up to eight blocks of terrain.
+  land or underwater. Press **Ctrl** to toggle spirit flight and pass through
+  up to 12 blocks of terrain in one stretch.
 - Customize local soul color/opacity and read an optional English/Russian Patchouli guide.
 - Extend creature support through a public API.
 
 ## Supported versions
 
-**[1.4.0](docs/releases/1.4.0.md)** supports the four Forge targets below.
+**[1.5.0-prerelease](docs/releases/1.5.0-prerelease.md)** supports the four Forge targets below.
 Use the same mod build on the server and clients. The optional
 [Compat addon](https://github.com/1PixelDemon1/soul-catcher-plus-compat) adds creature integrations.
 
@@ -47,7 +48,7 @@ migration or universal creature-mod compatibility is promised.
 ## Quick start
 
 Craft a soul scythe and a soul cage. Keep the cage in your offhand or hotbar,
-mark an enemy with the scythe, defeat it, and collect its soul.
+mark an enemy with the scythe and collect its soul if it dies while the mark is active.
 
 With a scythe in either hand, press **O** to open the collection or hold **R**
 to open the command wheel. Both keys can be changed in Controls.
@@ -61,6 +62,9 @@ build has not been identified for 26.3; guide availability is not claimed there.
 1.2.2 removes the core's artificial minimum Patchouli build. Install a build whose
 own metadata matches the selected Minecraft/Forge version. The 53.3/77/85 examples
 are historical development baselines, not hard minimums or fresh release results.
+
+When you teleport over four blocks within a dimension, loaded companions on Follow or Aggressive
+travel with you at no energy cost. Wait and Guard keep their positions.
 
 Aggressive companions keep an existing fight until the hard owner-distance limit;
 idle/new-target ranges remain unchanged. Summoning and Teleport prefer clear space
@@ -102,8 +106,8 @@ Historical release artifacts and notes retain their original requirements.
 
 ## Release validation
 
-Both mods were built and launched together on each listed Forge build target.
-See the [release notes](docs/releases/1.4.0.md) for the scope of these checks.
+Use the matching Compat prerelease when testing integrations.
+See the [release notes](docs/releases/1.5.0-prerelease.md) for the scope of these checks.
 
 ## License
 

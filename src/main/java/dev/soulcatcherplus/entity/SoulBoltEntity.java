@@ -2,6 +2,11 @@
 package dev.soulcatcherplus.entity;
 
 import dev.soulcatcherplus.SoulCatcherPlus;
+import dev.soulcatcherplus.companion.CompanionBrain;
+import dev.soulcatcherplus.item.SoulMedium;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,6 +32,11 @@ public final class SoulBoltEntity extends AbstractArrow implements IEntityAdditi
     @Override
     protected void onHit(HitResult hit) {
         if (level().isClientSide) return;
+        // A lethal hit can fire the death event inside super.onHit.
+        if (hit instanceof EntityHitResult impact && getOwner() instanceof ServerPlayer shooter
+                && CompanionBrain.resolveTarget(impact.getEntity()) instanceof Mob mob) {
+            SoulMedium.markFromBolt(shooter, mob);
+        }
         super.onHit(hit);
         discard();
     }

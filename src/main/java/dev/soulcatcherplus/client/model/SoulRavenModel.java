@@ -54,7 +54,7 @@ public final class SoulRavenModel extends EntityModel<SoulRavenEntity> {
             int overlay, float red, float green, float blue, float alpha) {
         pose.pushPose();
         pose.translate(0, 1.5, 0);
-        pose.scale(1, -1, 1);
+        CuboidModelPart.reflectY(pose);
         root.render(material, pose, buffer, light, overlay, red, green, blue, alpha);
         pose.popPose();
     }

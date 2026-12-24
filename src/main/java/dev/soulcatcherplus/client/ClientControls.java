@@ -12,7 +12,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
@@ -29,30 +31,12 @@ public final class ClientControls {
     private static InputConstants.Key heldScanBinding;
     private static boolean scanWheelDown;
 
-    private static SoulWyrmEntity phaseMount;
-    private static boolean phaseHeld;
-    private static void updatePhaseInput(Minecraft client) {
-        SoulWyrmEntity mount = client.player != null && client.player.getVehicle() instanceof SoulWyrmEntity wyrm ? wyrm : null;
-        if (client.getConnection() == null) {
-            phaseMount = null;
-            phaseHeld = false;
-            return;
-        }
-        if (phaseMount != mount) {
-            if (phaseHeld && phaseMount != null) {
-                SoulNetwork.CHANNEL.sendToServer(new SoulNetwork.WyrmPhaseInput(phaseMount.getId(), false));
-            }
-            phaseMount = mount;
-            phaseHeld = false;
-        }
-        if (mount == null) return;
-        long window = client.getWindow().getWindow();
-        boolean held = client.screen == null && client.isWindowActive()
-            && (InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_CONTROL)
-                || InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_CONTROL));
-        if (phaseHeld != held) {
-            phaseHeld = held;
-            SoulNetwork.CHANNEL.sendToServer(new SoulNetwork.WyrmPhaseInput(mount.getId(), held));
+    // Let the altar list consume the wheel before generic inventory handlers.
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void scrollAltar(ScreenEvent.MouseScrolled.Pre event) {
+        if (event.getScreen() instanceof SoulAltarScreen altar
+                && altar.scrollList(event.getMouseX(), event.getMouseY(), event.getScrollDelta())) {
+            event.setCanceled(true);
         }
     }
 
@@ -68,7 +52,6 @@ public final class ClientControls {
             client.options.keySprint.setDown(false);
             client.player.setSprinting(false);
         }
-        updatePhaseInput(client);
         boolean collection = false, wheel = false;
         while (COLLECTION.consumeClick()) collection = true;
         while (COMMAND_WHEEL.consumeClick()) wheel = true;
@@ -83,6 +66,13 @@ public final class ClientControls {
         else if (wheel && !wheelBlockedUntilRelease && wheelHeld()) client.setScreen(new SoulWheelScreen());
     }
     @SubscribeEvent public static void key(InputEvent.Key event) {
+        if (event.getAction() == GLFW.GLFW_PRESS
+                && (event.getKey() == GLFW.GLFW_KEY_LEFT_CONTROL || event.getKey() == GLFW.GLFW_KEY_RIGHT_CONTROL)) {
+            Minecraft client = Minecraft.getInstance();
+            if (client.screen == null && client.isWindowActive() && client.getConnection() != null
+                    && client.player != null && client.player.getVehicle() instanceof SoulWyrmEntity wyrm)
+                SoulNetwork.CHANNEL.sendToServer(new SoulNetwork.WyrmPhaseToggle(wyrm.getId()));
+        }
         if (!COMMAND_WHEEL.matches(event.getKey(), event.getScanCode())) return;
         if (event.getAction() == GLFW.GLFW_RELEASE) wheelTriggerReleased();
         else if (event.getAction() == GLFW.GLFW_PRESS) {

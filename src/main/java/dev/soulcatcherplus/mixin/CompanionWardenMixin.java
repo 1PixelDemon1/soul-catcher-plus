@@ -25,7 +25,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(value = Warden.class, remap = false)
 public abstract class CompanionWardenMixin extends Monster {
     @Shadow(remap = true) private AngerManagement angerManagement;
-    @Shadow(aliases = "m_219451_", remap = false)
+    @Shadow(remap = true)
     private void syncClientAngerLevel() { throw new AssertionError(); }
     @Unique private boolean soulcatcherplus$angerInitialized;
     @Unique private static final int soulcatcherplus$INITIAL_SONIC_COOLDOWN = 200;

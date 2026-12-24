@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = ItemEntity.class, remap = false)
 public abstract class RavenDeliveredItemMixin implements RavenItemDelivery.PickupTarget {
-    @org.spongepowered.asm.mixin.Shadow(aliases={"f_265881_"}, remap=false)
+    @org.spongepowered.asm.mixin.Shadow(remap = true)
     private java.util.UUID target;
     @Override public java.util.UUID soulcatcherplus$pickupTarget() { return target; }
     // Entity ForgeData is not copied by native stack merging: keep the pickup guard attached.

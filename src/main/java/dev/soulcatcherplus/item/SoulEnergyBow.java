@@ -19,7 +19,7 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.event.ForgeEventFactory;
 
 public final class SoulEnergyBow extends BowItem {
-    public static final int COST = 10;
+    public static final int COST = 5;
     public SoulEnergyBow(Properties properties) { super(properties); }
 
     @Override public void appendHoverText(ItemStack stack, Level world, java.util.List<net.minecraft.network.chat.Component> tooltip,

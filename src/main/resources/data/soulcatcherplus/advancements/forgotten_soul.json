@@ -22,7 +22,8 @@
         "items": [
           {
             "items": [
-              "soulcatcherplus:forgotten_soul_scroll"
+              "soulcatcherplus:forgotten_soul_scroll",
+              "soulcatcherplus:inactive_soul_scroll"
             ]
           }
         ]

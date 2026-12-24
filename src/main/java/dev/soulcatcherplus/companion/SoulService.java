@@ -6,7 +6,10 @@ import dev.soulcatcherplus.data.*;
 import dev.soulcatcherplus.network.SoulNetwork;
 import dev.soulcatcherplus.item.SoulScythe;
 import dev.soulcatcherplus.enchantment.SoulEnchantments;
+import java.util.HashSet;
+import java.util.Map;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -41,7 +44,8 @@ public final class SoulService {
             pool.energy(), pool.capacity(), player.server.overworld().getGameTime());
     }
     public static void summon(ServerPlayer player, UUID id) {
-        SoulEntry entry = data(player).entries.get(id);
+        PlayerSouls collection = data(player);
+        SoulEntry entry = collection.entries.get(id);
         if (entry == null) return;
         SummonRules.Context context = summonContext(player, SoulCages.pool(player));
         SummonRules.Availability availability = SummonRules.inspect(context, entry);
@@ -73,7 +77,8 @@ public final class SoulService {
             mob.setPersistenceRequired(); mob.setCanPickUpLoot(false);
             mob.getPersistentData().putUUID(CompanionBrain.OWNER, player.getUUID());
             mob.getPersistentData().putUUID(CompanionBrain.ENTRY, entry.id);
-            mob.getPersistentData().putString(CompanionBrain.MODE, "FOLLOW");
+            setOrder(player, mob, SoulAdapters.get(mob).usesStandardBrain(mob)
+                ? collection.summonOrder : CompanionBrain.Mode.FOLLOW);
             SoulAdapters.get(mob).prepareSummon(mob, player);
             SoulAdapters.get(mob).configureCompanion(mob);
             SoulBossBars.suppress(mob);
@@ -168,6 +173,7 @@ public final class SoulService {
     }
     public static void command(ServerPlayer player, CompanionBrain.Mode mode) {
         PlayerSouls collection = data(player);
+        if (collection.commandGroup) collection.summonOrder = mode;
         collection.entries.values().stream().filter(e -> receivesCommand(collection, e))
             .forEach(e -> applyCommand(player, e, mode));
         changed(player);
@@ -194,15 +200,64 @@ public final class SoulService {
     public static void teleportOne(ServerPlayer player, UUID id) {
         teleportEntries(player, entry -> entry.id.equals(id));
     }
+    private static final Map<ServerPlayer, PendingTeleport> TELEPORTS = new WeakHashMap<>();
+
+    private static final class PendingTeleport {
+        Vec3 origin;
+        final ResourceLocation dimension;
+        HashSet<UUID> retry;
+        int attempts;
+
+        PendingTeleport(ServerPlayer player) {
+            dimension = player.serverLevel().dimension().location();
+        }
+    }
+
+    public static void beforeTeleport(ServerPlayer player) {
+        PendingTeleport pending = TELEPORTS.computeIfAbsent(player, PendingTeleport::new);
+        if (pending.origin == null) pending.origin = player.position();
+    }
+
+    /** Check the final position after possible rollbacks. Small corrections and dismounts stay within follow range. */
+    public static void tickTeleport(ServerPlayer player) {
+        PendingTeleport pending = TELEPORTS.remove(player);
+        if (pending == null || !player.isAlive() || player.isSpectator() || player.isChangingDimension()
+                || !pending.dimension.equals(player.serverLevel().dimension().location())) return;
+        // Only a new, confirmed jump supersedes retries for the previous destination.
+        if (pending.origin != null && pending.origin.distanceToSqr(player.position())
+                > CompanionBrain.FOLLOW_DISTANCE * CompanionBrain.FOLLOW_DISTANCE) {
+            pending.retry = null;
+            pending.attempts = 0;
+        } else if (pending.retry == null) return;
+        pending.origin = null;
+        HashSet<UUID> failed = new HashSet<>();
+        for (SoulEntry entry : data(player).entries.values()) {
+            if (entry.activeEntity == null || pending.retry != null && !pending.retry.contains(entry.activeEntity)) continue;
+            Mob mob = activeMob(player, entry);
+            if (mob == null || !CompanionBrain.followsOwner(CompanionBrain.mode(mob))) continue;
+            if (!moveCompanion(player, mob)) failed.add(entry.activeEntity);
+        }
+        // A large companion's bounding box may need several destination chunks to finish loading.
+        if (!failed.isEmpty() && ++pending.attempts < 20) {
+            pending.retry = failed;
+            TELEPORTS.put(player, pending);
+        }
+    }
+
+    private static boolean moveCompanion(ServerPlayer player, Mob mob) {
+        if (!CompanionBrain.teleportToOwner(mob, player)) return false;
+        mob.setTarget(null);
+        mob.getNavigation().stop();
+        return true;
+    }
+
     private static void teleportEntries(ServerPlayer player, java.util.function.Predicate<SoulEntry> selected) {
         if (!holdsScythe(player)) { message(player, "teleport_scythe_needed"); return; }
         int moved = 0, failed = 0;
         for (SoulEntry entry : data(player).entries.values()) {
             if (entry.activeEntity == null || !selected.test(entry)) continue;
             Mob mob = activeMob(player, entry);
-            if (mob == null || !CompanionBrain.teleportToOwner(mob, player)) { failed++; continue; }
-            mob.setTarget(null);
-            mob.getNavigation().stop();
+            if (mob == null || !moveCompanion(player, mob)) { failed++; continue; }
             if (CompanionBrain.mode(mob) == CompanionBrain.Mode.GUARD)
                 mob.getPersistentData().putLong("scp_guard", mob.blockPosition().asLong());
             moved++;
@@ -225,10 +280,14 @@ public final class SoulService {
         if (!SoulAdapters.get(mob).usesStandardBrain(mob)) return false;
         CompanionBrain.resetReturn(mob);
         mob.setTarget(null);
-        mob.getPersistentData().putString(CompanionBrain.MODE, mode.name());
-        mob.getPersistentData().putLong("scp_guard", player.blockPosition().asLong());
+        setOrder(player, mob, mode);
         mob.getNavigation().stop();
         return true;
+    }
+    private static void setOrder(ServerPlayer player, Mob mob, CompanionBrain.Mode mode) {
+        mob.getPersistentData().putString(CompanionBrain.MODE, mode.name());
+        if (mode == CompanionBrain.Mode.GUARD)
+            mob.getPersistentData().putLong("scp_guard", player.blockPosition().asLong());
     }
     public static void attack(ServerPlayer player, LivingEntity target) {
         PlayerSouls collection = data(player);

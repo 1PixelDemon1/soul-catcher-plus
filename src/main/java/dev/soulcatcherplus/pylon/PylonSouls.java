@@ -6,7 +6,6 @@ import dev.soulcatcherplus.api.SoulEvent;
 import dev.soulcatcherplus.companion.*;
 import dev.soulcatcherplus.data.*;
 import dev.soulcatcherplus.entity.SoulRavenEntity;
-import dev.soulcatcherplus.item.SoulCage;
 import dev.soulcatcherplus.network.SoulNetwork;
 import java.util.UUID;
 import net.minecraft.world.entity.Entity;
@@ -126,7 +125,7 @@ public final class PylonSouls {
         // Existing public integrations require a real player for summon preparation and cancellation.
         ServerPlayer owner = world.getServer().getPlayerList().getPlayer(bond.owner);
         if (owner == null || bond.soul.activeEntity != null || !pylon.current(bond)
-                || SoulCage.energy(pylon.cage()) < bond.soul.cost || !pylon.beginSummon()) return false;
+                || !pylon.canAffordSummon(bond.soul.cost) || !pylon.beginSummon()) return false;
         Entity created = null;
         UUID planned = null;
         boolean completed = false;
@@ -158,15 +157,14 @@ public final class PylonSouls {
             if (!moveNear(mob, bond) || MinecraftForge.EVENT_BUS.post(new SoulEvent.Summon(owner, mob))) return false;
             // Callbacks may remove the block or change its contents. Revalidate before charging.
             if (!pylon.current(bond) || !pylon.loaded()
-                    || SoulCage.energy(pylon.cage()) < bond.soul.cost) return false;
+                    || !pylon.canAffordSummon(bond.soul.cost)) return false;
             SoulNames.update(mob, owner);
             if (!world.addFreshEntity(mob)) return false;
             // Level-join callbacks may cancel, destroy the pylon or replace its reservation.
             // No energy has changed yet, so a failed provisional spawn needs no item refund.
             if (!mob.isAlive() || mob.isRemoved() || !pylon.current(bond) || !pylon.loaded()
-                    || !mob.getUUID().equals(bond.soul.activeEntity) || pylon.cage() != paymentCage
-                    || SoulCage.energy(paymentCage) < bond.soul.cost) return false;
-            SoulCage.setEnergy(paymentCage, SoulCage.energy(paymentCage) - bond.soul.cost);
+                    || !mob.getUUID().equals(bond.soul.activeEntity) || pylon.cage() != paymentCage) return false;
+            if (!pylon.payForSummon(bond.soul.cost)) return false;
             completed = true;
             return true;
         } catch (RuntimeException error) {

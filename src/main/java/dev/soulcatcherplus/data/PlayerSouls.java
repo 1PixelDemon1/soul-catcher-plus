@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.data;
 
+import dev.soulcatcherplus.companion.CompanionBrain;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.HashSet;
@@ -16,6 +17,7 @@ public final class PlayerSouls {
     public UUID selected;
     public boolean commandMode;
     public boolean commandGroup = true;
+    public CompanionBrain.Mode summonOrder = CompanionBrain.Mode.FOLLOW;
     public SoulAppearance appearance = SoulAppearance.DEFAULT;
     public final Map<UUID, SoulEntry> entries = new LinkedHashMap<>();
     private final Set<String> favoriteTypes = new HashSet<>();
@@ -42,6 +44,7 @@ public final class PlayerSouls {
         CompoundTag tag = new CompoundTag();
         tag.putBoolean("CommandMode", commandMode);
         tag.putBoolean("Group", commandGroup);
+        tag.putString("SummonOrder", summonOrder.name());
         tag.put("Appearance", appearance.save());
         if (selected != null) tag.putUUID("Selected", selected);
         ListTag list = new ListTag();
@@ -56,6 +59,7 @@ public final class PlayerSouls {
         PlayerSouls data = new PlayerSouls();
         data.commandMode = tag.getBoolean("CommandMode");
         data.commandGroup = tag.getBoolean("Group");
+        data.summonOrder = CompanionBrain.Mode.fromName(tag.getString("SummonOrder"));
         data.appearance = SoulAppearance.load(tag.getCompound("Appearance"));
         if (tag.hasUUID("Selected")) data.selected = tag.getUUID("Selected");
         Set<String> ownedTypes = new HashSet<>();

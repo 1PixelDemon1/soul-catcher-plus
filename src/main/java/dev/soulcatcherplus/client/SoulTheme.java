@@ -5,6 +5,19 @@ import net.minecraft.client.gui.GuiGraphics;
 
 /** Code-drawn ink, aged brass and soul-light surfaces; no vanilla button atlas. */
 final class SoulTheme {
+    /** Screen-space bounds already include the menu offset and scale. */
+    static void enableScreenScissor(GuiGraphics g, int left, int top, int right, int bottom) {
+        // Some GUI mods transform scissor bounds by the current pose a second time.
+        var pose = g.pose();
+        pose.pushPose();
+        try {
+            pose.setIdentity();
+            g.enableScissor(left, top, right, bottom);
+        } finally {
+            pose.popPose();
+        }
+    }
+
     static void horizontalGradient(GuiGraphics g, int x1, int y1, int x2, int y2, int left, int right) {
         g.pose().pushPose();
         g.pose().translate(x2, y1, 0);
