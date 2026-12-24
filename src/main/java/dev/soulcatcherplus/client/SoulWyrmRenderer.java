@@ -17,6 +17,7 @@ import net.minecraft.client.renderer.entity.PlayerRenderer;
 import net.minecraft.client.renderer.entity.layers.LayerRenderer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.vector.Vector3d;
 import net.minecraft.util.math.vector.Vector3f;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraftforge.api.distmarker.Dist;
@@ -61,20 +62,25 @@ public final class SoulWyrmRenderer extends MobRenderer<SoulWyrmEntity, SoulWyrm
                 || !(event.getRenderer() instanceof PlayerRenderer)) return;
         float partialTick = event.getPartialRenderTick();
         var seat = wyrm.riderPose(player, partialTick);
-        var offset = seat.hips().subtract(player.getPosition(partialTick));
         var heading = seat.heading();
         MatrixStack pose = event.getMatrixStack();
         RIDERS.push(new RiderState(player, pose, player.xRot, player.xRotO));
         pose.pushPose();
-        pose.translate(offset.x, offset.y, offset.z);
-        pose.mulPose(new Vector3f((float)heading.z, 0, (float)-heading.x).rotationDegrees(seat.pitch()));
-        pose.translate(0, -RIDER_HIP_HEIGHT, 0);
+        applyRiderPose(pose, seat, player.getPosition(partialTick));
 
         // Vanilla applies the look pitch again at the neck. Keep only the angle relative to the saddle.
         float yaw = MathHelper.rotLerp(partialTick, player.yRotO, player.yRot) * ((float)Math.PI / 180);
         float tilt = seat.pitch() * (float)(heading.z * MathHelper.cos(yaw) - heading.x * MathHelper.sin(yaw));
         player.xRot = MathHelper.clamp(player.xRot - tilt, -90, 90);
         player.xRotO = MathHelper.clamp(player.xRotO - tilt, -90, 90);
+    }
+
+    static void applyRiderPose(MatrixStack pose, SoulWyrmEntity.RiderPose seat, Vector3d origin) {
+        var offset = seat.hips().subtract(origin);
+        var heading = seat.heading();
+        pose.translate(offset.x, offset.y, offset.z);
+        pose.mulPose(new Vector3f((float)heading.z, 0, (float)-heading.x).rotationDegrees(seat.pitch()));
+        pose.translate(0, -RIDER_HIP_HEIGHT, 0);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)

@@ -7,7 +7,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.MobEntity;
 import net.minecraft.entity.AreaEffectCloudEntity;
-import net.minecraft.entity.boss.dragon.EnderDragonPartEntity;
 import net.minecraft.util.math.EntityRayTraceResult;
 import net.minecraftforge.event.entity.EntityMobGriefingEvent;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
@@ -53,7 +52,7 @@ public final class VanillaBossEvents {
     }
 
     private static boolean allied(MobEntity mob, Entity entity) {
-        if (entity instanceof EnderDragonPartEntity part) entity = part.parentMob;
+        entity = CompanionBrain.resolveTarget(entity);
         return entity == mob || CompanionBrain.allied(mob, entity);
     }
 

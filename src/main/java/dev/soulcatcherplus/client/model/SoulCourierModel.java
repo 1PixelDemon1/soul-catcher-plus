@@ -56,7 +56,7 @@ public final class SoulCourierModel extends EntityModel<SoulCourierEntity> {
         pose.pushPose();
         // EntityModel is Y-down with its feet at 24; the authored geometry is Y-up at zero.
         pose.translate(0, 1.5, 0);
-        pose.scale(1, -1, 1);
+        CuboidModelPart.reflectY(pose);
         root.render(material, pose, buffer, light, overlay, red, green, blue, alpha);
         pose.popPose();
     }

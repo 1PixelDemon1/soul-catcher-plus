@@ -1,0 +1,22 @@
+{
+  "name": "block.soulcatcherplus.soul_flask",
+  "category": "soulcatcherplus:devices",
+  "icon": "soulcatcherplus:soul_flask",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "text",
+      "title": "block.soulcatcherplus.soul_flask",
+      "text": "guide.soulcatcherplus.devices.flask.page0"
+    },
+    {
+      "type": "text",
+      "title": "block.soulcatcherplus.soul_pylon",
+      "text": "guide.soulcatcherplus.devices.flask.page1"
+    },
+    {
+      "type": "crafting",
+      "recipe": "soulcatcherplus:soul_flask"
+    }
+  ]
+}

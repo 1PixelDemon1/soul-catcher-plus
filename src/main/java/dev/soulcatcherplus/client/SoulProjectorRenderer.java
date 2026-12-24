@@ -35,7 +35,7 @@ public final class SoulProjectorRenderer extends TileEntityRenderer<SoulProjecto
         projectionPose.last().pose().multiply(pose.last().pose());
         projectionPose.last().normal().load(pose.last().normal());
         try {
-            projectionPose.translate(.5, .65, .5);
+            projectionPose.translate(.5, .65 + settings.heightBlocks(), .5);
             projectionPose.mulPose(Vector3f.YP.rotationDegrees(angle));
             projectionPose.scale(size, size, size);
             dispatcher.setRenderShadow(false);

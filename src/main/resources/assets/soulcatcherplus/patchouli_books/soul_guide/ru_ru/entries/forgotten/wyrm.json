@@ -1,0 +1,18 @@
+{
+  "name": "guide.soulcatcherplus.forgotten.wyrm.name",
+  "category": "soulcatcherplus:forgotten",
+  "icon": "soulcatcherplus:inactive_soul_scroll",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "text",
+      "title": "guide.soulcatcherplus.forgotten.wyrm.name",
+      "text": "guide.soulcatcherplus.forgotten.wyrm.page0"
+    },
+    {
+      "type": "text",
+      "title": "guide.soulcatcherplus.forgotten.wyrm.name",
+      "text": "guide.soulcatcherplus.forgotten.wyrm.page1"
+    }
+  ]
+}

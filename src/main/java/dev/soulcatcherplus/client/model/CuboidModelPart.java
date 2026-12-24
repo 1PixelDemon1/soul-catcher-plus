@@ -5,10 +5,22 @@ import com.mojang.blaze3d.matrix.MatrixStack;
 import com.mojang.blaze3d.vertex.IVertexBuilder;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.util.math.vector.Matrix3f;
+import net.minecraft.util.math.vector.Matrix4f;
 import net.minecraft.util.math.vector.Vector3f;
 
 /** Small shared renderer for authored Y-up cuboids with explicit per-face UVs. */
 class CuboidModelPart<M> {
+    private static final Matrix4f REFLECT_Y = Matrix4f.createScaleMatrix(1, -1, 1);
+    private static final Matrix3f REFLECT_NORMAL_Y = Matrix3f.createScaleMatrix(1, -1, 1);
+
+    static void reflectY(MatrixStack pose) {
+        // In 1.16.5 MatrixStack.scale(1, -1, 1) feeds -1 to fastInvCubeRoot,
+        // blowing up normals. A reflection preserves length and is its own inverse transpose.
+        pose.last().pose().multiply(REFLECT_Y);
+        pose.last().normal().mul(REFLECT_NORMAL_Y);
+    }
+
     private final float x, y, z;
     float rx, ry, rz;
     float offsetX, offsetY, offsetZ;

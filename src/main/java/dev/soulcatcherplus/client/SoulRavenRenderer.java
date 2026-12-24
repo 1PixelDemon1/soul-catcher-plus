@@ -4,6 +4,7 @@ package dev.soulcatcherplus.client;
 import dev.soulcatcherplus.SoulCatcherPlus;
 import dev.soulcatcherplus.client.model.SoulRavenModel;
 import dev.soulcatcherplus.entity.SoulRavenEntity;
+import dev.soulcatcherplus.entity.SoulWyrmEntity;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.culling.ClippingHelper;
@@ -16,6 +17,7 @@ import com.mojang.blaze3d.matrix.MatrixStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.util.math.vector.Vector3f;
 import net.minecraft.entity.player.PlayerEntity;
 
 public final class SoulRavenRenderer extends MobRenderer<SoulRavenEntity, SoulRavenModel> {
@@ -45,18 +47,40 @@ public final class SoulRavenRenderer extends MobRenderer<SoulRavenEntity, SoulRa
             MatrixStack pose, IRenderTypeBuffer buffers, int light) {
         SoulRavenModel original = model;
         if (raven.isLongTailedTit()) model = tit;
-        try { super.render(raven, yaw, partialTick, pose, buffers, light); }
-        finally { model = original; }
+        PlayerEntity owner = raven.isPerched() && !SoulDissolves.renderingEcho() ? raven.perchOwner() : null;
+        pose.pushPose();
+        try {
+            if (owner != null && owner.getVehicle() instanceof SoulWyrmEntity wyrm) {
+                SoulWyrmRenderer.applyRiderPose(pose, wyrm.riderPose(owner, partialTick), owner.getPosition(partialTick));
+                float bodyYaw = mountedBodyYaw(owner, wyrm, partialTick);
+                Vector3d shoulder = SoulRavenEntity.shoulderOffset(owner, bodyYaw);
+                pose.translate(shoulder.x, shoulder.y, shoulder.z);
+                float ravenYaw = MathHelper.rotLerp(partialTick, raven.yBodyRotO, raven.yBodyRot);
+                pose.mulPose(Vector3f.YP.rotationDegrees(ravenYaw - bodyYaw));
+            }
+            super.render(raven, yaw, partialTick, pose, buffers, light);
+        } finally {
+            pose.popPose();
+            model = original;
+        }
+    }
+
+    // LivingRenderer in 1.16.5 bases seated body yaw on the mount and limits the head turn.
+    private static float mountedBodyYaw(PlayerEntity owner, SoulWyrmEntity wyrm, float partialTick) {
+        float head = MathHelper.rotLerp(partialTick, owner.yHeadRotO, owner.yHeadRot);
+        float mount = MathHelper.rotLerp(partialTick, wyrm.yBodyRotO, wyrm.yBodyRot);
+        float turn = MathHelper.clamp(MathHelper.wrapDegrees(head - mount), -85f, 85f);
+        return head - turn + (Math.abs(turn) > 50f ? turn * .2f : 0);
     }
 
     @Override public Vector3d getRenderOffset(SoulRavenEntity raven, float partialTick) {
         if (SoulDissolves.renderingEcho()) return super.getRenderOffset(raven, partialTick);
         PlayerEntity owner = raven.perchOwner();
         if (!raven.isPerched() || owner == null) return super.getRenderOffset(raven, partialTick);
-        // Attach to the interpolated player, avoiding the normal network-following lag.
-        Vector3d position = new Vector3d(MathHelper.lerp(partialTick, raven.xo, raven.getX()),
-            MathHelper.lerp(partialTick, raven.yo, raven.getY()), MathHelper.lerp(partialTick, raven.zo, raven.getZ()));
-        return SoulRavenEntity.shoulderPosition(owner, partialTick).subtract(position);
+        // On the wyrm, render() applies the shoulder offset in the tilted rider frame.
+        Vector3d anchor = owner.getVehicle() instanceof SoulWyrmEntity
+            ? owner.getPosition(partialTick) : SoulRavenEntity.shoulderPosition(owner, partialTick);
+        return anchor.subtract(raven.getPosition(partialTick));
     }
 
     @Override public boolean shouldRender(SoulRavenEntity raven, ClippingHelper clipping, double x, double y, double z) {

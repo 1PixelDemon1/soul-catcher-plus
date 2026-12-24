@@ -18,6 +18,7 @@ import dev.soulcatcherplus.item.SoulConduitRecipe;
 import dev.soulcatcherplus.item.SoulCage;
 import dev.soulcatcherplus.item.SoulScroll;
 import dev.soulcatcherplus.item.ForgottenSoulScroll;
+import dev.soulcatcherplus.item.InactiveSoulScroll;
 import dev.soulcatcherplus.loot.ForgottenSoulLoot;
 import dev.soulcatcherplus.item.ScytheTier;
 import dev.soulcatcherplus.network.SoulNetwork;
@@ -66,6 +67,7 @@ public final class SoulCatcherPlus {
     public static final RegistryObject<Item> BOSS_SOUL_SCROLL = ITEMS.register("boss_soul_scroll",
         () -> new SoulScroll(() -> EntityType.WITHER, net.minecraft.item.Rarity.EPIC));
     public static final RegistryObject<ForgottenSoulScroll> FORGOTTEN_SOUL_SCROLL = ITEMS.register("forgotten_soul_scroll", ForgottenSoulScroll::new);
+    public static final RegistryObject<Item> INACTIVE_SOUL_SCROLL = ITEMS.register("inactive_soul_scroll", InactiveSoulScroll::new);
     // Keep the prototype courier scroll ID readable in existing worlds, outside the creative tab.
     public static final RegistryObject<Item> COURIER_SOUL_SCROLL = ITEMS.register("courier_soul_scroll",
         () -> new SoulScroll(SoulCatcherPlus.SOUL_COURIER, new Item.Properties().rarity(net.minecraft.item.Rarity.RARE)));
@@ -122,6 +124,7 @@ public final class SoulCatcherPlus {
         dev.soulcatcherplus.projector.SoulProjectors.TILES.register(bus);
         dev.soulcatcherplus.projector.SoulProjectors.MENUS.register(bus);
         dev.soulcatcherplus.altar.SoulAltars.register(bus);
+        dev.soulcatcherplus.flask.SoulFlasks.register(bus);
         dev.soulcatcherplus.furnace.SoulFurnaces.register(bus);
         ENTITIES.register(bus);
         ForgottenSoulLoot.SERIALIZERS.register(bus);

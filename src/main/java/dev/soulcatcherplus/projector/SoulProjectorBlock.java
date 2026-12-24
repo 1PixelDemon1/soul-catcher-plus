@@ -21,7 +21,7 @@ import net.minecraft.world.World;
 public final class SoulProjectorBlock extends Block {
     private static final VoxelShape SHAPE = box(0, 0, 0, 16, 8, 16);
     public SoulProjectorBlock() {
-        super(Properties.of(Material.STONE).strength(2.5f, 6).sound(SoundType.STONE).noOcclusion().lightLevel(state -> 3));
+        super(Properties.of(Material.STONE).harvestTool(net.minecraftforge.common.ToolType.PICKAXE).strength(2.5f, 6).sound(SoundType.STONE).noOcclusion().lightLevel(state -> 3));
     }
     @Override public boolean hasTileEntity(BlockState state) { return true; }
     @Override public TileEntity createTileEntity(BlockState state, IBlockReader world) { return new SoulProjectorTile(); }

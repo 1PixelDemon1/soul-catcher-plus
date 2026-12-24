@@ -1,0 +1,77 @@
+{
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "soul_cyan": "soulcatcherplus:block/soul_flask/soul_cyan",
+    "particle": "minecraft:block/polished_blackstone"
+  },
+  "elements": [
+    {
+      "from": [
+        12.5,
+        0.0,
+        1.78
+      ],
+      "to": [
+        13.5,
+        1.0,
+        1.82
+      ],
+      "faces": {
+        "north": {
+          "texture": "#soul_cyan",
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#soul_cyan",
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ]
+        },
+        "west": {
+          "texture": "#soul_cyan",
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ]
+        },
+        "east": {
+          "texture": "#soul_cyan",
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ]
+        },
+        "up": {
+          "texture": "#soul_cyan",
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ]
+        },
+        "down": {
+          "texture": "#soul_cyan",
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ]
+        }
+      }
+    }
+  ]
+}

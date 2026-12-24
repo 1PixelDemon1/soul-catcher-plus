@@ -8,6 +8,7 @@ import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.inventory.container.Container;
+import net.minecraft.util.IntReferenceHolder;
 import net.minecraft.inventory.container.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.PacketBuffer;
@@ -16,6 +17,8 @@ import net.minecraft.util.IWorldPosCallable;
 /** Server-owned slots; the client gets its own inventory mirror through normal container packets. */
 public final class SoulPylonContainer extends Container {
     public static final int CAGE_X = 66, SCROLL_X = 146, CONTENT_Y = 49;
+    public static final int TOGGLE_CHAIN = 0;
+    private final IntReferenceHolder chainHidden;
     private static final int PLAYER_START = 2, PLAYER_END = 38;
     private final IInventory contents;
     private final IWorldPosCallable access;
@@ -31,6 +34,10 @@ public final class SoulPylonContainer extends Container {
         checkContainerSize(contents, 2);
         this.contents = contents;
         this.access = access;
+        chainHidden = addDataSlot(contents instanceof SoulPylonTile tile ? new IntReferenceHolder() {
+            public int get() { return tile.chainHidden() ? 1 : 0; }
+            public void set(int value) {}
+        } : IntReferenceHolder.standalone());
         addSlot(new PylonSlot(0, CAGE_X));
         addSlot(new PylonSlot(1, SCROLL_X));
         for (int row = 0; row < 3; row++) for (int column = 0; column < 9; column++)
@@ -39,6 +46,13 @@ public final class SoulPylonContainer extends Container {
     }
 
     public ItemStack cage() { return contents.getItem(0); }
+    public boolean chainHidden() { return chainHidden.get() != 0; }
+    @Override public boolean clickMenuButton(PlayerEntity player, int button) {
+        if (button != TOGGLE_CHAIN || player.isSpectator() || !stillValid(player)
+                || !(contents instanceof SoulPylonTile tile) || !tile.canEdit()) return false;
+        tile.toggleChain();
+        return true;
+    }
     public boolean complete() { return !contents.getItem(0).isEmpty() && !contents.getItem(1).isEmpty(); }
     @Override public boolean stillValid(PlayerEntity player) {
         return contents.stillValid(player) && stillValid(access, player, SoulPylons.PYLON.get());
