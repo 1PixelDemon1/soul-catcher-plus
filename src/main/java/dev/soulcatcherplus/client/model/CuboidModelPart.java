@@ -9,6 +9,16 @@ import com.mojang.math.Vector3f;
 
 /** Small shared renderer for authored Y-up cuboids with explicit per-face UVs. */
 class CuboidModelPart<M> {
+    private static final com.mojang.math.Matrix4f REFLECT_Y = com.mojang.math.Matrix4f.createScaleMatrix(1, -1, 1);
+    private static final com.mojang.math.Matrix3f REFLECT_NORMAL_Y = com.mojang.math.Matrix3f.createScaleMatrix(1, -1, 1);
+
+    static void reflectY(PoseStack pose) {
+        // In 1.19.2 PoseStack.scale(1, -1, 1) feeds -1 to fastInvCubeRoot,
+        // blowing up normals. A reflection preserves length and is its own inverse transpose.
+        pose.last().pose().multiply(REFLECT_Y);
+        pose.last().normal().mul(REFLECT_NORMAL_Y);
+    }
+
     private final float x, y, z;
     float rx, ry, rz;
     float offsetX, offsetY, offsetZ;

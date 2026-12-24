@@ -26,7 +26,7 @@ public abstract class CompanionWitherMixin extends Monster {
     @Shadow(remap = true) @Final private int[] idleHeadUpdates;
     @Shadow(remap = true) private int destroyBlocksTick;
     @Shadow(remap = true) @Final private ServerBossEvent bossEvent;
-    @Shadow(aliases = "m_31457_", remap = false)
+    @Shadow(remap = true)
     private void performRangedAttack(int head, LivingEntity target) { throw new AssertionError(); }
 
     protected CompanionWitherMixin(EntityType<? extends Monster> type, Level level) {

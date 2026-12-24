@@ -102,9 +102,37 @@ def crafting(*recipes, smithing=False):
             **{('recipe' if i == 0 else 'recipe2'): 'soulcatcherplus:' + r for i, r in enumerate(recipes)}}
 
 
+def pylon_diagram(key, layers, title, caption):
+    # Patchouli reads layers from the top. The pylon is the placement origin.
+    # Patchouli scales to the footprint diagonal before tilting the preview.
+    # Wildcards leave space for rotation without requiring empty blocks in the world.
+    width = 3 if len(layers) == 3 else 1
+    margin = '_' * width
+    pattern = [[margin, layer.center(width, '_'), margin] for layer in layers]
+    prefix = 'equipment.cages.' + key
+    return {'type': 'multiblock', 'name': tr(prefix + '.name', *title),
+            'text': tr(prefix + '.text', *caption),
+            'multiblock': {'pattern': pattern,
+                           'mapping': {'0': 'soulcatcherplus:soul_pylon',
+                                       'F': 'soulcatcherplus:soul_flask'}}}
+
+
+def pylon_diagrams():
+    return [
+        pylon_diagram('above', 'F0', ('Flask above', 'Колба сверху'),
+                      ('The flask covers the cost the cage cannot pay.',
+                       'Колба даёт недостающие души для призыва.')),
+        pylon_diagram('below', '0F', ('Flask below', 'Колба снизу'),
+                      ('When the cage fills, extra souls flow into the flask.',
+                       'Когда клетка полна, избыток душ стекает в колбу.')),
+        pylon_diagram('both', 'F0F', ('Two flasks', 'Две колбы'),
+                      ('The upper flask supplies souls. The lower one collects the excess.',
+                       'Верхняя колба отдаёт души, нижняя собирает излишки.'))]
+
+
 def entry(path, name, icon, order, pages):
     key = path.replace('/', '.')
-    title = tr(key + '.name', *name)
+    title = name if isinstance(name, str) else tr(key + '.name', *name)
     for language_index, locale in enumerate(translations):
         output = []
         for page in pages:
@@ -161,8 +189,8 @@ def main():
              'minecraft:experience_bottle', 5)
 
     entry('basics/capture', ('Your first soul', 'Первая душа'), 'soulcatcherplus:textures/entity/soul_remnant/small.png', 0, [
-        ('Begin with simple equipment and your first soul. A good catcher learns to care for companions as well as summon them.$(br2)To catch a soul, you will need a scythe and a soul cage. Keep the cage in your offhand or on your hotbar.$(br2)Switch the scythe to Harvest mode and use it on a creature — right mouse button by default. A mark will appear. It fades quickly: defeat the creature before the bond breaks.$(br2)A glowing soul will remain after your victory. Use the scythe on it to preserve the captured form in your bestiary. Only you can claim a soul bearing your mark.$(br2)Do not linger: an unattended trace will soon fade away.',
-         'Начни с простого снаряжения и первой души. Хороший ловец умеет не только призывать спутников, но и беречь их.$(br2)Для ловли понадобятся коса и клетка душ. Держи клетку во второй руке или на панели быстрого доступа.$(br2)Переключи косу в режим «Сбор» и примени её к существу — по умолчанию правой кнопкой мыши. На нём появится метка. Она недолговечна: успей одержать победу, пока связь не оборвалась.$(br2)После победы останется светящаяся душа. Примени к ней косу, чтобы сохранить пойманный облик в бестиарии. Забрать отмеченную тобой душу сможешь только ты.$(br2)Не медли: оставленный без внимания след вскоре рассеется.')])
+        ('Begin with simple equipment and your first soul. A good catcher learns to care for companions as well as summon them.$(br2)To catch a soul, you will need a scythe and a soul cage. Keep the cage in your offhand or on your hotbar.$(br2)Switch the scythe to Harvest mode and use it on a creature — right mouse button by default. If the creature dies while your mark is active, its soul appears where it fell, regardless of what killed it.$(br2)Only you can claim a soul bearing your mark. Use the scythe on it to preserve its form in your bestiary.$(br2)Victory energy goes to whoever gets credit for the kill.$(br2)Do not linger: an unattended trace will soon fade away.',
+         'Начни с простого снаряжения и первой души. Хороший ловец умеет не только призывать спутников, но и беречь их.$(br2)Для ловли понадобятся коса и клетка душ. Держи клетку во второй руке или на панели быстрого доступа.$(br2)Переключи косу в режим «Сбор» и примени её к существу — по умолчанию правой кнопкой мыши. Если существо погибнет, пока действует метка, на месте гибели появится его душа. Причина смерти не важна.$(br2)Только ты можешь забрать душу с твоей меткой. Примени к ней косу, чтобы сохранить облик в бестиарии.$(br2)Энергию за победу получает тот, кому засчитано убийство.$(br2)Не медли: оставленный без внимания след вскоре рассеется.')])
     entry('basics/shrine', ('Abandoned shrine', 'Заброшенное святилище'), 'minecraft:soul_sand', 5, [
         ('Old catchers left small shrines among the trees and on the plains.$(br2)If you find one, look among the stones for soul sand. A little of it will help you make your first tools.',
          'Старые ловцы оставляли небольшие святилища среди деревьев и на равнинах.$(br2)Если встретишь такое святилище, поищи среди камней песок душ. Он пригодится для первых поделок.')])
@@ -202,7 +230,8 @@ def main():
         ('The blue light inside a cage reveals the energy held within. A finer vessel can hold a greater reserve.$(br2)An iron cage will serve you at first. Diamond and netherite will prepare you for more demanding summons. The supreme cage is made from bones and a Nether Star.',
          'Голубое свечение внутри клетки выдаёт заключённую в ней энергию. Чем лучше сосуд, тем больший запас он способен удержать.$(br2)Железная клетка пригодится в начале пути. Алмазная и незеритовая позволят готовиться к более требовательным призывам. Высшую создают из костей и звезды Незера.'),
         ('The cages in your offhand and on your hotbar share one reserve. When one fills, the next takes the overflow. A demanding summon can draw from several cages at once.',
-         'Клетки во второй руке и на панели быстрого доступа образуют общий запас. Когда одна клетка заполнится, энергия пойдёт в следующую. Для сложного призыва можно взять энергию сразу из нескольких клеток.')])
+         'Клетки во второй руке и на панели быстрого доступа образуют общий запас. Когда одна клетка заполнится, энергия пойдёт в следующую. Для сложного призыва можно взять энергию сразу из нескольких клеток.'),
+        *pylon_diagrams()])
     # Recipe-only entry: each pair of pages is a full spread, independent of prose pagination.
     entry('equipment/blueprints', ('Drawings', 'Чертежи'), 'minecraft:crafting_table', 2, [
         crafting('soul_scythe', 'diamond_soul_scythe'),
@@ -222,8 +251,8 @@ def main():
          'Крадучись, примени мотыгу к растению как костную муку.$(br2)Для подкормки держи заряженную клетку в другой руке или на панели быстрого доступа.'),
         crafting('soulbound_hoe', smithing=True)])
     entry('equipment/bow', ('Soul Energy Bow', 'Лук душ'), 'soulcatcherplus:soul_energy_bow', 7, [
-        ('The bow shapes soul energy into a shot. Keep a charged cage in your other hand or on your hotbar.$(br2)A foe felled by this bow can replenish your reserve even while your scythe is put away.',
-         'Лук превращает энергию душ в снаряд. Для выстрела держи заряженную клетку в другой руке или на панели быстрого доступа.$(br2)Победа из лука пополнит запас душ, даже если коса убрана.'),
+        ('Each shot costs 5 souls and marks the mob it hits. Keep a charged cage in your other hand or on your hotbar.$(br2)Bow kills replenish souls even with your scythe put away.',
+         'Выстрел стоит 5 душ. При попадании снаряд ставит на моба метку души. Держи заряженную клетку в другой руке или на панели быстрого доступа.$(br2)Победа из лука пополнит запас душ, даже если коса убрана.'),
         crafting('soul_energy_bow', smithing=True)])
     entry('equipment/seal', ('Soul Seal', 'Печать души'), 'soulcatcherplus:soul_seal', 8, [
         ('A soul can learn to carry new gear. Use a seal on your summoned companion to record its current state in the bestiary.$(br2)If you fit your horse with armor and press a seal to it, it can return with that armor the next time you summon it.',
@@ -247,8 +276,12 @@ def main():
          'Эти чары вплетают в броню, чтобы укрепить связь между ловцом и его спутниками.$(br2)Надетые зачарованные доспехи позволяют поддерживать больший отряд. Одной хорошей косы не всегда достаточно тому, кто желает вести за собой многих.')])
 
     entry('forgotten/scrolls', ('Reading a seal', 'Как открыть свиток'), 'soulcatcherplus:soul_scroll', 0, [
-        ('Some souls have survived in old scrolls. Before breaking a seal, read which creature is bound to it.$(br2)Take the scroll in hand and use it. The seal will break, and the form held within will appear in your bestiary. You will still need energy and room in your party to summon it.$(br2)Scrolls of Forgotten Souls are occasionally found in chests. Their companions are reached through surviving seals, rather than caught with a scythe.',
-         'Некоторые души сохранились в старых свитках. Прежде чем разрушить печать, прочитай, какое существо связано с ней.$(br2)Возьми свиток в руку и используй его. Печать разрушится, а заключённый в ней облик появится в бестиарии. Для призыва всё ещё понадобятся энергия и свободное место в отряде.$(br2)Изредка в сундуках встречаются свитки Забытых душ. Их спутников получают через сохранившиеся печати, а не обычной ловлей косой.')])
+        ('Some souls have survived in old scrolls. Before breaking a seal, read which creature is bound to it.$(br2)Take the scroll in hand and use it. The seal will break, and the form held within will appear in your bestiary. You will still need energy and room in your party to summon it.',
+         'Некоторые души сохранились в старых свитках. Прежде чем разрушить печать, прочитай, какое существо связано с ней.$(br2)Возьми свиток в руку и используй его. Печать разрушится, а заключённый в ней облик появится в бестиарии. Для призыва всё ещё понадобятся энергия и свободное место в отряде.'),
+        {'type': 'text', 'title': 'guide.soulcatcherplus.forgotten.scrolls.name',
+         'text': tr('forgotten.scrolls.page2',
+                    'Forgotten Soul Scrolls occasionally turn up in chests. Most seals open right away.$(br2)If the seal has faded, see the Soul Wyrm entry. Releasing this soul takes a journey to the End.',
+                    'Свитки Забытых душ изредка встречаются в сундуках. Большинство печатей можно открыть сразу.$(br2)Если печать выцвела, загляни в раздел «Вирм душ». Чтобы освободить эту душу, придётся отправиться в Край.')}])
     entry('forgotten/altar', ('Soul Transfer Altar', 'Алтарь переноса душ'), 'soulcatcherplus:soul_transfer_altar', 1, [
         ('Place paper and a charged cage on the altar. Choose a form from your bestiary and pay the cost shown to make a scroll.$(br2)The form stays in your bestiary. You can give the copy to another catcher.',
          'Положи в алтарь бумагу и заряженную клетку. Выбери облик из бестиария и создай свиток за указанную цену.$(br2)Облик останется у тебя. Копию можно передать другому ловцу.'),
@@ -264,11 +297,15 @@ def main():
     entry('forgotten/shaman', ('Soul Shaman', 'Призрачный шаман'), 'minecraft:soul_torch', 4, [
         ('The shaman accompanies your party with a staff and an amulet. Its rites strengthen you and your allied souls, helping them fight and recover from wounds.$(br2)Stay nearby to keep its aid close at hand.$(br2)The shaman itself avoids combat. See to its protection, and it will care for those you lead.',
          'Шаман сопровождает отряд с посохом и амулетом. Своими обрядами он укрепляет тебя и союзные души, помогая им сражаться и оправляться от ран.$(br2)Держись поблизости, чтобы его помощь не прерывалась.$(br2)Сам шаман избегает боя. Позаботься о его защите — и он позаботится о тех, кого ты ведёшь за собой.')])
-    entry('forgotten/wyrm', ('Soul Wyrm', 'Вирм душ'), 'minecraft:saddle', 5, [
-        ('Soul Wyrms wander between planes of existence.$(br2)Ride a wyrm and you may borrow its power for a few fleeting moments.',
-         'Вирмы душ странствуют между планами бытия.$(br2)Оседлав вирма, ты можешь ненадолго позаимствовать его силу.'),
-        ('Your ties to the material world loosen, and you can move freely $(l)in spirit form$().',
-         'Твоя связь с материальным миром ослабевает, и ты можешь свободно двигаться $(l)в облике души$().')])
+    entry('forgotten/wyrm', ('Soul Wyrm', 'Вирм душ'), 'soulcatcherplus:inactive_soul_scroll', 5, [
+        {'type': 'text', 'title': 'guide.soulcatcherplus.forgotten.wyrm.name',
+         'text': tr('forgotten.wyrm.page0',
+                    'Soul Wyrms wander between planes of existence. Look for an $(item)Inactive Soul Scroll$() with a faded seal in Overworld chests.$(br2)Stand at the edge of an island in the End and throw the scroll into the void. When it vanishes, the wyrm’s soul appears before you.',
+                    'Вирмы душ странствуют между планами бытия. В сундуках обычного мира можно найти $(item)Неактивный свиток душ$() с выцветшей печатью.$(br2)В Крае подойди к краю острова и выброси свиток в пустоту. Когда он исчезнет, перед тобой появится душа вирма.')},
+        {'type': 'text', 'title': 'guide.soulcatcherplus.forgotten.wyrm.name',
+         'text': tr('forgotten.wyrm.page1',
+                    'Ride a wyrm and you may borrow its power for a few fleeting moments.$(br2)Your ties to the material world loosen, and you can move freely $(l)in spirit form$().',
+                    'Оседлав вирма, ты можешь ненадолго позаимствовать его силу.$(br2)Твоя связь с материальным миром ослабевает, и ты можешь свободно двигаться $(l)в облике души$().')}])
 
     entry('devices/pylon', ('Soul Pylon', 'Пилон душ'), 'soulcatcherplus:soul_pylon', 0, [
         ('Open the pylon and place a soul scroll and a charged cage inside. The pylon draws from the cage to summon a guardian to patrol nearby.',
@@ -276,6 +313,16 @@ def main():
         ('Victories replenish the cage. A fallen guardian can return while energy remains.$(br2)A raven gathers items and leaves them around its pylon.',
          'Победы стража наполняют клетку. Павшего стража можно призвать снова, пока есть энергия.$(br2)Ворон собирает предметы и оставляет их вокруг пилона.'),
         crafting('soul_pylon')])
+    entry('devices/flask', 'block.soulcatcherplus.soul_flask', 'soulcatcherplus:soul_flask', 5, [
+        {'type': 'text', 'title': 'block.soulcatcherplus.soul_flask',
+         'text': tr('devices.flask.page0',
+                    'A flask holds up to 5,000 souls. Each lit mark represents 1,000 souls.$(br2)Right-click with a cage to fill the cage. Sneak and right-click to transfer souls from the cage into the flask.$(br2)Breaking the flask preserves its contents. Hover over the item to see the exact amount.',
+                    'Колба вмещает до 5 000 душ. Каждое светящееся деление соответствует 1 000 душ.$(br2)Нажмите ПКМ с клеткой в руке, чтобы наполнить клетку. Зажмите Shift и нажмите ПКМ, чтобы перелить души из клетки в колбу.$(br2)При разрушении колба сохраняет души. Наведите курсор на предмет, чтобы узнать точный запас.')},
+        {'type': 'text', 'title': 'block.soulcatcherplus.soul_pylon',
+         'text': tr('devices.flask.page1',
+                    'Place a flask directly above the pylon to cover any shortfall in the cage when summoning a guardian.$(br2)A flask directly below collects excess energy from victories once the cage is full.$(br2)Both flasks can work at once. The pylon still needs a cage and a scroll.',
+                    'Поставь колбу прямо над пилоном. Если в клетке не хватит энергии для призыва, пилон возьмёт из колбы только недостающее.$(br2)Колба прямо под пилоном принимает избыток энергии за победы стража, когда клетка заполнена.$(br2)Можно поставить обе колбы сразу. Клетка и свиток всё равно нужны.')},
+        crafting('soul_flask'), *pylon_diagrams()])
     entry('devices/projector', ('Soul Projector', 'Проектор душ'), 'soulcatcherplus:soul_projector', 1, [
         ('Place a scroll inside to display an image of its soul above the projector.',
          'Вставь свиток, чтобы увидеть облик души над проектором.'),

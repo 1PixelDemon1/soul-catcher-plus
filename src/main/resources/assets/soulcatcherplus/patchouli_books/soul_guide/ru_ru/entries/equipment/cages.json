@@ -18,6 +18,80 @@
       "type": "text",
       "title": "guide.soulcatcherplus.equipment.cages.name",
       "text": "guide.soulcatcherplus.equipment.cages.page2"
+    },
+    {
+      "type": "multiblock",
+      "name": "guide.soulcatcherplus.equipment.cages.above.name",
+      "text": "guide.soulcatcherplus.equipment.cages.above.text",
+      "multiblock": {
+        "pattern": [
+          [
+            "_",
+            "F",
+            "_"
+          ],
+          [
+            "_",
+            "0",
+            "_"
+          ]
+        ],
+        "mapping": {
+          "0": "soulcatcherplus:soul_pylon",
+          "F": "soulcatcherplus:soul_flask"
+        }
+      }
+    },
+    {
+      "type": "multiblock",
+      "name": "guide.soulcatcherplus.equipment.cages.below.name",
+      "text": "guide.soulcatcherplus.equipment.cages.below.text",
+      "multiblock": {
+        "pattern": [
+          [
+            "_",
+            "0",
+            "_"
+          ],
+          [
+            "_",
+            "F",
+            "_"
+          ]
+        ],
+        "mapping": {
+          "0": "soulcatcherplus:soul_pylon",
+          "F": "soulcatcherplus:soul_flask"
+        }
+      }
+    },
+    {
+      "type": "multiblock",
+      "name": "guide.soulcatcherplus.equipment.cages.both.name",
+      "text": "guide.soulcatcherplus.equipment.cages.both.text",
+      "multiblock": {
+        "pattern": [
+          [
+            "___",
+            "_F_",
+            "___"
+          ],
+          [
+            "___",
+            "_0_",
+            "___"
+          ],
+          [
+            "___",
+            "_F_",
+            "___"
+          ]
+        ],
+        "mapping": {
+          "0": "soulcatcherplus:soul_pylon",
+          "F": "soulcatcherplus:soul_flask"
+        }
+      }
     }
   ]
 }

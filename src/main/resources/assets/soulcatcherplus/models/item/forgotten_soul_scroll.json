@@ -1,4 +1,10 @@
 {
   "parent": "minecraft:item/generated",
-  "textures": { "layer0": "soulcatcherplus:item/forgotten_soul_scroll" }
+  "textures": { "layer0": "soulcatcherplus:item/forgotten_soul_scroll" },
+  "overrides": [
+    {
+      "predicate": { "soulcatcherplus:soul_wyrm": 1 },
+      "model": "soulcatcherplus:item/wyrm_soul_scroll"
+    }
+  ]
 }

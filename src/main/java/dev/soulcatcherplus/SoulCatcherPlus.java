@@ -8,6 +8,7 @@ import dev.soulcatcherplus.entity.*;
 import dev.soulcatcherplus.api.SoulAdapters;
 import dev.soulcatcherplus.item.SoulScroll;
 import dev.soulcatcherplus.item.ForgottenSoulScroll;
+import dev.soulcatcherplus.item.InactiveSoulScroll;
 import dev.soulcatcherplus.loot.ForgottenSoulLoot;
 import dev.soulcatcherplus.config.SoulClientConfig;
 import dev.soulcatcherplus.enchantment.SoulEnchantments;
@@ -53,6 +54,7 @@ public final class SoulCatcherPlus {
         () -> new dev.soulcatcherplus.item.DebugSoulScroll(new Item.Properties().tab(SOUL_TAB)));
     public static final RegistryObject<Item> BOSS_SOUL_SCROLL = ITEMS.register("boss_soul_scroll", () -> new SoulScroll(() -> EntityType.WITHER, net.minecraft.world.item.Rarity.EPIC));
     public static final RegistryObject<ForgottenSoulScroll> FORGOTTEN_SOUL_SCROLL = ITEMS.register("forgotten_soul_scroll", ForgottenSoulScroll::new);
+    public static final RegistryObject<Item> INACTIVE_SOUL_SCROLL = ITEMS.register("inactive_soul_scroll", InactiveSoulScroll::new);
     public static final RegistryObject<Item> COURIER_SOUL_SCROLL = ITEMS.register("courier_soul_scroll", () -> new SoulScroll(SoulCatcherPlus.SOUL_COURIER, new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)));
     /** Display-only item for the tab icon; omitted from the tab's obtainable equipment. */
     public static final RegistryObject<Item> SOUL_ICON = ITEMS.register("soul_icon", () -> new Item(new Item.Properties()));
@@ -110,6 +112,7 @@ public final class SoulCatcherPlus {
         dev.soulcatcherplus.projector.SoulProjectors.BLOCKS.register(bus);
         dev.soulcatcherplus.projector.SoulProjectors.TILES.register(bus);
         dev.soulcatcherplus.projector.SoulProjectors.MENUS.register(bus);
+        dev.soulcatcherplus.flask.SoulFlasks.register(bus);
         dev.soulcatcherplus.altar.SoulAltars.register(bus);
         dev.soulcatcherplus.furnace.SoulFurnaces.register(bus);
         ENTITIES.register(bus);

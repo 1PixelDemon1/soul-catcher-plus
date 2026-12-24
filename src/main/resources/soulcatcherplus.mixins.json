@@ -15,7 +15,7 @@
     "CompanionDragonFightMixin",
     "CompanionWaitMovementMixin",
     "SoulTotemMixin",
-    "SoulMediumInteractionMixin",
+    "CompanionTeleportMixin",
     "CompanionAttackMixin",
     "CompanionAllianceMixin",
     "CompanionArrowMixin",

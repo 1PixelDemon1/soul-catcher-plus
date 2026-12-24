@@ -2,6 +2,7 @@
 package dev.soulcatcherplus.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.gui.components.Checkbox;
 import dev.soulcatcherplus.item.SoulCage;
 import dev.soulcatcherplus.pylon.SoulPylonContainer;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -10,6 +11,7 @@ import net.minecraft.network.chat.Component;
 
 /** Compact stone-and-gold inventory, with the same palette as the collection screen. */
 public final class SoulPylonScreen extends AbstractContainerScreen<SoulPylonContainer> {
+    private ChainCheckbox chain;
     private static final int PANEL = 0xFF101E27, INNER = 0xFF0A141C, EDGE = 0xFF324A50;
     private static final int GOLD = 0xFFC5AF77, MUTED = 0xFF8DA6A6, CYAN = 0xFF7CE4D7;
 
@@ -18,7 +20,50 @@ public final class SoulPylonScreen extends AbstractContainerScreen<SoulPylonCont
         imageWidth = 230;
         imageHeight = 207;
         inventoryLabelX = 34;
-        inventoryLabelY = 107;
+        inventoryLabelY = 109;
+    }
+
+    @Override protected void init() {
+        super.init();
+        Component label = text("show_chain");
+        int width = ChainCheckbox.SIZE + ChainCheckbox.GAP + font.width(label);
+        chain = addRenderableWidget(new ChainCheckbox(leftPos + (imageWidth - width) / 2, topPos + 70, width, label));
+        chain.sync();
+    }
+    @Override protected void containerTick() {
+        super.containerTick();
+        chain.sync();
+    }
+
+    private final class ChainCheckbox extends Checkbox {
+        private static final int SIZE = 11, GAP = 5;
+
+        ChainCheckbox(int x, int y, int width, Component label) {
+            super(x, y, width, 14, label, true);
+        }
+        @Override public void renderButton(PoseStack graphics, int mouseX, int mouseY, float partialTick) {
+            int x = this.x, y = this.y + 1;
+            boolean highlighted = active && isHoveredOrFocused();
+            fill(graphics, x, y, x + SIZE, y + SIZE, highlighted ? GOLD : EDGE);
+            fill(graphics, x + 1, y + 1, x + SIZE - 1, y + SIZE - 1, INNER);
+            if (selected()) {
+                int ink = active ? CYAN : MUTED;
+                for (int i = 0; i < 3; i++)
+                    fill(graphics, x + 2 + i, y + 5 + i, x + 3 + i, y + 7 + i, ink);
+                for (int i = 1; i <= 4; i++)
+                    fill(graphics, x + 4 + i, y + 7 - i, x + 5 + i, y + 9 - i, ink);
+            }
+            font.draw(graphics, getMessage(), x + SIZE + GAP, y + 2, highlighted ? GOLD : MUTED);
+        }
+        @Override public void onPress() {
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, SoulPylonContainer.TOGGLE_CHAIN);
+        }
+        void sync() {
+            active = !minecraft.player.isSpectator();
+            // Only the server-confirmed menu state changes the checkmark.
+            boolean visibleChain = !menu.chainHidden();
+            if (selected() != visibleChain) super.onPress();
+        }
     }
 
     @Override public void render(PoseStack pose, int mouseX, int mouseY, float partialTick) {
@@ -51,8 +96,8 @@ public final class SoulPylonScreen extends AbstractContainerScreen<SoulPylonCont
         centered(pose, text("scroll"), SoulPylonContainer.SCROLL_X + 8, 35, MUTED);
         Component energy = menu.cage().isEmpty() ? text("insert")
             : text("energy", SoulCage.displayAmount(SoulCage.energy(menu.cage())), SoulCage.displayAmount(SoulCage.capacity(menu.cage())));
-        centered(pose, energy, imageWidth / 2, 79, CYAN);
-        centered(pose, text(menu.complete() ? "ready" : "needs_items"), imageWidth / 2, 93, MUTED);
+        centered(pose, energy, imageWidth / 2, 89, CYAN);
+        if (!menu.complete()) centered(pose, text("needs_items"), imageWidth / 2, 99, MUTED);
         font.draw(pose, playerInventoryTitle, inventoryLabelX, inventoryLabelY, MUTED);
     }
     private void centered(PoseStack pose, Component text, int x, int y, int color) {

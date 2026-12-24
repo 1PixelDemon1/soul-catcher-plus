@@ -34,7 +34,7 @@ import net.minecraftforge.network.NetworkHooks;
 /** Ridden movement uses vanilla steering input and is simulated by the server. */
 public final class SoulWyrmEntity extends PathfinderMob {
     public static final float MODEL_LENGTH = 8;
-    private static final double SPEED = .27, PHASE_RANGE = 8;
+    private static final double SPEED = .27, FLIGHT_SPEED = SPEED * 1.30, PHASE_RANGE = 12;
     private static final double SURFACE_DEPTH = .4;
     private static final double SADDLE_BACK = .33, SADDLE_UP = .30;
     // Standing player box is 1.8 blocks high. The model is posed separately on the saddle.
@@ -44,7 +44,7 @@ public final class SoulWyrmEntity extends PathfinderMob {
     @Nullable private Vec3 phaseEntry;
     private final SoulWyrmTrail trail = new SoulWyrmTrail();
     private double phaseRemaining;
-    private boolean phaseHeld;
+    private boolean blockReentry;
     private float entryYaw;
 
     private enum RideSpace { OPEN, BLOCKED, UNAVAILABLE }
@@ -103,8 +103,14 @@ public final class SoulWyrmEntity extends PathfinderMob {
 
     public record Section(Vec3 position, Vec3 forward) {}
 
+    private boolean canCoil() {
+        if (isVehicle() || isInWater() || isPhasing()) return false;
+        // The first client frame can precede the initial water-contact update.
+        return tickCount > 1 || !level.getFluidState(blockPosition()).is(FluidTags.WATER);
+    }
+
     @Override public void tick() {
-        if (level.isClientSide) trail.record(position(), forward(getYRot()), !isPhasing());
+        if (level.isClientSide) trail.record(position(), forward(getYRot()), canCoil());
         super.tick();
     }
 
@@ -114,11 +120,11 @@ public final class SoulWyrmEntity extends PathfinderMob {
     }
 
     public static Section[] restingSections() {
-        return new SoulWyrmTrail().sample(Vec3.ZERO, forward(0), 0);
+        return new SoulWyrmTrail().sample(Vec3.ZERO, forward(0), 0, true);
     }
 
     public Section[] sections(float partialTick) {
-        return trail.sample(getPosition(partialTick), forward(getYRot()), partialTick);
+        return trail.sample(getPosition(partialTick), forward(getYRot()), partialTick, canCoil());
     }
 
     private static Vec3 forward(float yaw) {
@@ -202,12 +208,10 @@ public final class SoulWyrmEntity extends PathfinderMob {
             ? (float) Math.toDegrees(Math.atan2(-step.x, step.z)) : getYRot();
     }
 
-    /** A spent hold cannot start another passage until the rider releases the key. */
-    public void setPhaseHeld(Player rider, boolean held) {
-        if (level.isClientSide || rider.getVehicle() != this || !mayRide(rider) || phaseHeld == held) return;
-        phaseHeld = held;
-        if (!held) {
-            if (isPhasing()) cancelPhase();
+    public void togglePhase(Player rider) {
+        if (level.isClientSide || rider.getVehicle() != this || !mayRide(rider) || !rider.isAlive()) return;
+        if (isPhasing()) {
+            cancelPhase();
         } else if (canRideAt(rider, position())) {
             phaseEntry = position();
             entryYaw = getYRot();
@@ -220,13 +224,19 @@ public final class SoulWyrmEntity extends PathfinderMob {
     private void phaseTravel(Player rider) {
         Vec3 direction = steering3d(rider);
         double length = direction.length();
-        if (length < 1e-4) return;
-        double distance = Math.min(phaseRemaining, SPEED * length);
+        if (length < 1e-4) {
+            blockReentry = false;
+            return;
+        }
+        double distance = Math.min(phaseRemaining, FLIGHT_SPEED * length);
         Vec3 step = direction.scale(distance / length);
         float yaw = heading(step);
         Vec3 target = position().add(step);
         RideSpace space = rideSpace(rider, target);
         if (space == RideSpace.UNAVAILABLE) return;
+        // After a failed crossing, allow steering away but don't loop back into the wall on held input.
+        if (blockReentry && space == RideSpace.BLOCKED) return;
+        blockReentry = false;
 
         face(yaw);
         noPhysics = true;
@@ -238,15 +248,19 @@ public final class SoulWyrmEntity extends PathfinderMob {
         if (space == RideSpace.OPEN) {
             phaseEntry = position();
             entryYaw = getYRot();
+            phaseRemaining = PHASE_RANGE;
+            return;
         }
         phaseRemaining -= distance;
         if (phaseRemaining <= 1e-5) {
-            cancelPhase();
+            returnToPhaseEntry();
+            phaseRemaining = PHASE_RANGE;
+            blockReentry = true;
             rider.displayClientMessage(Component.translatable("message.soulcatcherplus.soul_wyrm.phase_limit"), true);
         }
     }
 
-    private void cancelPhase() {
+    private void returnToPhaseEntry() {
         if (phaseEntry != null) {
             if (position().distanceToSqr(phaseEntry) > 1e-6) trail.clear();
             setPos(phaseEntry.x, phaseEntry.y, phaseEntry.z);
@@ -254,10 +268,11 @@ public final class SoulWyrmEntity extends PathfinderMob {
             Entity rider = isVehicle() ? getPassengers().get(0) : null;
             if (rider != null) positionRider(rider);
         }
-        clearPhase();
     }
 
-    private void clearPhase() {
+    private void cancelPhase() {
+        returnToPhaseEntry();
+        blockReentry = false;
         phaseEntry = null;
         phaseRemaining = 0;
         entityData.set(PHASING, false);
@@ -347,10 +362,7 @@ public final class SoulWyrmEntity extends PathfinderMob {
 
     @Override protected void removePassenger(Entity passenger) {
         super.removePassenger(passenger);
-        if (!level.isClientSide) {
-            phaseHeld = false;
-            if (phaseEntry != null) cancelPhase();
-        }
+        if (!level.isClientSide && phaseEntry != null) cancelPhase();
     }
 
     @Override public void remove(RemovalReason reason) {

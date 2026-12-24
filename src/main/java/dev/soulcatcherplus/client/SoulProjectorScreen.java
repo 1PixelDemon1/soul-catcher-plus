@@ -27,8 +27,8 @@ public final class SoulProjectorScreen extends AbstractContainerScreen<SoulProje
 
     public SoulProjectorScreen(SoulProjectorContainer menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
-        imageWidth = 300; imageHeight = 224;
-        inventoryLabelX = 69; inventoryLabelY = 124;
+        imageWidth = 300; imageHeight = 232;
+        inventoryLabelX = 69; inventoryLabelY = SoulProjectorContainer.INVENTORY_Y - 12;
     }
     private static Component text(String key, Object... args) {
         return Component.translatable("screen.soulcatcherplus.projector_" + key, args);
@@ -37,11 +37,11 @@ public final class SoulProjectorScreen extends AbstractContainerScreen<SoulProje
         super.init();
         sliders.clear();
         local = menu.settings();
-        for (int index = 0; index < 3; index++) {
-            SettingSlider slider = new SettingSlider(index, leftPos + 90, topPos + 30 + index * 22);
+        for (Setting setting : Setting.values()) {
+            SettingSlider slider = new SettingSlider(setting, leftPos + 90, topPos + 26 + sliders.size() * 20);
             sliders.add(addRenderableWidget(slider));
         }
-        hex = addRenderableWidget(new EditBox(font, leftPos + 124, topPos + 101, 86, 16, text("color")));
+        hex = addRenderableWidget(new EditBox(font, leftPos + 124, topPos + 109, 86, 16, text("color")));
         hex.setMaxLength(7);
         hex.setFilter(value -> value.matches("#?[0-9a-fA-F]{0,6}"));
         hex.setResponder(value -> {
@@ -49,16 +49,16 @@ public final class SoulProjectorScreen extends AbstractContainerScreen<SoulProje
             if (!updating && digits.length() == 6) setColor(Integer.parseInt(digits, 16));
         });
         rotate = addRenderableWidget(new Button(leftPos + 16, topPos + 79, 64, 18, text("rotate"), button -> {
-            local = new ProjectorSettings(local.scale(), local.color(), local.angle(), local.opacity(), !local.rotating());
+            local = new ProjectorSettings(local.scale(), local.color(), local.angle(), local.opacity(), !local.rotating(), local.heightTenths());
             dirty = true; refresh(); commit();
         }));
-        addRenderableWidget(new Button(leftPos + 238, topPos + 99, 46, 18, text("reset"), button -> {
+        addRenderableWidget(new Button(leftPos + 238, topPos + 108, 46, 18, text("reset"), button -> {
             local = ProjectorSettings.DEFAULT; dirty = true; refresh(); commit();
         }));
         int[] colors = {0x59D9FF, 0x66E68C, 0xB47CFF, 0xFFFFFF};
         for (int index = 0; index < colors.length; index++) {
             final int color = colors[index];
-            addRenderableWidget(new Button(leftPos + 17 + index * 15, topPos + 106, 12, 12, Component.empty(),
+            addRenderableWidget(new Button(leftPos + 17 + index * 15, topPos + 111, 12, 12, Component.empty(),
                     button -> setColor(color)) {
                 @Override public void renderButton(PoseStack pose, int mouseX, int mouseY, float partialTick) {
                     fill(pose, x, y, x + width, y + height, isHoveredOrFocused() ? 0xFFFFFFFF : 0xFF53656A);
@@ -69,7 +69,7 @@ public final class SoulProjectorScreen extends AbstractContainerScreen<SoulProje
         refresh();
     }
     private void setColor(int color) {
-        local = new ProjectorSettings(local.scale(), color, local.angle(), local.opacity(), local.rotating());
+        local = new ProjectorSettings(local.scale(), color, local.angle(), local.opacity(), local.rotating(), local.heightTenths());
         dirty = true; refresh(); commit();
     }
     private void refresh() {
@@ -102,11 +102,9 @@ public final class SoulProjectorScreen extends AbstractContainerScreen<SoulProje
         fill(pose, leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFF35515A);
         fill(pose, leftPos+1, topPos+1, leftPos+imageWidth-1, topPos+imageHeight-1, 0xFF101E27);
         fill(pose, leftPos+16, topPos+24, leftPos+284, topPos+25, 0xFF35515A);
-        slot(pose, 40, 47);
-        for (int row = 0; row < 3; row++) for (int column = 0; column < 9; column++) slot(pose, 69+column*18, 136+row*18);
-        for (int column = 0; column < 9; column++) slot(pose, 69+column*18, 194);
-        fill(pose, leftPos+215, topPos+100, leftPos+233, topPos+118, 0xFF53656A);
-        fill(pose, leftPos+216, topPos+101, leftPos+232, topPos+117, 0xFF000000 | local.color());
+        for (var slot : menu.slots) slot(pose, slot.x, slot.y);
+        fill(pose, leftPos+215, topPos+108, leftPos+233, topPos+126, 0xFF53656A);
+        fill(pose, leftPos+216, topPos+109, leftPos+232, topPos+125, 0xFF000000 | local.color());
     }
     private void slot(PoseStack pose, int x, int y) {
         fill(pose, leftPos+x-1, topPos+y-1, leftPos+x+17, topPos+y+17, 0xFF53656A);
@@ -116,7 +114,7 @@ public final class SoulProjectorScreen extends AbstractContainerScreen<SoulProje
         font.draw(pose, title, (imageWidth-font.width(title))/2f, 10, 0xA9DED9);
         Component scroll = text("scroll");
         font.draw(pose, scroll, 48-font.width(scroll)/2f, 33, 0x8DA6A6);
-        font.draw(pose, text("color"), 90, 105, 0x8DA6A6);
+        font.draw(pose, text("color"), 90, 113, 0x8DA6A6);
         font.draw(pose, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0x8DA6A6);
     }
     @Override public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
@@ -141,20 +139,42 @@ public final class SoulProjectorScreen extends AbstractContainerScreen<SoulProje
     @Override public void onClose() { commit(); super.onClose(); }
     @Override public void removed() { commit(); super.removed(); }
 
+    private enum Setting {
+        SCALE("scale", 25, 400), ANGLE("angle", 0, 359), OPACITY("opacity", 10, 100),
+        HEIGHT("height", 0, ProjectorSettings.MAX_HEIGHT_TENTHS);
+
+        final String key;
+        final int min, max;
+        Setting(String key, int min, int max) {
+            this.key = key;
+            this.min = min;
+            this.max = max;
+        }
+        int read(ProjectorSettings settings) {
+            return switch (this) {
+                case SCALE -> settings.scale();
+                case ANGLE -> settings.angle();
+                case OPACITY -> settings.opacity();
+                case HEIGHT -> settings.heightTenths();
+            };
+        }
+    }
+
     private final class SettingSlider extends AbstractSliderButton {
-        private final int kind;
-        SettingSlider(int kind, int x, int y) { super(x, y, 194, 18, Component.empty(), 0); this.kind = kind; refreshValue(); }
+        private final Setting kind;
+        SettingSlider(Setting kind, int x, int y) { super(x, y, 194, 20, Component.empty(), 0); this.kind = kind; refreshValue(); }
         void refreshValue() {
-            value = kind == 0 ? (local.scale()-25)/375.0 : kind == 1 ? local.angle()/359.0 : (local.opacity()-10)/90.0;
+            value = (kind.read(local) - kind.min) / (double)(kind.max - kind.min);
             updateMessage();
         }
         @Override protected void updateMessage() {
-            setMessage(text(kind == 0 ? "scale" : kind == 1 ? "angle" : "opacity",
-                kind == 0 ? local.scale() : kind == 1 ? local.angle() : local.opacity()));
+            setMessage(text(kind.key, kind == Setting.HEIGHT ? Double.toString(local.heightBlocks()) : kind.read(local)));
         }
         @Override protected void applyValue() {
-            local = new ProjectorSettings(kind == 0 ? (int)Math.round(25+value*375) : local.scale(), local.color(),
-                kind == 1 ? (int)Math.round(value*359) : local.angle(), kind == 2 ? (int)Math.round(10+value*90) : local.opacity(), local.rotating());
+            int next = kind.min + (int)Math.round(value * (kind.max - kind.min));
+            local = new ProjectorSettings(kind == Setting.SCALE ? next : local.scale(), local.color(),
+                kind == Setting.ANGLE ? next : local.angle(), kind == Setting.OPACITY ? next : local.opacity(),
+                local.rotating(), kind == Setting.HEIGHT ? next : local.heightTenths());
             dirty = true; updateMessage();
         }
     }

@@ -1,0 +1,68 @@
+{
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "soul_vortex": "soulcatcherplus:block/soul_flask/vortex",
+    "particle": "minecraft:block/polished_blackstone"
+  },
+  "elements": [
+    {
+      "from": [
+        2.81,
+        0,
+        2.81
+      ],
+      "to": [
+        13.19,
+        8.95,
+        13.19
+      ],
+      "faces": {
+        "north": {
+          "texture": "#soul_vortex",
+          "uv": [
+            0,
+            0,
+            16,
+            13.8
+          ]
+        },
+        "south": {
+          "texture": "#soul_vortex",
+          "uv": [
+            0,
+            0,
+            16,
+            13.8
+          ]
+        },
+        "west": {
+          "texture": "#soul_vortex",
+          "uv": [
+            0,
+            0,
+            16,
+            13.8
+          ]
+        },
+        "east": {
+          "texture": "#soul_vortex",
+          "uv": [
+            0,
+            0,
+            16,
+            13.8
+          ]
+        },
+        "up": {
+          "texture": "#soul_vortex",
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ]
+        }
+      }
+    }
+  ]
+}

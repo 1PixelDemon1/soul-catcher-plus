@@ -66,24 +66,36 @@ public final class SoulMedium {
                     SoulService.message(server, "cage_needed");
                     return InteractionResult.FAIL;
                 }
-                if (!SoulProfiles.get(mob).enabled() || !SoulAdapters.get(mob).canCapture(mob, server)) {
-                    SoulService.message(server, "unsupported");
-                    return InteractionResult.FAIL;
-                }
-                CompoundTag data = mob.getPersistentData();
-                long now = server.server.overworld().getGameTime();
-                if (data.hasUUID("scp_mark_owner") && data.getLong("scp_mark_until") > now
-                        && !data.getUUID("scp_mark_owner").equals(server.getUUID())) {
-                    SoulService.message(server, "marked_other");
-                    return InteractionResult.FAIL;
-                }
-                data.putUUID("scp_mark_owner", server.getUUID());
-                data.putLong("scp_mark_until", now + 20 * 180);
-                SoulService.message(server, "marked", mob.getName());
+                if (!mark(server, mob)) return InteractionResult.FAIL;
             }
             if (stack.getItem() instanceof SoulScythe) player.getCooldowns().addCooldown(stack.getItem(), 5);
         }
         return InteractionResult.sidedSuccess(player.level.isClientSide);
+    }
+
+    /** A bolt was paid for at launch and always marks, even in command mode. */
+    public static void markFromBolt(ServerPlayer shooter, Mob mob) {
+        if (!mob.isAlive() || mob instanceof SoulCourierEntity) return;
+        SoulMinions.tryInherit(mob);
+        if (!CompanionBrain.isSoul(mob)) mark(shooter, mob);
+    }
+
+    private static boolean mark(ServerPlayer server, Mob mob) {
+        if (!SoulProfiles.get(mob).enabled() || !SoulAdapters.get(mob).canCapture(mob, server)) {
+            SoulService.message(server, "unsupported");
+            return false;
+        }
+        CompoundTag data = mob.getPersistentData();
+        long now = server.server.overworld().getGameTime();
+        if (data.hasUUID("scp_mark_owner") && data.getLong("scp_mark_until") >= now
+                && !data.getUUID("scp_mark_owner").equals(server.getUUID())) {
+            SoulService.message(server, "marked_other");
+            return false;
+        }
+        data.putUUID("scp_mark_owner", server.getUUID());
+        data.putLong("scp_mark_until", now + 20 * 180);
+        SoulService.message(server, "marked", mob.getName());
+        return true;
     }
 
     private SoulMedium() {}
