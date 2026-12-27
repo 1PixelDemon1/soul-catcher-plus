@@ -29,22 +29,23 @@ companions in battle.
 
 ## Supported versions
 
-**[1.5.0-prerelease](docs/releases/1.5.0-prerelease.md)** supports the four Forge targets below.
-Use the same mod build on the server and clients. The optional
-[Compat addon](https://github.com/1PixelDemon1/soul-catcher-plus-compat) adds creature integrations.
+**[Soul Catcher Plus 1.5.0](docs/releases/1.5.0.md)** is available on Forge and Fabric.
+Choose one runtime JAR for the loader and Minecraft version you use. Install that build on both client and server.
 
-| Minecraft | Forge build target | Minimum Forge | Java |
-| --- | --- | --- | --- |
-| 1.16.5 | 36.2.42 | 36.2.26 | 8 |
-| 1.19.2 | 43.5.0 | 43.1.10 | 17 |
-| 1.20.1 | 47.4.28 | 47.1.4 | 17 |
-| 26.3 | 66.1.0 | 66.0.0 | 25 |
+| Minecraft | Java | Forge target | Declared Forge minimum | Fabric API target |
+|---|---|---|---|---|
+| 1.16.5 | 8 | 36.2.42 | 36.2.26 | 0.42.0+1.16 |
+| 1.19.2 | 17 | 43.5.0 | 43.1.10 | 0.77.0+1.19.2 |
+| 1.20.1 | 17 | 47.4.28 | 47.1.4 | 0.92.13+1.20.1 |
+| 26.3 | 25 | 66.1.0 | 66.0.0 | 0.170.0+26.3 |
 
-Each Minecraft version has its own JAR. Install the matching core mod in the
-`mods` folder on both client and server. The core does not require any creature
-mods or animation libraries.
+- Forge uses `soulcatcherplus-1.5.0+<minecraft>.jar`.
+- Fabric uses `soulcatcherplus-fabric-1.5.0+<minecraft>.jar` with Fabric Loader 0.20.1 or later and Fabric API.
+- Files ending in `-sources.jar` contain source code for developers.
 
-For dedicated creature-mod corrections, install the separate
+The optional Compat addon covers all four Forge versions and Fabric 1.19.2, 1.20.1 and 26.3.
+
+For creature-specific behavior, install the separate
 [Soul Catcher Plus Compat addon](https://github.com/1PixelDemon1/soul-catcher-plus-compat)
 on both sides with the matching core version. Creature mods and their libraries
 are installed separately. Core builds do not load the addon's sources or JARs.
@@ -59,7 +60,7 @@ mark an enemy with the scythe and collect its soul if it dies while the mark is 
 With a scythe in either hand, press **O** to open the collection or hold **R**
 to open the command wheel. Both keys can be changed in Controls.
 
-Patchouli is optional: guide baselines are **53.3** for 1.16.5, **77** for 1.19.2,
+On Forge, Patchouli is optional. Guide baselines are **53.3** for 1.16.5, **77** for 1.19.2,
 and **85** for 1.20.1. With it installed, receive a guide on first eligible login
 or craft one from a book and soul sand. A compatible published Forge Patchouli
 build has not been identified for 26.3; guide availability is not claimed there.
@@ -77,6 +78,12 @@ idle/new-target ranges remain unchanged. Summoning and Teleport prefer clear spa
 but can use air/water or a bounded block-overlap fallback. Only in-wall suffocation
 is blocked for souls; fall/drowning behavior is unchanged.
 ## Development
+
+Fabric branches use Loom. Run `python scripts/bootstrap.py`, then `.\scripts\gradle.ps1 build -x test`.
+Use JDK 17 for Gradle through 1.20.1 and JDK 25 for 26.3. The 1.16.5 game runs on Java 8.
+Fabric artifacts are in `build/fabric/<minecraft_version>/libs/`.
+
+### Forge development
 
 Primary 1.16.5 development uses Java 17 for Gradle/javac with compile-only Jabel,
 and Java 8 for the game:
@@ -105,6 +112,7 @@ approved model sources and editable pixel maps are kept in the repository.
 | `forge/1.19.2` | Forge 1.19.2 port |
 | `forge/1.20.1` | Forge 1.20.1 port |
 | `forge/26.3` | Forge 26.3 port; limited third-party integration availability |
+| `fabric/1.16.5`, `fabric/1.19.2`, `fabric/1.20.1`, `fabric/26.3` | Fabric ports |
 | `archive/neoforge-1.20.4` | Archived experimental port; outside the current release |
 
 See the [changelog](CHANGELOG.md) for release history and version-specific notes.
@@ -112,8 +120,8 @@ Historical release artifacts and notes retain their original requirements.
 
 ## Release validation
 
-Use the matching Compat prerelease when testing integrations.
-See the [release notes](docs/releases/1.5.0-prerelease.md) for the scope of these checks.
+Use the same loader and Minecraft version for the core and Compat.
+See the [release notes](docs/releases/1.5.0.md) for the scope of these checks.
 
 ## License
 
