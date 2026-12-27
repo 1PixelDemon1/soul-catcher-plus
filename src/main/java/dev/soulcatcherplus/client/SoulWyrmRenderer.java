@@ -20,14 +20,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import com.mojang.math.Vector3f;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderLivingEvent;
-import net.minecraftforge.client.event.RenderPlayerEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
-@Mod.EventBusSubscriber(modid = SoulCatcherPlus.ID, value = Dist.CLIENT)
 public final class SoulWyrmRenderer extends MobRenderer<SoulWyrmEntity, SoulWyrmModel> {
     private static final Material[] MATERIALS = Material.values();
     // PlayerRenderer scales by 15/16; the seated biped's hips are twelve model units above its origin.
@@ -52,17 +45,10 @@ public final class SoulWyrmRenderer extends MobRenderer<SoulWyrmEntity, SoulWyrm
     private record RiderState(Player player, PoseStack pose, float pitch, float oldPitch) {}
     private static final Deque<RiderState> RIDERS = new ArrayDeque<>();
 
-    // Enter inside PlayerRenderer's super.render, after the cancellable player pre-event.
-    // Even if a listener cancels living rendering, PlayerRenderer still fires its outer Post.
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void placeRider(RenderLivingEvent.Pre<?, ?> event) {
-        if (!(event.getEntity() instanceof Player player)
-                || !(player.getVehicle() instanceof SoulWyrmEntity wyrm)
-                || !(event.getRenderer() instanceof PlayerRenderer)) return;
-        float partialTick = event.getPartialTick();
+    public static void placeRider(Player player, float partialTick, PoseStack pose) {
+        if (!(player.getVehicle() instanceof SoulWyrmEntity wyrm)) return;
         var seat = wyrm.riderPose(player, partialTick);
         var heading = seat.heading();
-        PoseStack pose = event.getPoseStack();
         RIDERS.push(new RiderState(player, pose, player.getXRot(), player.xRotO));
         pose.pushPose();
         applyRiderPose(pose, seat, player.getPosition(partialTick));
@@ -82,10 +68,9 @@ public final class SoulWyrmRenderer extends MobRenderer<SoulWyrmEntity, SoulWyrm
         pose.translate(0, -RIDER_HIP_HEIGHT, 0);
     }
 
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void restoreRiderTransform(RenderPlayerEvent.Post event) {
+    public static void restoreRiderTransform(Player player, PoseStack pose) {
         RiderState state = RIDERS.peek();
-        if (state == null || state.player() != event.getEntity() || state.pose() != event.getPoseStack()) return;
+        if (state == null || state.player() != player || state.pose() != pose) return;
         RIDERS.pop();
         state.player().setXRot(state.pitch());
         state.player().xRotO = state.oldPitch();

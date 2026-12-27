@@ -21,7 +21,6 @@ import net.minecraft.server.level.ServerLevel;
 
 public final class InactiveSoulScroll extends Item {
     private static final TextColor FADED_BLUE = TextColor.fromRgb(0xB4D7E8);
-    // Forge calls the item hook immediately before the vanilla void check in 1.20.1.
     private static final double VOID_DEPTH = 64;
 
     public InactiveSoulScroll() {
@@ -36,7 +35,7 @@ public final class InactiveSoulScroll extends Item {
         tooltip.add(Component.translatable(getDescriptionId() + ".hint").withStyle(ChatFormatting.GRAY));
     }
 
-    @Override public boolean onEntityItemUpdate(ItemStack stack, ItemEntity item) {
+    public boolean onEntityItemUpdate(ItemStack stack, ItemEntity item) {
         if (!(item.level instanceof ServerLevel world) || item.getY() >= world.getMinBuildHeight() - VOID_DEPTH
                 || !world.dimension().equals(Level.END)
                 || !(item.getThrower() != null && world.getPlayerByUUID(item.getThrower()) instanceof ServerPlayer player)

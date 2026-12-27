@@ -27,7 +27,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraftforge.network.NetworkHooks;
 
 /** Passive support soul. Its aura supports only its owner and that owner's active souls. */
 public final class SoulShamanEntity extends PathfinderMob {
@@ -142,5 +141,4 @@ public final class SoulShamanEntity extends PathfinderMob {
 
     @Override public boolean canAttack(LivingEntity target) { return false; }
     @Override public boolean removeWhenFarAway(double distance) { return false; }
-    @Override public Packet<?> getAddEntityPacket() { return NetworkHooks.getEntitySpawningPacket(this); }
 }

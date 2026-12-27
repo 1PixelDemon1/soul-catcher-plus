@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.client;
 
+import dev.soulcatcherplus.SoulData;
 import dev.soulcatcherplus.entity.SoulWyrmEntity;
 
 import com.mojang.blaze3d.platform.Lighting;
@@ -15,7 +16,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Mob;
-import net.minecraftforge.registries.ForgeRegistries;
 
 /** Detached visual entities: never inserted into a level and never AI-ticked. */
 final class SoulPreview {
@@ -35,19 +35,19 @@ final class SoulPreview {
         if (entry.equals(requested) && tick - requestTick < 40) return;
         requested = entry;
         requestTick = tick;
-        SoulNetwork.CHANNEL.sendToServer(new SoulNetwork.PreviewRequest(entry));
+        SoulNetwork.Client.send(new SoulNetwork.PreviewRequest(entry));
     }
     void receive(SoulNetwork.Preview packet) {
         var client = Minecraft.getInstance();
         if (client.level == null) return;
         try {
-            var type = ForgeRegistries.ENTITY_TYPES.getValue(new ResourceLocation(packet.entityType()));
+            var type = net.minecraft.core.Registry.ENTITY_TYPE.getOptional(new ResourceLocation(packet.entityType())).orElse(null);
             Mob mob = dev.soulcatcherplus.data.SoulSnapshots.createPreview(type, client.level, packet.appearance());
             if (mob == null) {
                 failed.add(packet.entry()); return;
             }
             dev.soulcatcherplus.api.client.SoulPreviews.mark(mob);
-            if (spectral) mob.getPersistentData().putUUID(dev.soulcatcherplus.companion.CompanionBrain.OWNER, new UUID(0,0));
+            if (spectral) SoulData.of(mob).putUUID(dev.soulcatcherplus.companion.CompanionBrain.OWNER, new UUID(0,0));
             mob.setNoAi(true);
             mob.setHealth(mob.getMaxHealth());
             mob.setPos(0, 0, 0);

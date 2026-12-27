@@ -26,7 +26,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.registries.ForgeRegistries;
 
 /** Consumable collection unlock with a default soul and optional captured-form payload. */
 public class SoulScroll extends Item {
@@ -53,7 +52,7 @@ public class SoulScroll extends Item {
     private static ItemStack typeStack(Item item, EntityType<?> type) {
         ItemStack stack = new ItemStack(item);
         CompoundTag payload = new CompoundTag();
-        payload.putString("Type", ForgeRegistries.ENTITY_TYPES.getKey(type).toString());
+        payload.putString("Type", net.minecraft.core.Registry.ENTITY_TYPE.getKey(type).toString());
         stack.getOrCreateTag().put(SOUL, payload);
         return stack;
     }
@@ -72,7 +71,7 @@ public class SoulScroll extends Item {
 
     /** A registered type's default form without a snapshot or literal name; tooltips remain localized. */
     public static ItemStack forType(EntityType<?> type, double maxHealth) {
-        String id = ForgeRegistries.ENTITY_TYPES.getKey(type).toString();
+        String id = net.minecraft.core.Registry.ENTITY_TYPE.getKey(type).toString();
         return typeStack(scrollItem(id, maxHealth), type);
     }
 
@@ -89,13 +88,13 @@ public class SoulScroll extends Item {
     private CompoundTag payload(ItemStack stack) {
         if (stack.hasTag() && stack.getTag().contains(SOUL)) return stack.getTag().getCompound(SOUL);
         CompoundTag payload = new CompoundTag();
-        payload.putString("Type", ForgeRegistries.ENTITY_TYPES.getKey(defaultSoul.get()).toString());
+        payload.putString("Type", net.minecraft.core.Registry.ENTITY_TYPE.getKey(defaultSoul.get()).toString());
         return payload;
     }
 
     private static EntityType<?> type(CompoundTag payload) {
         ResourceLocation id = ResourceLocation.tryParse(payload.getString("Type"));
-        return id == null || !ForgeRegistries.ENTITY_TYPES.containsKey(id) ? null : ForgeRegistries.ENTITY_TYPES.getValue(id);
+        return id == null || !net.minecraft.core.Registry.ENTITY_TYPE.containsKey(id) ? null : net.minecraft.core.Registry.ENTITY_TYPE.getOptional(id).orElse(null);
     }
 
     private static Component soulName(CompoundTag payload, EntityType<?> type) {
@@ -154,7 +153,7 @@ public class SoulScroll extends Item {
             if (!(sample instanceof Mob mob)) return null;
             if (payload.contains("Snapshot", 10)) mob.load(SoulSnapshots.sanitize(payload.getCompound("Snapshot")));
             if (!mob.hasCustomName() && !payload.getString("Name").isEmpty()) mob.setCustomName(soulName(payload, type));
-            return new SoulEntry(UUID.randomUUID(), ForgeRegistries.ENTITY_TYPES.getKey(type).toString(),
+            return new SoulEntry(UUID.randomUUID(), net.minecraft.core.Registry.ENTITY_TYPE.getKey(type).toString(),
                 soulName(payload, type).getString(), SoulSnapshots.sanitize(mob.saveWithoutId(new CompoundTag())),
                 mob.getMaxHealth(), payload.getByteArray(SoulEntry.EQUIPMENT_IDENTITY_TAG));
         } catch (RuntimeException error) {

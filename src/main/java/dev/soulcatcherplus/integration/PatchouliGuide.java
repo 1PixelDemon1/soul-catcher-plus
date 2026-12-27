@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.integration;
 
+import dev.soulcatcherplus.SoulData;
 import dev.soulcatcherplus.SoulCatcherPlus;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -10,26 +11,18 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.ForgeRegistries;
 
 /** Optional data-driven guide: no Patchouli classes are linked by the core mod. */
-@Mod.EventBusSubscriber(modid = SoulCatcherPlus.ID)
 public final class PatchouliGuide {
     private static final ResourceLocation BOOK_ITEM = new ResourceLocation("patchouli", "guide_book");
     private static final String BOOK_ID = SoulCatcherPlus.ID + ":soul_guide";
     private static final String RECEIVED = "scp_received_soul_guide";
 
-    @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !ModList.get().isLoaded("patchouli")) return;
-        CompoundTag persistent = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+    public static void login(ServerPlayer player) {
+        if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("patchouli")) return;
+        CompoundTag persistent = SoulData.of(player).getCompound("PlayerPersisted");
         if (persistent.getBoolean(RECEIVED)) return;
-        Item item = ForgeRegistries.ITEMS.getValue(BOOK_ITEM);
+        Item item = net.minecraft.core.Registry.ITEM.getOptional(BOOK_ITEM).orElse(null);
         if (item == null || item == Items.AIR) return;
         ItemStack book = new ItemStack(item);
         book.getOrCreateTag().putString("patchouli:book", BOOK_ID);
@@ -42,16 +35,13 @@ public final class PatchouliGuide {
             dropped.setNoPickUpDelay();
         }
         persistent.putBoolean(RECEIVED, true);
-        player.getPersistentData().put(Player.PERSISTED_NBT_TAG, persistent);
+        SoulData.of(player).put("PlayerPersisted", persistent);
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void protectCreativeOverflow(EntityItemPickupEvent event) {
-        Player player = event.getEntity();
-        ItemStack stack = event.getItem().getItem();
-        if (!player.level.isClientSide && player.getAbilities().instabuild && player.getInventory().getFreeSlot() < 0
+    public static boolean protectCreativeOverflow(Player player, ItemStack stack) {
+        return !player.level.isClientSide && player.getAbilities().instabuild && player.getInventory().getFreeSlot() < 0
                 && BOOK_ITEM.equals(stack.getItem().builtInRegistryHolder().key().location()) && stack.hasTag()
-                && BOOK_ID.equals(stack.getTag().getString("patchouli:book"))) event.setCanceled(true);
+                && BOOK_ID.equals(stack.getTag().getString("patchouli:book"));
     }
 
     private PatchouliGuide() {}

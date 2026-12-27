@@ -7,19 +7,14 @@ import dev.soulcatcherplus.item.SoulMedium;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.entity.IEntityAdditionalSpawnData;
-import net.minecraftforge.network.NetworkHooks;
 
-public final class SoulBoltEntity extends AbstractArrow implements IEntityAdditionalSpawnData {
+public final class SoulBoltEntity extends AbstractArrow {
     public SoulBoltEntity(EntityType<? extends SoulBoltEntity> type, Level world) {
         super(type, world);
     }
@@ -31,7 +26,8 @@ public final class SoulBoltEntity extends AbstractArrow implements IEntityAdditi
 
     @Override
     protected void onHit(HitResult hit) {
-        if (level.isClientSide) return;
+        // In 1.19.2 AbstractArrow also calls onHit when the flight segment is clear.
+        if (level.isClientSide || hit.getType() == HitResult.Type.MISS) return;
         // A lethal hit can fire the death event inside super.onHit.
         if (hit instanceof EntityHitResult impact && getOwner() instanceof ServerPlayer shooter
                 && CompanionBrain.resolveTarget(impact.getEntity()) instanceof Mob mob) {
@@ -52,21 +48,5 @@ public final class SoulBoltEntity extends AbstractArrow implements IEntityAdditi
     @Override
     protected ItemStack getPickupItem() {
         return ItemStack.EMPTY;
-    }
-
-    @Override
-    public Packet<?> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
-    }
-
-    @Override
-    public void writeSpawnData(FriendlyByteBuf buffer) {
-        Entity owner = getOwner();
-        buffer.writeVarInt(owner == null ? -1 : owner.getId());
-    }
-
-    @Override
-    public void readSpawnData(FriendlyByteBuf buffer) {
-        setOwner(level.getEntity(buffer.readVarInt()));
     }
 }

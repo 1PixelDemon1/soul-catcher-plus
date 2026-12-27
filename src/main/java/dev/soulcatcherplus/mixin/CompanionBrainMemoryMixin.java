@@ -16,11 +16,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(value = Brain.class, remap = false)
+@Mixin(value = Brain.class)
 public abstract class CompanionBrainMemoryMixin {
     @Unique private WeakReference<Mob> soulcatcherplus$companion;
 
-    @Inject(method = {"tick", "m_21865_"}, at = @At("HEAD"), remap = false)
+    @Inject(method = {"tick"}, at = @At("HEAD"))
     private void soulcatcherplus$validateTarget(ServerLevel level, LivingEntity entity, CallbackInfo callback) {
         if (!(entity instanceof Mob mob) || !CompanionBrain.isSoul(mob)) {
             soulcatcherplus$companion = null;
@@ -35,7 +35,7 @@ public abstract class CompanionBrainMemoryMixin {
             brain.eraseMemory(MemoryModuleType.ATTACK_TARGET);
     }
 
-    @Inject(method = {"setMemoryInternal", "m_21941_"}, at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = {"setMemoryInternal"}, at = @At("HEAD"), cancellable = true)
     private void soulcatcherplus$rejectFriendlyTarget(MemoryModuleType<?> type, Optional<? extends ExpirableValue<?>> value,
             CallbackInfo callback) {
         if (type != MemoryModuleType.ATTACK_TARGET || soulcatcherplus$companion == null) return;

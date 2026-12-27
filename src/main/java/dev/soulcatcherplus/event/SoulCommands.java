@@ -6,15 +6,11 @@ import dev.soulcatcherplus.SoulCatcherPlus;
 import dev.soulcatcherplus.companion.SoulCages;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.event.RegisterCommandsEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 /** Operator commands for soul energy and scroll grants. */
-@Mod.EventBusSubscriber(modid = SoulCatcherPlus.ID)
 public final class SoulCommands {
-    @SubscribeEvent public static void register(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("soulcatcher")
+    public static void register(com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("soulcatcher")
             .then(SoulScrollCommand.branch())
             .then(Commands.literal("energy").requires(source -> source.hasPermission(2))
                 .then(Commands.argument("amount", IntegerArgumentType.integer(0, 1000000))

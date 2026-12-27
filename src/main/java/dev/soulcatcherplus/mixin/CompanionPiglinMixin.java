@@ -11,10 +11,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(value = PiglinAi.class, remap = false)
+@Mixin(value = PiglinAi.class)
 public abstract class CompanionPiglinMixin {
-    @Inject(method = {"findNearestValidAttackTarget", "m_35000_"}, at = @At("HEAD"),
-        cancellable = true, remap = false)
+    @Inject(method = {"findNearestValidAttackTarget"}, at = @At("HEAD"),
+        cancellable = true)
     private static void soulcatcherplus$useCompanionTarget(Piglin piglin,
             CallbackInfoReturnable<Optional<? extends LivingEntity>> callback) {
         if (CompanionBrain.isSoul(piglin)) {

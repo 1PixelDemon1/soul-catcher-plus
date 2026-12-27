@@ -1,7 +1,7 @@
 param([Parameter(ValueFromRemainingArguments = $true)][string[]]$GradleArgs)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
-$localJdk = Get-ChildItem -LiteralPath (Join-Path $projectRoot '.tools') -Directory -Filter 'jdk-*' -ErrorAction SilentlyContinue | Select-Object -First 1
+$localJdk = Get-ChildItem -LiteralPath (Join-Path $projectRoot '.tools') -Directory -Filter 'jdk-17*' -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($localJdk) { $env:JAVA_HOME = $localJdk.FullName }
 if (-not $env:JAVA_HOME) { throw 'Java 17 is required. Set JAVA_HOME or run python scripts/bootstrap.py.' }
 $env:GRADLE_USER_HOME = Join-Path $projectRoot '.gradle-user-home'

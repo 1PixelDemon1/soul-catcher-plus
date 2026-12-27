@@ -1,5 +1,5 @@
 {
-  "conditions": [{"type": "forge:mod_loaded", "modid": "patchouli"}],
+  "fabric:load_conditions": [{"condition": "fabric:all_mods_loaded", "values": ["patchouli"]}],
   "type": "minecraft:crafting_shapeless",
   "ingredients": [{"item": "minecraft:book"}, {"item": "minecraft:soul_sand"}],
   "result": {

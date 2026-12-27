@@ -13,7 +13,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.MenuProvider;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
@@ -24,10 +24,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraftforge.registries.ForgeRegistries;
 
 /** Real scroll storage; the filtered display payload never contains the captured mob's full snapshot. */
-public final class SoulProjectorTile extends BlockEntity implements WorldlyContainer, MenuProvider {
+public final class SoulProjectorTile extends BlockEntity implements WorldlyContainer, ExtendedScreenHandlerFactory {
+    @Override
+    public void writeScreenOpeningData(net.minecraft.server.level.ServerPlayer player, net.minecraft.network.FriendlyByteBuf data) {
+        data.writeBlockPos(getBlockPos());
+    }
+
     private static final int[] NO_SLOTS = {};
     private ItemStack scroll = ItemStack.EMPTY;
     private CompoundTag projection = new CompoundTag();
@@ -107,7 +111,7 @@ public final class SoulProjectorTile extends BlockEntity implements WorldlyConta
         if (display != null && display.level == level) return display;
         try {
             ResourceLocation id = ResourceLocation.tryParse(projection.getString("Type"));
-            var type = id == null || !ForgeRegistries.ENTITY_TYPES.containsKey(id) ? null : ForgeRegistries.ENTITY_TYPES.getValue(id);
+            var type = id == null || !net.minecraft.core.Registry.ENTITY_TYPE.containsKey(id) ? null : net.minecraft.core.Registry.ENTITY_TYPE.getOptional(id).orElse(null);
             Mob mob = SoulSnapshots.createPreview(type, level, SoulSnapshots.sanitize(projection.getCompound("Appearance")));
             if (mob == null) { displayFailed = true; return null; }
             mob.setNoAi(true);
@@ -133,6 +137,7 @@ public final class SoulProjectorTile extends BlockEntity implements WorldlyConta
     }
     @Override public void load(CompoundTag tag) {
         super.load(tag);
+        if (level != null && level.isClientSide) { readVisuals(tag); return; }
         scroll = ItemStack.of(tag.getCompound("Scroll"));
         if (!(scroll.getItem() instanceof SoulScroll)) scroll = ItemStack.EMPTY;
         readVisuals(tag);
@@ -143,15 +148,10 @@ public final class SoulProjectorTile extends BlockEntity implements WorldlyConta
         return tag;
     }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
-    @Override public void handleUpdateTag(CompoundTag tag) { readVisuals(tag); }
-    @Override public void onDataPacket(Connection network, ClientboundBlockEntityDataPacket packet) { readVisuals(packet.getTag()); }
     private void readVisuals(CompoundTag tag) {
         CompoundTag incoming = tag.getCompound("Projection");
         if (!incoming.equals(projection)) { display = null; displayFailed = false; }
         projection = incoming.copy();
         settings = ProjectorSettings.load(tag.getCompound("Settings"));
-    }
-    @Override public AABB getRenderBoundingBox() {
-        return new AABB(getBlockPos()).inflate(8).expandTowards(0, settings.heightBlocks(), 0);
     }
 }

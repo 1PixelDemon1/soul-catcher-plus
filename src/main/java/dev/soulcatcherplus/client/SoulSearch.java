@@ -13,7 +13,6 @@ import java.util.Map;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.minecraftforge.fml.ModList;
 
 /** Parsed once per edit. Evaluate every form against the same set of filters. */
 final class SoulSearch {
@@ -63,8 +62,8 @@ final class SoulSearch {
     }
 
     private static String modName(String id) {
-        return ModList.get().getModContainerById(id)
-            .map(mod -> mod.getModInfo().getDisplayName().toLowerCase(Locale.ROOT)).orElse(id);
+        return net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer(id)
+            .map(mod -> mod.getMetadata().getName().toLowerCase(Locale.ROOT)).orElse(id);
     }
 
     boolean matchesGroup(String type, int forms) {

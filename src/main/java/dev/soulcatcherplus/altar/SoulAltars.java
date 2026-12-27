@@ -1,34 +1,26 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.altar;
 
+import dev.soulcatcherplus.SoulRegistry;
 import dev.soulcatcherplus.SoulCatcherPlus;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraftforge.common.extensions.IForgeMenuType;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.registries.RegistryObject;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
 
 public final class SoulAltars {
-    private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, SoulCatcherPlus.ID);
-    private static final DeferredRegister<BlockEntityType<?>> TILES = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, SoulCatcherPlus.ID);
-    private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(ForgeRegistries.MENU_TYPES, SoulCatcherPlus.ID);
-    public static final RegistryObject<Block> BLOCK = BLOCKS.register("soul_transfer_altar", SoulAltarBlock::new);
-    public static final RegistryObject<Item> ITEM = SoulCatcherPlus.ITEMS.register("soul_transfer_altar",
+    public static final SoulRegistry.Entry<Block> BLOCK = SoulRegistry.register(net.minecraft.core.Registry.BLOCK, "soul_transfer_altar", SoulAltarBlock::new);
+    public static final SoulRegistry.Entry<Item> ITEM = SoulRegistry.register(net.minecraft.core.Registry.ITEM, "soul_transfer_altar",
         () -> new BlockItem(BLOCK.get(), new Item.Properties().tab(SoulCatcherPlus.SOUL_TAB)));
-    public static final RegistryObject<BlockEntityType<SoulAltarTile>> TILE = TILES.register("soul_transfer_altar",
+    public static final SoulRegistry.Entry<BlockEntityType<SoulAltarTile>> TILE = SoulRegistry.register(net.minecraft.core.Registry.BLOCK_ENTITY_TYPE, "soul_transfer_altar",
         () -> BlockEntityType.Builder.of(SoulAltarTile::new, BLOCK.get()).build(null));
-    public static final RegistryObject<MenuType<SoulAltarMenu>> MENU = MENUS.register("soul_transfer_altar",
-        () -> IForgeMenuType.create(SoulAltarMenu::new));
+    public static final SoulRegistry.Entry<MenuType<SoulAltarMenu>> MENU = SoulRegistry.register(net.minecraft.core.Registry.MENU, "soul_transfer_altar",
+        () -> new net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType<>(SoulAltarMenu::new));
 
-    public static void register(IEventBus bus) {
-        BLOCKS.register(bus);
-        TILES.register(bus);
-        MENUS.register(bus);
-    }
+
     private SoulAltars() {}
+
+    // Trigger static registry entries during mod initialization.
+    public static void register() {}
 }

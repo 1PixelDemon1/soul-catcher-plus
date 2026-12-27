@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.companion;
 
+import dev.soulcatcherplus.SoulData;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.enderdragon.phases.AbstractDragonPhaseInstance;
@@ -37,7 +38,7 @@ public final class SoulDragonPhase extends AbstractDragonPhaseInstance {
             target = null;
         }
         Vec3 anchor = mode == CompanionBrain.Mode.GUARD
-            ? Vec3.atCenterOf(BlockPos.of(dragon.getPersistentData().getLong("scp_guard"))) : owner.position();
+            ? Vec3.atCenterOf(BlockPos.of(SoulData.of(dragon).getLong("scp_guard"))) : owner.position();
         double angle = dragon.tickCount * 0.02 + (dragon.getUUID().hashCode() & 255);
         Vec3 orbit = new Vec3(Math.cos(angle) * ORBIT_RADIUS, ORBIT_HEIGHT, Math.sin(angle) * ORBIT_RADIUS);
         if (CompanionBrain.isReturning(dragon)) destination = owner.position().add(0, 2, 0);

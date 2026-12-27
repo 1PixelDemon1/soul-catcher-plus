@@ -12,7 +12,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.MenuProvider;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.nbt.CompoundTag;
@@ -24,7 +24,12 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 
-public final class SoulAltarTile extends BlockEntity implements MenuProvider {
+public final class SoulAltarTile extends BlockEntity implements ExtendedScreenHandlerFactory {
+    @Override
+    public void writeScreenOpeningData(net.minecraft.server.level.ServerPlayer player, net.minecraft.network.FriendlyByteBuf data) {
+        data.writeBlockPos(getBlockPos());
+    }
+
     static final int CAGE = 0, PAPER = 1, RESULT = 2;
     private static final String[] SLOT_KEYS = {"Cage", "Paper", "Result"};
     private final SimpleContainer contents = new SimpleContainer(SLOT_KEYS.length);
@@ -95,6 +100,7 @@ public final class SoulAltarTile extends BlockEntity implements MenuProvider {
 
     @Override public void load(CompoundTag tag) {
         super.load(tag);
+        if (level != null && level.isClientSide) { readVisuals(tag); return; }
         for (int i = 0; i < SLOT_KEYS.length; i++) {
             // Loading must not fire inventory listeners while the chunk is being rebuilt.
             switchLoadedStack(i, ItemStack.of(tag.getCompound(SLOT_KEYS[i])));
@@ -120,11 +126,8 @@ public final class SoulAltarTile extends BlockEntity implements MenuProvider {
         return tag;
     }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
-    @Override public void handleUpdateTag(CompoundTag tag) { readVisuals(tag); }
-    @Override public void onDataPacket(Connection network, ClientboundBlockEntityDataPacket packet) { readVisuals(packet.getTag()); }
     private void readVisuals(CompoundTag tag) {
         cageVisual = ItemStack.of(tag.getCompound("CageVisual"));
         trayVisual = ItemStack.of(tag.getCompound("TrayVisual"));
     }
-    @Override public AABB getRenderBoundingBox() { return new AABB(getBlockPos()).expandTowards(0, .5, 0); }
 }

@@ -15,15 +15,14 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(value = WitherBossModel.class, remap = false)
+@Mixin(value = WitherBossModel.class)
 public abstract class WitherHeadModelMixin {
     @Shadow(remap = true) @Final private ModelPart rightHead;
     @Shadow(remap = true) @Final private ModelPart leftHead;
 
     @Inject(method = {
-        "prepareMobModel(Lnet/minecraft/world/entity/boss/wither/WitherBoss;FFF)V",
-        "m_6839_(Lnet/minecraft/world/entity/boss/wither/WitherBoss;FFF)V"
-    }, at = @At("TAIL"), remap = false)
+        "prepareMobModel(Lnet/minecraft/world/entity/boss/wither/WitherBoss;FFF)V"
+    }, at = @At("TAIL"))
     private void soulcatcherplus$smoothHeads(WitherBoss wither, float swing, float amount,
             float partialTick, CallbackInfo callback) {
         if (!CompanionBrain.isSoul(wither)) return;

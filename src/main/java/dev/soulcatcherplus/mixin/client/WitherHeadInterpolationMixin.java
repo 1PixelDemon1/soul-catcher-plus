@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
 /** Vanilla already saves both samples; render them at the same time as the body. */
-@Mixin(value = WitherBoss.class, remap = false)
+@Mixin(value = WitherBoss.class)
 public abstract class WitherHeadInterpolationMixin implements WitherHeadInterpolation {
     @Shadow(remap = true) @Final private float[] xRotHeads;
     @Shadow(remap = true) @Final private float[] yRotHeads;

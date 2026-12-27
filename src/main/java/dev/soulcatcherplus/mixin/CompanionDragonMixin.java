@@ -26,7 +26,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Remove encounter-only side effects while retaining the native dragon's body and animations. */
-@Mixin(value = EnderDragon.class, remap = false)
+@Mixin(value = EnderDragon.class)
 public abstract class CompanionDragonMixin extends Mob implements DragonSoulAdapter.Control {
     @Shadow(remap = true) @Final @Mutable private EndDragonFight dragonFight;
 
@@ -34,20 +34,20 @@ public abstract class CompanionDragonMixin extends Mob implements DragonSoulAdap
 
     @Override public void soulcatcherplus$detachFight() { dragonFight = null; }
 
-    @Inject(method = {"checkCrystals", "m_31160_"}, at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = {"checkCrystals"}, at = @At("HEAD"), cancellable = true)
     private void soulcatcherplus$ignoreCrystals(CallbackInfo callback) {
         if (!VanillaBossEvents.isSoulBoss(this)) return;
         ((EnderDragon)(Object)this).nearestCrystal = null;
         callback.cancel();
     }
 
-    @Inject(method = {"checkWalls", "m_31139_"}, at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = {"checkWalls"}, at = @At("HEAD"), cancellable = true)
     private void soulcatcherplus$preserveBlocks(AABB bounds, CallbackInfoReturnable<Boolean> callback) {
         if (VanillaBossEvents.isSoulBoss(this)) callback.setReturnValue(false);
     }
 
-    @ModifyVariable(method = {"knockBack(Ljava/util/List;)V", "m_31131_(Ljava/util/List;)V",
-        "hurt(Ljava/util/List;)V", "m_31141_(Ljava/util/List;)V"}, at = @At("HEAD"), argsOnly = true, remap = false)
+    @ModifyVariable(method = {"knockBack(Ljava/util/List;)V",
+        "hurt(Ljava/util/List;)V"}, at = @At("HEAD"), argsOnly = true)
     private List<Entity> soulcatcherplus$combatContacts(List<Entity> entities) {
         if (!VanillaBossEvents.isSoulBoss(this)) return entities;
         return entities.stream().filter(entity -> entity == getTarget() && entity instanceof net.minecraft.world.entity.LivingEntity
@@ -55,15 +55,14 @@ public abstract class CompanionDragonMixin extends Mob implements DragonSoulAdap
             && CompanionBrain.canAttack(this, (net.minecraft.world.entity.LivingEntity)entity)).collect(Collectors.toList());
     }
 
-    @Inject(method = {"hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z", "m_6469_(Lnet/minecraft/world/damagesource/DamageSource;F)Z"},
-        at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = {"hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z"},
+        at = @At("HEAD"), cancellable = true)
     private void soulcatcherplus$ordinaryDamage(DamageSource source, float amount, CallbackInfoReturnable<Boolean> callback) {
         if (VanillaBossEvents.isSoulBoss(this)) callback.setReturnValue(super.hurt(source, amount));
     }
 
-    @Inject(method = {"hurt(Lnet/minecraft/world/entity/boss/EnderDragonPart;Lnet/minecraft/world/damagesource/DamageSource;F)Z",
-        "m_31120_(Lnet/minecraft/world/entity/boss/EnderDragonPart;Lnet/minecraft/world/damagesource/DamageSource;F)Z"},
-        at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = {"hurt(Lnet/minecraft/world/entity/boss/EnderDragonPart;Lnet/minecraft/world/damagesource/DamageSource;F)Z"},
+        at = @At("HEAD"), cancellable = true)
     private void soulcatcherplus$partDamage(EnderDragonPart part, DamageSource source, float amount,
             CallbackInfoReturnable<Boolean> callback) {
         if (!VanillaBossEvents.isSoulBoss(this)) return;
@@ -71,7 +70,7 @@ public abstract class CompanionDragonMixin extends Mob implements DragonSoulAdap
         callback.setReturnValue(super.hurt(source, amount));
     }
 
-    @Inject(method = {"tickDeath", "m_6153_"}, at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = {"tickDeath"}, at = @At("HEAD"), cancellable = true)
     private void soulcatcherplus$companionDeath(CallbackInfo callback) {
         if (!VanillaBossEvents.isSoulBoss(this)) return;
         if (!level.isClientSide) discard();

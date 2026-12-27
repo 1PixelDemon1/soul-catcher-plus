@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.companion;
 
+import dev.soulcatcherplus.SoulData;
 import dev.soulcatcherplus.entity.SoulWyrmEntity;
 
 import net.minecraft.world.entity.monster.Vex;
@@ -52,18 +53,18 @@ public final class CompanionBrain {
             catch (IllegalArgumentException e) { return FOLLOW; }
         }
     }
-    public static boolean isSoul(Entity entity) { return entity.getPersistentData().hasUUID(OWNER); }
-    public static UUID owner(Entity entity) { return entity.getPersistentData().getUUID(OWNER); }
+    public static boolean isSoul(Entity entity) { return SoulData.of(entity).hasUUID(OWNER); }
+    public static UUID owner(Entity entity) { return SoulData.of(entity).getUUID(OWNER); }
     /** Roots own the active UUID; minions validate their separately persisted root UUID. */
     public static SoulEntry activeEntry(Mob mob) {
-        if (!isSoul(mob) || mob.getServer() == null || !mob.getPersistentData().hasUUID(ENTRY)) return null;
+        if (!isSoul(mob) || mob.getServer() == null || !SoulData.of(mob).hasUUID(ENTRY)) return null;
         if (dev.soulcatcherplus.pylon.PylonSouls.isPylon(mob)) return dev.soulcatcherplus.pylon.PylonSouls.activeEntry(mob);
-        SoulEntry entry = SoulLedger.get(mob.getServer()).player(owner(mob)).entries.get(mob.getPersistentData().getUUID(ENTRY));
-        UUID root = SoulMinions.isMinion(mob) ? mob.getPersistentData().getUUID(SoulMinions.ROOT) : mob.getUUID();
+        SoulEntry entry = SoulLedger.get(mob.getServer()).player(owner(mob)).entries.get(SoulData.of(mob).getUUID(ENTRY));
+        UUID root = SoulMinions.isMinion(mob) ? SoulData.of(mob).getUUID(SoulMinions.ROOT) : mob.getUUID();
         return entry != null && root.equals(entry.activeEntity) ? entry : null;
     }
     public static Mode mode(Mob mob) {
-        return Mode.fromName(mob.getPersistentData().getString(MODE));
+        return Mode.fromName(SoulData.of(mob).getString(MODE));
     }
     /** Ordinary ground mobs keep vanilla gravity when told to wait. */
     public static boolean holdsFlightPosition(Mob mob) {
@@ -71,7 +72,7 @@ public final class CompanionBrain {
                 || mob.getMoveControl() instanceof FlyingMoveControl || mob.getNavigation() instanceof FlyingPathNavigation
                 || mob instanceof Bat || mob instanceof Blaze || mob instanceof Vex
                 || mob instanceof WitherBoss || mob instanceof EnderDragon)) return false;
-        return isSoul(mob) && Mode.WAIT.name().equals(mob.getPersistentData().getString(MODE));
+        return isSoul(mob) && Mode.WAIT.name().equals(SoulData.of(mob).getString(MODE));
     }
     public static boolean allied(Mob mob, Entity other) {
         UUID owner = owner(mob);
@@ -92,7 +93,7 @@ public final class CompanionBrain {
     }
     /** A multipart hit belongs to the entity that owns the hitbox. */
     public static Entity resolveTarget(Entity target) {
-        return target instanceof net.minecraftforge.entity.PartEntity<?> part ? part.getParent() : target;
+        return target instanceof net.minecraft.world.entity.boss.EnderDragonPart part ? part.parentMob : target;
     }
 
     /** Check before hurt(): multipart targets and custom mobs can replace the damage source. */
@@ -239,7 +240,7 @@ public final class CompanionBrain {
     }
     /** Shared stationary territory defense for player orders and block-bound guardians. */
     public static void guard(Mob mob) {
-        BlockPos guard = BlockPos.of(mob.getPersistentData().getLong("scp_guard"));
+        BlockPos guard = BlockPos.of(SoulData.of(mob).getLong("scp_guard"));
         if (mob.getTarget() != null && (!canAttack(mob, mob.getTarget())
                 || mob.getTarget().distanceToSqr(Vec3.atCenterOf(guard)) > 16 * 16)) mob.setTarget(null);
         if (mob.getTarget() == null) findEnemy(mob, guard);
@@ -254,7 +255,7 @@ public final class CompanionBrain {
         Vec3 destination = SoulPlacement.findNear(mob, player, player.position());
         if (destination == null) return false;
         mob.stopRiding();
-        if (mob.isPassenger()) return false; // A mod may veto dismounting through Forge.
+        if (mob.isPassenger()) return false; // A mod may veto dismounting.
         mob.teleportTo(destination.x, destination.y, destination.z);
         mob.setDeltaMovement(Vec3.ZERO);
         mob.fallDistance = 0;
@@ -306,7 +307,7 @@ public final class CompanionBrain {
         public void tick() {
             if (returningOnly) mob.setTarget(null);
             BlockPos destination = mode(mob) == Mode.GUARD
-                ? BlockPos.of(mob.getPersistentData().getLong("scp_guard")) : player.blockPosition();
+                ? BlockPos.of(SoulData.of(mob).getLong("scp_guard")) : player.blockPosition();
             // Goals can tick only on odd mob ticks, so a global % 10 check can miss every update.
             if (--ticksUntilRepath <= 0) {
                 ticksUntilRepath = adjustedTickDelay(10);

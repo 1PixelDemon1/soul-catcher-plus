@@ -13,7 +13,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.registries.ForgeRegistries;
 
 /** Extracts item stacks from native and modded entity saves without knowing their slot layouts. */
 final class SoulEquipmentIdentity {
@@ -62,7 +61,7 @@ final class SoulEquipmentIdentity {
         if (value instanceof CompoundTag compound) {
             if (compound.contains("id", 8) && compound.contains("Count", 99) && compound.getInt("Count") > 0) {
                 ResourceLocation id = ResourceLocation.tryParse(compound.getString("id"));
-                if (id != null && !AIR.equals(id) && ForgeRegistries.ITEMS.containsKey(id)) {
+                if (id != null && !AIR.equals(id) && net.minecraft.core.Registry.ITEM.containsKey(id)) {
                     return compound; // Keep the complete stack and its tags as a single value.
                 }
             }

@@ -16,7 +16,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.registries.ForgeRegistries;
 
 /** Species archive, detached 3D model, captured-form selector and companion orders. */
 public final class SoulScreen extends Screen {
@@ -89,7 +88,7 @@ public final class SoulScreen extends Screen {
         return groups.stream().filter(g -> g.forms().stream().anyMatch(r -> r.id().equals(selected))).findFirst().orElse(null);
     }
     private String name(SoulGroup group) {
-        var type = ForgeRegistries.ENTITY_TYPES.getValue(new ResourceLocation(group.entityType()));
+        var type = net.minecraft.core.Registry.ENTITY_TYPE.getOptional(new ResourceLocation(group.entityType())).orElse(null);
         return type == null ? group.forms().get(0).name() : type.getDescription().getString();
     }
     private void filterGroups() {
@@ -148,7 +147,7 @@ public final class SoulScreen extends Screen {
     }
     private void send(SoulNetwork.Action action) { send(action, selected); }
     private void send(SoulNetwork.Action action, UUID entry) {
-        SoulNetwork.CHANNEL.sendToServer(new SoulNetwork.Request(action, entry));
+        SoulNetwork.Client.send(new SoulNetwork.Request(action, entry));
     }
     private void select(SoulNetwork.Row row) {
         selected = row.id();
@@ -620,7 +619,7 @@ public final class SoulScreen extends Screen {
         }
         void commit() {
             if (!dirty || entry == null || minecraft.getConnection() == null) return;
-            SoulNetwork.CHANNEL.sendToServer(new SoulNetwork.SoulDistanceRequest(entry, aggression, setting));
+            SoulNetwork.Client.send(new SoulNetwork.SoulDistanceRequest(entry, aggression, setting));
             dirty = false;
             pendingUntil = ticks + 40;
         }

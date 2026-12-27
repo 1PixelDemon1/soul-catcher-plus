@@ -10,11 +10,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(value = TargetingConditions.class, remap = false)
+@Mixin(value = TargetingConditions.class)
 public abstract class CompanionTargetPredicateMixin {
     @Shadow(remap = true) @org.spongepowered.asm.mixin.Final private boolean isCombat;
 
-    @Inject(method = {"test", "m_26885_"}, at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = {"test"}, at = @At("HEAD"), cancellable = true)
     private void soulcatcherplus$protectAllies(LivingEntity attacker, LivingEntity target,
             CallbackInfoReturnable<Boolean> callback) {
         // Keep social sensors that deliberately accept non-attackable entities intact.

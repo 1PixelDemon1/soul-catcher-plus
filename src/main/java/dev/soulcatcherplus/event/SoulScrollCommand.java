@@ -23,9 +23,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.items.ItemHandlerHelper;
-import net.minecraftforge.items.wrapper.PlayerMainInvWrapper;
-import net.minecraftforge.registries.ForgeRegistries;
 
 /** Operator-only scroll grants from the live registry, including installed mods. */
 public final class SoulScrollCommand {
@@ -62,27 +59,27 @@ public final class SoulScrollCommand {
             reader.skipWhitespace();
             return EntityArgument.player().listSuggestions(context, builder.createOffset(builder.getStart() + reader.getCursor()));
         }
-        if (type.indexOf('@') >= 0) return SharedSuggestionProvider.suggest(ForgeRegistries.ENTITY_TYPES.getKeys().stream()
+        if (type.indexOf('@') >= 0) return SharedSuggestionProvider.suggest(net.minecraft.core.Registry.ENTITY_TYPE.keySet().stream()
             .map(id -> id.toString().replace(':', '@')), builder);
-        return SharedSuggestionProvider.suggestResource(ForgeRegistries.ENTITY_TYPES.getKeys(), builder);
+        return SharedSuggestionProvider.suggestResource(net.minecraft.core.Registry.ENTITY_TYPE.keySet(), builder);
     }
 
     private static int give(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         StringReader reader = new StringReader(StringArgumentType.getString(context, "soul"));
         String requested = readType(reader);
         ResourceLocation id = ResourceLocation.tryParse(requested.replace('@', ':'));
-        if (id == null || !ForgeRegistries.ENTITY_TYPES.containsKey(id)) throw UNKNOWN.create(requested);
+        if (id == null || !net.minecraft.core.Registry.ENTITY_TYPE.containsKey(id)) throw UNKNOWN.create(requested);
         reader.skipWhitespace();
         ServerPlayer player = reader.canRead() ? EntityArgument.player().parse(reader).findSinglePlayer(context.getSource())
             : context.getSource().getPlayerOrException();
         reader.skipWhitespace();
         if (reader.canRead()) throw USAGE.createWithContext(reader);
-        EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(id);
+        EntityType<?> type = net.minecraft.core.Registry.ENTITY_TYPE.getOptional(id).orElse(null);
         ItemStack scroll = create(type, player, id);
-        // Simulate and insert through the inventory wrapper: creative add() can silently delete overflow.
-        PlayerMainInvWrapper inventory = new PlayerMainInvWrapper(player.getInventory());
-        if (!ItemHandlerHelper.insertItemStacked(inventory, scroll, true).isEmpty()) throw FULL.create();
-        if (!ItemHandlerHelper.insertItemStacked(inventory, scroll, false).isEmpty()) throw FULL.create();
+        // Creative insertion silently consumes overflow. Check space for the single scroll first.
+        var inventory = player.getInventory();
+        if (inventory.getFreeSlot() < 0 && inventory.getSlotWithRemainingSpace(scroll) < 0) throw FULL.create();
+        if (!inventory.add(scroll)) throw FULL.create();
         player.inventoryMenu.broadcastChanges();
         context.getSource().sendSuccess(Component.translatable("command.soulcatcherplus.scroll.given",
             type.getDescription(), player.getDisplayName()), true);

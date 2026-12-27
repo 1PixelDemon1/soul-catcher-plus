@@ -16,7 +16,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.event.ForgeEventFactory;
 
 public final class SoulEnergyBow extends BowItem {
     public static final int COST = 5;
@@ -30,8 +29,6 @@ public final class SoulEnergyBow extends BowItem {
     @Override public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
         ItemStack bow = player.getItemInHand(hand);
         boolean hasEnergy = SoulCages.canSpend(player, COST);
-        InteractionResultHolder<ItemStack> event = ForgeEventFactory.onArrowNock(bow, world, player, hand, hasEnergy);
-        if (event != null) return event;
         if (!hasEnergy) return InteractionResultHolder.fail(bow);
         player.startUsingItem(hand);
         return InteractionResultHolder.consume(bow);
@@ -39,8 +36,7 @@ public final class SoulEnergyBow extends BowItem {
 
     @Override public void releaseUsing(ItemStack bow, Level world, LivingEntity user, int timeLeft) {
         if (!(user instanceof ServerPlayer player)) return;
-        int charge = ForgeEventFactory.onArrowLoose(bow, world, player, getUseDuration(bow) - timeLeft,
-            SoulCages.canSpend(player, COST));
+        int charge = getUseDuration(bow) - timeLeft;
         if (charge < 0) return;
         float power = getPowerForTime(charge);
         if (power < .1f || !SoulCages.canSpend(player, COST)) return;
@@ -53,7 +49,7 @@ public final class SoulEnergyBow extends BowItem {
         if (punch > 0) bolt.setKnockback(punch);
         if (EnchantmentHelper.getItemEnchantmentLevel(Enchantments.FLAMING_ARROWS, bow) > 0) bolt.setSecondsOnFire(100);
         if (!world.addFreshEntity(bolt)) return;
-        // A Forge spawn callback can change the inventory.
+        // A spawn callback can change the inventory.
         if (SoulCages.trySpend(player, COST) == null) {
             bolt.discard();
             return;

@@ -8,11 +8,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(value = ItemEntity.class, remap = false)
+@Mixin(value = ItemEntity.class)
 public abstract class RavenDeliveredItemMixin {
-    // Entity ForgeData is not copied by native stack merging: keep the pickup guard attached.
-    // Both names verified against the Forge 1.20.1 mapped JAR and SRG mapping.
-    @Inject(method = {"isMergable()Z", "m_32070_()Z"}, at = @At("HEAD"), cancellable = true, remap = false, require = 1)
+    // Entity soul data is not copied by native stack merging: keep the pickup guard attached.
+    @Inject(method = {"isMergable()Z"}, at = @At("HEAD"), cancellable = true, require = 1)
     private void soulcatcherplus$keepDeliveredLootSeparate(CallbackInfoReturnable<Boolean> callback) {
         if (RavenItemDelivery.isProtected((ItemEntity)(Object)this)) callback.setReturnValue(false);
     }

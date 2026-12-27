@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.companion;
 
+import dev.soulcatcherplus.SoulData;
 import dev.soulcatcherplus.api.*;
 import dev.soulcatcherplus.data.*;
 import dev.soulcatcherplus.network.SoulNetwork;
@@ -21,8 +22,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.registries.ForgeRegistries;
 
 public final class SoulService {
     public static PlayerSouls data(ServerPlayer player) { return SoulLedger.get(player.server).player(player.getUUID()); }
@@ -63,7 +62,7 @@ public final class SoulService {
             }
             return;
         }
-        EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(new ResourceLocation(entry.entityType));
+        EntityType<?> type = net.minecraft.core.Registry.ENTITY_TYPE.getOptional(new ResourceLocation(entry.entityType)).orElse(null);
         if (type == null) { message(player, "missing_mod"); return; }
         Entity created = type.create(player.getLevel());
         if (!(created instanceof Mob mob)) { message(player, "unsupported"); return; }
@@ -75,15 +74,15 @@ public final class SoulService {
             mob.setUUID(UUID.randomUUID());
             mob.setHealth(mob.getMaxHealth()); mob.deathTime = 0;
             mob.setPersistenceRequired(); mob.setCanPickUpLoot(false);
-            mob.getPersistentData().putUUID(CompanionBrain.OWNER, player.getUUID());
-            mob.getPersistentData().putUUID(CompanionBrain.ENTRY, entry.id);
+            SoulData.of(mob).putUUID(CompanionBrain.OWNER, player.getUUID());
+            SoulData.of(mob).putUUID(CompanionBrain.ENTRY, entry.id);
             setOrder(player, mob, SoulAdapters.get(mob).usesStandardBrain(mob)
                 ? collection.summonOrder : CompanionBrain.Mode.FOLLOW);
             SoulAdapters.get(mob).prepareSummon(mob, player);
             SoulAdapters.get(mob).configureCompanion(mob);
             SoulBossBars.suppress(mob);
             if (!place(mob, player)) { message(player, "no_space"); return; }
-            if (MinecraftForge.EVENT_BUS.post(new SoulEvent.Summon(player, mob))) return;
+            if (SoulEvent.cancelled(new SoulEvent.Summon(player, mob))) return;
             SoulNames.update(mob, player);
             // Charge only after integrations approve, before join callbacks can use the companion.
             payment = SoulCages.trySpend(player, entry.cost);
@@ -104,7 +103,7 @@ public final class SoulService {
             completed = true;
         } catch (RuntimeException error) {
             entry.activeEntity = null; entry.dimension = "";
-            if (created.isAddedToWorld()) created.discard();
+            if ((created.level.getEntity(created.getId()) == created)) created.discard();
             SoulMinions.dismiss(player.server, created.getUUID());
             org.apache.logging.log4j.LogManager.getLogger().error("Unable to summon {}", entry.entityType, error);
             message(player, "unsupported");
@@ -134,8 +133,8 @@ public final class SoulService {
         for (ServerLevel level : server.getAllLevels()) {
             Entity entity = level.getEntity(active);
             if (!(entity instanceof Mob mob) || !CompanionBrain.isSoul(mob)
-                    || !mob.getPersistentData().hasUUID(CompanionBrain.ENTRY)
-                    || !entry.id.equals(mob.getPersistentData().getUUID(CompanionBrain.ENTRY))) continue;
+                    || !SoulData.of(mob).hasUUID(CompanionBrain.ENTRY)
+                    || !entry.id.equals(SoulData.of(mob).getUUID(CompanionBrain.ENTRY))) continue;
             UUID ownerId = CompanionBrain.owner(mob);
             PlayerSouls collection = ledger.player(ownerId);
             if (collection.entries.get(entry.id) != entry) continue;
@@ -259,7 +258,7 @@ public final class SoulService {
             Mob mob = activeMob(player, entry);
             if (mob == null || !moveCompanion(player, mob)) { failed++; continue; }
             if (CompanionBrain.mode(mob) == CompanionBrain.Mode.GUARD)
-                mob.getPersistentData().putLong("scp_guard", mob.blockPosition().asLong());
+                SoulData.of(mob).putLong("scp_guard", mob.blockPosition().asLong());
             moved++;
         }
         if (failed > 0) message(player, "teleport_partial", moved, failed);
@@ -270,8 +269,8 @@ public final class SoulService {
         Entity entity = entry.activeEntity == null ? null : player.getLevel().getEntity(entry.activeEntity);
         if (!(entity instanceof Mob mob) || !mob.isAlive() || !CompanionBrain.isSoul(mob)
                 || !player.getUUID().equals(CompanionBrain.owner(mob))
-                || !mob.getPersistentData().hasUUID(CompanionBrain.ENTRY)
-                || !entry.id.equals(mob.getPersistentData().getUUID(CompanionBrain.ENTRY))) return null;
+                || !SoulData.of(mob).hasUUID(CompanionBrain.ENTRY)
+                || !entry.id.equals(SoulData.of(mob).getUUID(CompanionBrain.ENTRY))) return null;
         return mob;
     }
     private static boolean applyCommand(ServerPlayer player, SoulEntry entry, CompanionBrain.Mode mode) {
@@ -285,9 +284,9 @@ public final class SoulService {
         return true;
     }
     private static void setOrder(ServerPlayer player, Mob mob, CompanionBrain.Mode mode) {
-        mob.getPersistentData().putString(CompanionBrain.MODE, mode.name());
+        SoulData.of(mob).putString(CompanionBrain.MODE, mode.name());
         if (mode == CompanionBrain.Mode.GUARD)
-            mob.getPersistentData().putLong("scp_guard", player.blockPosition().asLong());
+            SoulData.of(mob).putLong("scp_guard", player.blockPosition().asLong());
     }
     public static void attack(ServerPlayer player, LivingEntity target) {
         PlayerSouls collection = data(player);
@@ -295,7 +294,7 @@ public final class SoulService {
             .filter(e -> e.activeEntity != null).forEach(e -> {
                 Entity entity = player.getLevel().getEntity(e.activeEntity);
                 if (entity instanceof Mob mob && CompanionBrain.canAttack(mob, target)) {
-                    mob.getPersistentData().putString(CompanionBrain.MODE, "FOLLOW"); mob.setTarget(target);
+                    SoulData.of(mob).putString(CompanionBrain.MODE, "FOLLOW"); mob.setTarget(target);
                 }
             });
     }

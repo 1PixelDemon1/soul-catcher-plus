@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.item;
 
+import dev.soulcatcherplus.SoulData;
 import dev.soulcatcherplus.api.SoulAdapters;
 import dev.soulcatcherplus.companion.CompanionBrain;
 import dev.soulcatcherplus.companion.SoulService;
@@ -25,7 +26,7 @@ public final class SoulSeal extends Item {
         if (player.level.isClientSide) return InteractionResult.SUCCESS;
         if (!(player instanceof ServerPlayer owner)) return InteractionResult.FAIL;
         var data = SoulService.data(owner);
-        var tag = mob.getPersistentData();
+        var tag = SoulData.of(mob);
         var entry = tag.hasUUID(CompanionBrain.ENTRY) ? data.entries.get(tag.getUUID(CompanionBrain.ENTRY)) : null;
         if (entry == null || SoulService.activeMob(owner, entry) != mob) {
             SoulService.message(owner, "seal_requires_companion");

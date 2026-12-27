@@ -26,7 +26,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.network.NetworkHooks;
 
 /** Passive legendary porter. The chest is an access point, never a shared inventory. */
 public final class SoulCourierEntity extends PathfinderMob {
@@ -106,5 +105,4 @@ public final class SoulCourierEntity extends PathfinderMob {
     public float lidProgress(float partialTick) { return Mth.lerp(partialTick, previousLid, lid); }
     @Override public boolean canAttack(LivingEntity target) { return false; }
     @Override public boolean removeWhenFarAway(double distance) { return false; }
-    @Override public Packet<?> getAddEntityPacket() { return NetworkHooks.getEntitySpawningPacket(this); }
 }

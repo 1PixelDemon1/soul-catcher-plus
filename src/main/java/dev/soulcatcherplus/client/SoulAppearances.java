@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.client;
 
+import dev.soulcatcherplus.SoulData;
 import dev.soulcatcherplus.SoulCatcherPlus;
 import dev.soulcatcherplus.api.client.SoulPreviews;
 import dev.soulcatcherplus.companion.CompanionBrain;
@@ -13,13 +14,8 @@ import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 /** Main-client-thread cache, keyed by owner rather than the player viewing the soul. */
-@Mod.EventBusSubscriber(modid = SoulCatcherPlus.ID, value = Dist.CLIENT)
 public final class SoulAppearances {
     private static final Map<UUID, SoulAppearance> OWNERS = new HashMap<>();
     private static final Map<Entity, SoulAppearance> PROJECTIONS = new java.util.WeakHashMap<>();
@@ -63,18 +59,17 @@ public final class SoulAppearances {
     /** A detached decorative projection has its own settings, independent of player preferences. */
     public static void project(Entity entity, SoulAppearance appearance) {
         SoulPreviews.mark(entity);
-        if (!CompanionBrain.isSoul(entity)) entity.getPersistentData().putUUID(CompanionBrain.OWNER, PROJECTED_OWNER);
+        if (!CompanionBrain.isSoul(entity)) SoulData.of(entity).putUUID(CompanionBrain.OWNER, PROJECTED_OWNER);
         PROJECTIONS.put(entity, appearance);
     }
-    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void tick() {
         ensureSession();
         Minecraft client = Minecraft.getInstance();
         if (connection == null || client.level == null || client.player == null) return;
         ticks++;
         SoulAppearance current = SoulClientConfig.savedAppearance();
         if (ticks < nextPublishAt || current.equals(lastPublished)) return;
-        SoulNetwork.CHANNEL.sendToServer(new SoulNetwork.AppearanceRequest(current));
+        SoulNetwork.Client.send(new SoulNetwork.AppearanceRequest(current));
         // The server's owner update acknowledges the commit. Until then, retry at most once a second;
         // a lagged packet rejected by the server limiter must not lose the player's last edit.
         nextPublishAt = ticks + 20;

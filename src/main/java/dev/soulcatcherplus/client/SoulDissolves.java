@@ -14,16 +14,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 import com.mojang.math.Matrix4f;
 import com.mojang.math.Vector4f;
 
 /** Short client-only echoes. No combat entity survives a recall for the animation. */
-@Mod.EventBusSubscriber(modid = SoulCatcherPlus.ID, value = Dist.CLIENT)
 public final class SoulDissolves {
     private static final int DURATION = 18, MAX_ECHOES = 32, PARTICLE_BUDGET = 180;
     private static final Map<UUID, Echo> ECHOES = new LinkedHashMap<>();
@@ -61,8 +55,7 @@ public final class SoulDissolves {
         while (ECHOES.size() > MAX_ECHOES) ECHOES.remove(ECHOES.keySet().iterator().next());
     }
 
-    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void tick() {
         var client = Minecraft.getInstance();
         if (client.level == null) { ECHOES.clear(); return; }
         ECHOES.values().removeIf(e -> e.level != client.level);
@@ -94,18 +87,17 @@ public final class SoulDissolves {
         }
     }
 
-    @SubscribeEvent public static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+    public static void render(net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext event) {
         var client = Minecraft.getInstance();
         if (client.level == null || ECHOES.isEmpty()) return;
         var dispatcher = client.getEntityRenderDispatcher();
-        Vec3 camera = event.getCamera().getPosition();
-        var pose = event.getPoseStack();
+        Vec3 camera = event.camera().getPosition();
+        var pose = event.matrixStack();
         var buffers = client.renderBuffers().bufferSource();
         for (Echo echo : ECHOES.values()) {
             if (echo.level != client.level || echo.mob == null || echo.renderFailed
                     || camera.distanceToSqr(echo.position) > 96 * 96) continue;
-            float partial = client.isPaused() ? 0 : event.getPartialTick();
+            float partial = client.isPaused() ? 0 : event.tickDelta();
             float progress = Mth.clamp((echo.age + partial) / DURATION, 0, 1);
             float alpha = echo.appearance.opacity() * (1 - progress * progress);
             Mob mob = echo.mob;

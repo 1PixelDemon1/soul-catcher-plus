@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.companion;
 
+import dev.soulcatcherplus.SoulData;
 import dev.soulcatcherplus.api.SoulAdapters;
 import dev.soulcatcherplus.data.SoulEntry;
 import dev.soulcatcherplus.network.SoulNetwork;
@@ -25,7 +26,7 @@ public final class SoulMinions {
     private static final Set<Mob> CONFIGURED = Collections.newSetFromMap(new WeakHashMap<>());
     private record Bond(UUID owner, UUID entry, UUID root, boolean pylon) {}
 
-    public static boolean isMinion(Entity entity) { return entity.getPersistentData().hasUUID(ROOT); }
+    public static boolean isMinion(Entity entity) { return SoulData.of(entity).hasUUID(ROOT); }
 
     /** Default discovery is based on explicit ownership, never proximity or spawn timing. */
     public static UUID ownerUuid(Entity entity) {
@@ -69,14 +70,14 @@ public final class SoulMinions {
                 || child.isRemoved() || CompanionBrain.isSoul(child)) return false;
         Bond bond = findBond(creator, level, child.getUUID());
         if (bond == null) return false;
-        var tag = child.getPersistentData();
+        var tag = SoulData.of(child);
         tag.putUUID(CompanionBrain.OWNER, bond.owner());
         tag.putUUID(CompanionBrain.ENTRY, bond.entry());
         tag.putUUID(ROOT, bond.root());
         if (bond.pylon()) tag.putBoolean(dev.soulcatcherplus.pylon.PylonSouls.PYLON, true);
         if (CompanionBrain.activeEntry(child) == null) { child.discard(); return false; }
         SoulNames.update(child);
-        if (child.isAddedToWorld()) {
+        if ((child.level.getEntity(child.getId()) == child)) {
             SoulNetwork.ghost(child);
         }
         return true;
@@ -87,9 +88,9 @@ public final class SoulMinions {
         for (int depth = 0; creator != null && depth < MAX_CREATOR_DEPTH; depth++) {
             if (creator.level != level || !seen.add(creator.getUUID())) return null;
             if (creator instanceof Mob mob && CompanionBrain.isSoul(mob)) {
-                if (!mob.getPersistentData().hasUUID(CompanionBrain.ENTRY)) return null;
-                UUID root = isMinion(mob) ? mob.getPersistentData().getUUID(ROOT) : mob.getUUID();
-                return new Bond(CompanionBrain.owner(mob), mob.getPersistentData().getUUID(CompanionBrain.ENTRY), root,
+                if (!SoulData.of(mob).hasUUID(CompanionBrain.ENTRY)) return null;
+                UUID root = isMinion(mob) ? SoulData.of(mob).getUUID(ROOT) : mob.getUUID();
+                return new Bond(CompanionBrain.owner(mob), SoulData.of(mob).getUUID(CompanionBrain.ENTRY), root,
                     dev.soulcatcherplus.pylon.PylonSouls.isPylon(mob));
             }
             creator = summoner(creator);
@@ -109,7 +110,7 @@ public final class SoulMinions {
     public static boolean tick(Mob minion) {
         SoulEntry entry = CompanionBrain.activeEntry(minion);
         if (entry == null || !minion.isAlive()) { minion.discard(); return false; }
-        Entity entity = ((ServerLevel)minion.level).getEntity(minion.getPersistentData().getUUID(ROOT));
+        Entity entity = ((ServerLevel)minion.level).getEntity(SoulData.of(minion).getUUID(ROOT));
         if (entity == null) {
             if (minion.getTarget() != null) minion.setTarget(null);
             return false;
@@ -134,7 +135,7 @@ public final class SoulMinions {
     public static void dismiss(MinecraftServer server, UUID root) {
         var minions = new ArrayList<Mob>();
         for (ServerLevel level : server.getAllLevels()) for (Entity entity : level.getAllEntities()) {
-            if (entity instanceof Mob mob && isMinion(mob) && root.equals(mob.getPersistentData().getUUID(ROOT)))
+            if (entity instanceof Mob mob && isMinion(mob) && root.equals(SoulData.of(mob).getUUID(ROOT)))
                 minions.add(mob);
         }
         // Removal changes the level's entity collection, so iterate a detached list.

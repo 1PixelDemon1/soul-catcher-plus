@@ -17,9 +17,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraftforge.client.RenderTypeHelper;
-import net.minecraftforge.client.model.data.ModelData;
-import net.minecraftforge.client.model.pipeline.VertexConsumerWrapper;
 
 public final class SoulFlaskRenderer implements BlockEntityRenderer<SoulFlaskTile> {
     static final ResourceLocation CONTENTS = new ResourceLocation(SoulCatcherPlus.ID, "block/soul_flask_contents");
@@ -59,30 +56,28 @@ public final class SoulFlaskRenderer implements BlockEntityRenderer<SoulFlaskTil
 
     private static void drawLiquid(BlockState state, PoseStack pose, MultiBufferSource buffers,
             int light, int overlay, float fill) {
-        var model = Minecraft.getInstance().getModelManager().getModel(CONTENTS);
-        var layer = RenderType.translucent();
-        var vertices = buffers.getBuffer(RenderTypeHelper.getEntityRenderType(layer, false));
+        var model = net.fabricmc.fabric.api.client.model.BakedModelManagerHelper.getModel(Minecraft.getInstance().getModelManager(), CONTENTS);
+        var vertices = buffers.getBuffer(net.minecraft.client.renderer.Sheets.translucentCullBlockSheet());
         // Keep the top face intact. Side UVs start at the sprite's upper edge, even on a packed atlas.
-        var sides = new VertexConsumerWrapper(vertices) {
-            float topV;
-
-            @Override public VertexConsumer uv(float u, float v) {
-                return super.uv(u, Mth.lerp(fill, topV, v));
+        for (var quad : model.getQuads(state, null, RandomSource.create(42))) {
+            if (quad.getDirection().getAxis().isHorizontal()) {
+                int[] data = quad.getVertices().clone();
+                float top = quad.getSprite().getV0();
+                for (int i = 5; i < data.length; i += data.length / 4) {
+                    data[i] = Float.floatToRawIntBits(Mth.lerp(fill, top, Float.intBitsToFloat(data[i])));
+                }
+                quad = new net.minecraft.client.renderer.block.model.BakedQuad(data, quad.getTintIndex(),
+                    quad.getDirection(), quad.getSprite(), quad.isShade());
             }
-        };
-        for (var quad : model.getQuads(state, null, RandomSource.create(42), ModelData.EMPTY, layer)) {
-            sides.topV = quad.getSprite().getV0();
-            var target = quad.getDirection().getAxis().isHorizontal() ? sides : vertices;
-            target.putBulkData(pose.last(), quad, 1, 1, 1, light, overlay);
+            vertices.putBulkData(pose.last(), quad, 1, 1, 1, light, overlay);
         }
     }
 
     private static void drawIndicator(BlockState state, PoseStack pose,
             MultiBufferSource buffers, int overlay) {
         var minecraft = Minecraft.getInstance();
-        var layer = RenderType.translucent();
-        var vertices = buffers.getBuffer(RenderTypeHelper.getEntityRenderType(layer, false));
+        var vertices = buffers.getBuffer(net.minecraft.client.renderer.Sheets.translucentCullBlockSheet());
         minecraft.getBlockRenderer().getModelRenderer().renderModel(pose.last(), vertices, state,
-            minecraft.getModelManager().getModel(INDICATOR), 1, 1, 1, LightTexture.FULL_BRIGHT, overlay, ModelData.EMPTY, layer);
+            net.fabricmc.fabric.api.client.model.BakedModelManagerHelper.getModel(minecraft.getModelManager(), INDICATOR), 1, 1, 1, LightTexture.FULL_BRIGHT, overlay);
     }
 }

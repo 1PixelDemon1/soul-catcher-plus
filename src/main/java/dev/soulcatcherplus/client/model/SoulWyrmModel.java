@@ -31,7 +31,7 @@ public final class SoulWyrmModel extends EntityModel<SoulWyrmEntity> {
     }
 
     @Override public void setupAnim(SoulWyrmEntity wyrm, float swing, float amount, float age, float yaw, float pitch) {
-        boolean inWorld = wyrm.isAddedToWorld();
+        boolean inWorld = (wyrm.level.getEntity(wyrm.getId()) == wyrm);
         Vec3 origin = inWorld ? wyrm.getPosition(partialTick) : Vec3.ZERO;
         SoulWyrmEntity.Section[] sections = inWorld ? wyrm.sections(partialTick) : resting;
         // Undo the entity renderer's body yaw, then compensate for its X reflection.

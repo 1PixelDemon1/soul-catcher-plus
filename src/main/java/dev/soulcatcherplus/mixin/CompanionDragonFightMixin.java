@@ -14,19 +14,14 @@ import org.spongepowered.asm.mixin.injection.Group;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 /** The End encounter must not adopt or delete a companion when searching for its real boss. */
-@Mixin(value = EndDragonFight.class, remap = false)
+@Mixin(value = EndDragonFight.class)
 public abstract class CompanionDragonFightMixin {
     @Group(name = "soulcatcherplus$encounterDragons", min = 2, max = 2)
-    @Redirect(method = {"scanState", "m_64102_", "findOrCreateDragon", "m_64103_"},
+    @Redirect(method = {"scanState", "findOrCreateDragon"},
         at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;getDragons()Ljava/util/List;"),
-        remap = false, require = 0)
+        require = 0)
     private List<EnderDragon> soulcatcherplus$encounterOfficial(ServerLevel world) { return soulcatcherplus$realDragons(world); }
 
-    @Group(name = "soulcatcherplus$encounterDragons", min = 2, max = 2)
-    @Redirect(method = {"scanState", "m_64102_", "findOrCreateDragon", "m_64103_"},
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;m_8857_()Ljava/util/List;"),
-        remap = false, require = 0)
-    private List<EnderDragon> soulcatcherplus$encounterSrg(ServerLevel world) { return soulcatcherplus$realDragons(world); }
 
     @Unique private static List<EnderDragon> soulcatcherplus$realDragons(ServerLevel world) {
         return world.getDragons().stream().filter(dragon -> !VanillaBossEvents.isSoulBoss(dragon)).collect(Collectors.toList());
