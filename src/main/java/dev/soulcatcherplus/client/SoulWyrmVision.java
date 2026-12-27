@@ -15,13 +15,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
 import org.joml.Matrix4f;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 /** Highlights the boundaries of nearby air pockets using only already loaded client chunks. */
-@Mod.EventBusSubscriber(modid = SoulCatcherPlus.ID, value = Dist.CLIENT)
 public final class SoulWyrmVision {
     private static final int RADIUS = 7;
     private static final Direction[] DIRECTIONS = Direction.values();
@@ -37,8 +32,7 @@ public final class SoulWyrmVision {
             && client.player.getVehicle() instanceof SoulWyrmEntity wyrm && wyrm.isPhasing() && client.player.isInWall();
     }
 
-    @SubscribeEvent public static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+    public static void render(net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext event) {
         Minecraft client = Minecraft.getInstance();
         if (!insideRock(client)) {
             FACES.clear();
@@ -46,7 +40,7 @@ public final class SoulWyrmVision {
             return;
         }
 
-        BlockPos eye = BlockPos.containing(client.player.getEyePosition(event.getPartialTick()));
+        BlockPos eye = BlockPos.containing(client.player.getEyePosition(event.tickDelta()));
         int tick = client.player.tickCount;
         if (cachedWorld.get() != client.level || !eye.equals(center) || Math.abs(tick - sampledTick) >= 5) {
             cachedWorld = new java.lang.ref.WeakReference<>(client.level);
@@ -57,7 +51,7 @@ public final class SoulWyrmVision {
         if (FACES.isEmpty()) return;
 
         Vec3 camera = client.gameRenderer.getMainCamera().getPosition();
-        Matrix4f matrix = event.getPoseStack().last().pose();
+        Matrix4f matrix = event.matrixStack().last().pose();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionColorShader);
@@ -125,12 +119,6 @@ public final class SoulWyrmVision {
 
     private static void vertex(BufferBuilder buffer, Matrix4f matrix, Face face, float x, float y, float z) {
         buffer.vertex(matrix, x, y, z).color(65, 224, 240, face.alpha).endVertex();
-    }
-
-    @SubscribeEvent public static void overlay(net.minecraftforge.client.event.RenderBlockScreenEffectEvent event) {
-        if (event.getOverlayType() == net.minecraftforge.client.event.RenderBlockScreenEffectEvent.OverlayType.BLOCK
-                && event.getPlayer().getVehicle() instanceof SoulWyrmEntity wyrm && wyrm.isPhasing())
-            event.setCanceled(true);
     }
 
     private SoulWyrmVision() {}

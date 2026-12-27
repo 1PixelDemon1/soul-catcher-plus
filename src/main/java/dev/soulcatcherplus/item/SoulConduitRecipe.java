@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.item;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import dev.soulcatcherplus.SoulRegistry;
 import dev.soulcatcherplus.SoulCatcherPlus;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
@@ -9,16 +11,11 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.SmithingTransformRecipe;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.registries.RegistryObject;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
 
-/** The result is a single copy of the input, including its Forge capabilities. */
+/** The result is a single copy of the input, including its stored data. */
 public final class SoulConduitRecipe extends SmithingTransformRecipe {
-    public static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS =
-        DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, SoulCatcherPlus.ID);
-    private static final RegistryObject<RecipeSerializer<SoulConduitRecipe>> SERIALIZER =
-        SERIALIZERS.register("apply_soul_medium", () -> new RecipeSerializer<SoulConduitRecipe>() {
+    private static final SoulRegistry.Entry<RecipeSerializer<SoulConduitRecipe>> SERIALIZER =
+        SoulRegistry.register(BuiltInRegistries.RECIPE_SERIALIZER, "apply_soul_medium", () -> new RecipeSerializer<SoulConduitRecipe>() {
             @Override public SoulConduitRecipe fromJson(ResourceLocation id, com.google.gson.JsonObject json) {
                 return new SoulConduitRecipe(id);
             }
@@ -33,12 +30,13 @@ public final class SoulConduitRecipe extends SmithingTransformRecipe {
     }
 
     @Override public boolean matches(Container inventory, Level world) {
-        return isTemplateIngredient(inventory.getItem(0)) && isBaseIngredient(inventory.getItem(1))
+        return inventory.getItem(0).isEmpty() && isBaseIngredient(inventory.getItem(1))
             && isAdditionIngredient(inventory.getItem(2));
     }
 
     @Override public boolean isBaseIngredient(ItemStack stack) {
-        return !stack.isEmpty() && !SoulMedium.worksWith(stack);
+        // SmithingMenu tries the base slot before the addition on quick move.
+        return !stack.isEmpty() && !isAdditionIngredient(stack) && !SoulMedium.worksWith(stack);
     }
 
     @Override public ItemStack assemble(Container inventory, net.minecraft.core.RegistryAccess registries) {
@@ -52,4 +50,7 @@ public final class SoulConduitRecipe extends SmithingTransformRecipe {
     @Override public boolean isIncomplete() { return false; }
     @Override public boolean isSpecial() { return true; }
     @Override public RecipeSerializer<?> getSerializer() { return SERIALIZER.get(); }
+
+    // Trigger static registry entries during mod initialization.
+    public static void register() {}
 }

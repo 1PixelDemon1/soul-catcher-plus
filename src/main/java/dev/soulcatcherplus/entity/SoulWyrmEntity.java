@@ -3,7 +3,7 @@ package dev.soulcatcherplus.entity;
 
 import dev.soulcatcherplus.companion.CompanionBrain;
 import dev.soulcatcherplus.pylon.PylonSouls;
-import javax.annotation.Nullable;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -29,7 +29,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.network.NetworkHooks;
 
 /** Ridden movement uses vanilla steering input and is simulated by the server. */
 public final class SoulWyrmEntity extends PathfinderMob {
@@ -67,7 +66,7 @@ public final class SoulWyrmEntity extends PathfinderMob {
         });
     }
 
-    @Override public boolean canBeRiddenUnderFluidType(net.minecraftforge.fluids.FluidType fluid, Entity passenger) { return fluid == net.minecraftforge.common.ForgeMod.WATER_TYPE.get(); }
+    @Override public boolean dismountsUnderwater() { return false; }
     @Override public boolean canBreatheUnderwater() { return true; }
 
     @Override protected void defineSynchedData() {
@@ -380,5 +379,4 @@ public final class SoulWyrmEntity extends PathfinderMob {
     @Override public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(MODEL_LENGTH - 1); }
     @Override public boolean canAttack(LivingEntity target) { return false; }
     @Override public boolean removeWhenFarAway(double distance) { return false; }
-    @Override public Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getAddEntityPacket() { return NetworkHooks.getEntitySpawningPacket(this); }
 }

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import dev.soulcatcherplus.SoulRegistry;
 import dev.soulcatcherplus.entity.SoulWyrmEntity;
 import dev.soulcatcherplus.entity.SoulWyrmAdapter;
 
@@ -26,57 +28,46 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
 
-@Mod(SoulCatcherPlus.ID)
-public final class SoulCatcherPlus {
+public final class SoulCatcherPlus implements net.fabricmc.api.ModInitializer {
     public static final String ID = "soulcatcherplus";
-    public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ID);
-    public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ID);
-    public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID);
     // Preserve the original registry ID so existing iron scythes remain usable.
-    public static final RegistryObject<Item> IRON_SCYTHE = ITEMS.register("soul_scythe", () -> new SoulScythe(ScytheTier.IRON));
-    public static final RegistryObject<Item> DIAMOND_SCYTHE = ITEMS.register("diamond_soul_scythe", () -> new SoulScythe(ScytheTier.DIAMOND));
-    public static final RegistryObject<Item> NETHERITE_SCYTHE = ITEMS.register("netherite_soul_scythe", () -> new SoulScythe(ScytheTier.NETHERITE));
-    public static final RegistryObject<Item> SUPREME_SCYTHE = ITEMS.register("supreme_soul_scythe", () -> new SoulScythe(ScytheTier.SUPREME));
-    public static final RegistryObject<Item> DEBUG_SOUL_SCYTHE = ITEMS.register("debug_soul_scythe", () -> new SoulScythe(ScytheTier.DEBUG));
-    public static final RegistryObject<Item> IRON_CAGE = ITEMS.register("iron_soul_cage", () -> new SoulCage(150, new Item.Properties()));
-    public static final RegistryObject<Item> DIAMOND_CAGE = ITEMS.register("diamond_soul_cage", () -> new SoulCage(400, new Item.Properties()));
-    public static final RegistryObject<Item> NETHERITE_CAGE = ITEMS.register("netherite_soul_cage", () -> new SoulCage(1000, new Item.Properties().fireResistant()));
-    public static final RegistryObject<Item> SUPREME_CAGE = ITEMS.register("supreme_soul_cage", () -> new SoulCage(2000, new Item.Properties()));
-    public static final RegistryObject<Item> DEBUG_SOUL_CAGE = ITEMS.register("debug_soul_cage",
+    public static final SoulRegistry.Entry<Item> IRON_SCYTHE = SoulRegistry.register(BuiltInRegistries.ITEM, "soul_scythe", () -> new SoulScythe(ScytheTier.IRON));
+    public static final SoulRegistry.Entry<Item> DIAMOND_SCYTHE = SoulRegistry.register(BuiltInRegistries.ITEM, "diamond_soul_scythe", () -> new SoulScythe(ScytheTier.DIAMOND));
+    public static final SoulRegistry.Entry<Item> NETHERITE_SCYTHE = SoulRegistry.register(BuiltInRegistries.ITEM, "netherite_soul_scythe", () -> new SoulScythe(ScytheTier.NETHERITE));
+    public static final SoulRegistry.Entry<Item> SUPREME_SCYTHE = SoulRegistry.register(BuiltInRegistries.ITEM, "supreme_soul_scythe", () -> new SoulScythe(ScytheTier.SUPREME));
+    public static final SoulRegistry.Entry<Item> DEBUG_SOUL_SCYTHE = SoulRegistry.register(BuiltInRegistries.ITEM, "debug_soul_scythe", () -> new SoulScythe(ScytheTier.DEBUG));
+    public static final SoulRegistry.Entry<Item> IRON_CAGE = SoulRegistry.register(BuiltInRegistries.ITEM, "iron_soul_cage", () -> new SoulCage(150, new Item.Properties()));
+    public static final SoulRegistry.Entry<Item> DIAMOND_CAGE = SoulRegistry.register(BuiltInRegistries.ITEM, "diamond_soul_cage", () -> new SoulCage(400, new Item.Properties()));
+    public static final SoulRegistry.Entry<Item> NETHERITE_CAGE = SoulRegistry.register(BuiltInRegistries.ITEM, "netherite_soul_cage", () -> new SoulCage(1000, new Item.Properties().fireResistant()));
+    public static final SoulRegistry.Entry<Item> SUPREME_CAGE = SoulRegistry.register(BuiltInRegistries.ITEM, "supreme_soul_cage", () -> new SoulCage(2000, new Item.Properties()));
+    public static final SoulRegistry.Entry<Item> DEBUG_SOUL_CAGE = SoulRegistry.register(BuiltInRegistries.ITEM, "debug_soul_cage",
         () -> new SoulCage(SoulCage.UNLIMITED, new Item.Properties()));
-    public static final RegistryObject<Item> DEBUG_SOUL_SCROLL = ITEMS.register("debug_soul_scroll",
+    public static final SoulRegistry.Entry<Item> DEBUG_SOUL_SCROLL = SoulRegistry.register(BuiltInRegistries.ITEM, "debug_soul_scroll",
         () -> new dev.soulcatcherplus.item.DebugSoulScroll(new Item.Properties()));
-    public static final RegistryObject<Item> SOUL_SCROLL = ITEMS.register("soul_scroll", SoulScroll::new);
-    public static final RegistryObject<Item> BOSS_SOUL_SCROLL = ITEMS.register("boss_soul_scroll", () -> new SoulScroll(() -> EntityType.WITHER, net.minecraft.world.item.Rarity.EPIC));
-    public static final RegistryObject<ForgottenSoulScroll> FORGOTTEN_SOUL_SCROLL = ITEMS.register("forgotten_soul_scroll", ForgottenSoulScroll::new);
-    public static final RegistryObject<Item> INACTIVE_SOUL_SCROLL = ITEMS.register("inactive_soul_scroll", InactiveSoulScroll::new);
-    public static final RegistryObject<Item> COURIER_SOUL_SCROLL = ITEMS.register("courier_soul_scroll", () -> new SoulScroll(SoulCatcherPlus.SOUL_COURIER, new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)));
+    public static final SoulRegistry.Entry<Item> SOUL_SCROLL = SoulRegistry.register(BuiltInRegistries.ITEM, "soul_scroll", SoulScroll::new);
+    public static final SoulRegistry.Entry<Item> BOSS_SOUL_SCROLL = SoulRegistry.register(BuiltInRegistries.ITEM, "boss_soul_scroll", () -> new SoulScroll(() -> EntityType.WITHER, net.minecraft.world.item.Rarity.EPIC));
+    public static final SoulRegistry.Entry<ForgottenSoulScroll> FORGOTTEN_SOUL_SCROLL = SoulRegistry.register(BuiltInRegistries.ITEM, "forgotten_soul_scroll", ForgottenSoulScroll::new);
+    public static final SoulRegistry.Entry<Item> INACTIVE_SOUL_SCROLL = SoulRegistry.register(BuiltInRegistries.ITEM, "inactive_soul_scroll", InactiveSoulScroll::new);
+    public static final SoulRegistry.Entry<Item> COURIER_SOUL_SCROLL = SoulRegistry.register(BuiltInRegistries.ITEM, "courier_soul_scroll", () -> new SoulScroll(() -> SoulCatcherPlus.SOUL_COURIER.get(), new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)));
     /** Display-only item for the tab icon; omitted from the tab's obtainable equipment. */
-    public static final RegistryObject<Item> SOUL_ICON = ITEMS.register("soul_icon", () -> new Item(new Item.Properties()));
-    public static final RegistryObject<Item> SOUL_SACRIFICE_TOTEM = ITEMS.register("soul_sacrifice_totem",
+    public static final SoulRegistry.Entry<Item> SOUL_ICON = SoulRegistry.register(BuiltInRegistries.ITEM, "soul_icon", () -> new Item(new Item.Properties()));
+    public static final SoulRegistry.Entry<Item> SOUL_SACRIFICE_TOTEM = SoulRegistry.register(BuiltInRegistries.ITEM, "soul_sacrifice_totem",
         () -> new dev.soulcatcherplus.item.SoulItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE)));
-    public static final RegistryObject<Item> SOULBOUND_HOE = ITEMS.register("soulbound_hoe",
+    public static final SoulRegistry.Entry<Item> SOULBOUND_HOE = SoulRegistry.register(BuiltInRegistries.ITEM, "soulbound_hoe",
         () -> new dev.soulcatcherplus.item.SoulboundHoe(new Item.Properties()));
-    public static final RegistryObject<Item> SOUL_ENERGY_BOW = ITEMS.register("soul_energy_bow",
+    public static final SoulRegistry.Entry<Item> SOUL_ENERGY_BOW = SoulRegistry.register(BuiltInRegistries.ITEM, "soul_energy_bow",
         () -> new dev.soulcatcherplus.item.SoulEnergyBow(new Item.Properties().durability(384)));
-    public static final RegistryObject<Item> SOUL_SEAL = ITEMS.register("soul_seal",
+    public static final SoulRegistry.Entry<Item> SOUL_SEAL = SoulRegistry.register(BuiltInRegistries.ITEM, "soul_seal",
         () -> new dev.soulcatcherplus.item.SoulSeal(new Item.Properties()));
-    public static final RegistryObject<Item> SOUL_CONDUIT = ITEMS.register("soul_conduit",
+    public static final SoulRegistry.Entry<Item> SOUL_CONDUIT = SoulRegistry.register(BuiltInRegistries.ITEM, "soul_conduit",
         () -> new Item(new Item.Properties()));
     /** Compatibility alias for the original iron scythe. */
-    public static final RegistryObject<Item> SCYTHE = IRON_SCYTHE;
-    public static final RegistryObject<CreativeModeTab> SOUL_TAB = CREATIVE_TABS.register("soulcatcherplus", () ->
-        CreativeModeTab.builder()
+    public static final SoulRegistry.Entry<Item> SCYTHE = IRON_SCYTHE;
+    public static final SoulRegistry.Entry<CreativeModeTab> SOUL_TAB = SoulRegistry.register(BuiltInRegistries.CREATIVE_MODE_TAB, "soulcatcherplus", () ->
+        net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup.builder()
             .title(Component.translatable("itemGroup.soulcatcherplus"))
             .icon(() -> new ItemStack(SOUL_ICON.get()))
-            .withTabsBefore(CreativeModeTabs.SPAWN_EGGS)
             .displayItems((parameters, output) -> {
                 // Keep the 1.16.5 creative tab order.
                 output.accept(IRON_SCYTHE.get());
@@ -108,53 +99,43 @@ public final class SoulCatcherPlus {
                 output.accept(dev.soulcatcherplus.altar.SoulAltars.ITEM.get());
                 output.accept(dev.soulcatcherplus.furnace.SoulFurnaces.ITEM.get());
             }).build());
-    public static final RegistryObject<EntityType<SoulRemnant>> REMNANT = ENTITIES.register("soul_remnant",
+    public static final SoulRegistry.Entry<EntityType<SoulRemnant>> REMNANT = SoulRegistry.register(BuiltInRegistries.ENTITY_TYPE, "soul_remnant",
         () -> EntityType.Builder.<SoulRemnant>of(SoulRemnant::new, MobCategory.MISC)
             .sized(0.6f, 0.8f).clientTrackingRange(8).updateInterval(10)
             .build(ID + ":soul_remnant"));
 
-    public static final RegistryObject<EntityType<SoulRavenEntity>> SOUL_RAVEN = ENTITIES.register("soul_raven", () -> EntityType.Builder.<SoulRavenEntity>of(SoulRavenEntity::new, MobCategory.MISC).sized(.45f,.65f).clientTrackingRange(8).updateInterval(3).build(ID+":soul_raven"));
-    public static final RegistryObject<EntityType<SoulCourierEntity>> SOUL_COURIER = ENTITIES.register("soul_courier", () -> EntityType.Builder.<SoulCourierEntity>of(SoulCourierEntity::new, MobCategory.MISC).sized(.875f,1.4875f).clientTrackingRange(8).updateInterval(3).build(ID+":soul_courier"));
-    public static final RegistryObject<EntityType<SoulShamanEntity>> SOUL_SHAMAN = ENTITIES.register("soul_shaman", () -> EntityType.Builder.<SoulShamanEntity>of(SoulShamanEntity::new, MobCategory.MISC).sized(.62f,1.22f).clientTrackingRange(8).updateInterval(3).build(ID+":soul_shaman"));
-    public static final RegistryObject<EntityType<SoulWyrmEntity>> SOUL_WYRM = ENTITIES.register("soul_wyrm", () -> EntityType.Builder.<SoulWyrmEntity>of(SoulWyrmEntity::new, MobCategory.MISC).sized(.85f,.875f).clientTrackingRange(10).updateInterval(1).build(ID+":soul_wyrm"));
-    public static final RegistryObject<EntityType<SoulBoltEntity>> SOUL_BOLT = ENTITIES.register("soul_bolt",
+    public static final SoulRegistry.Entry<EntityType<SoulRavenEntity>> SOUL_RAVEN = SoulRegistry.register(BuiltInRegistries.ENTITY_TYPE, "soul_raven", () -> EntityType.Builder.<SoulRavenEntity>of(SoulRavenEntity::new, MobCategory.MISC).sized(.45f,.65f).clientTrackingRange(8).updateInterval(3).build(ID+":soul_raven"));
+    public static final SoulRegistry.Entry<EntityType<SoulCourierEntity>> SOUL_COURIER = SoulRegistry.register(BuiltInRegistries.ENTITY_TYPE, "soul_courier", () -> EntityType.Builder.<SoulCourierEntity>of(SoulCourierEntity::new, MobCategory.MISC).sized(.875f,1.4875f).clientTrackingRange(8).updateInterval(3).build(ID+":soul_courier"));
+    public static final SoulRegistry.Entry<EntityType<SoulShamanEntity>> SOUL_SHAMAN = SoulRegistry.register(BuiltInRegistries.ENTITY_TYPE, "soul_shaman", () -> EntityType.Builder.<SoulShamanEntity>of(SoulShamanEntity::new, MobCategory.MISC).sized(.62f,1.22f).clientTrackingRange(8).updateInterval(3).build(ID+":soul_shaman"));
+    public static final SoulRegistry.Entry<EntityType<SoulWyrmEntity>> SOUL_WYRM = SoulRegistry.register(BuiltInRegistries.ENTITY_TYPE, "soul_wyrm", () -> EntityType.Builder.<SoulWyrmEntity>of(SoulWyrmEntity::new, MobCategory.MISC).sized(.85f,.875f).clientTrackingRange(10).updateInterval(1).build(ID+":soul_wyrm"));
+    public static final SoulRegistry.Entry<EntityType<SoulBoltEntity>> SOUL_BOLT = SoulRegistry.register(BuiltInRegistries.ENTITY_TYPE, "soul_bolt",
         () -> EntityType.Builder.<SoulBoltEntity>of(SoulBoltEntity::new, MobCategory.MISC)
             .sized(.2f, .2f).clientTrackingRange(8).updateInterval(1).build(ID + ":soul_bolt"));
-    public SoulCatcherPlus() {
-        net.minecraftforge.fml.ModLoadingContext.get().registerConfig(net.minecraftforge.fml.config.ModConfig.Type.CLIENT, SoulClientConfig.SPEC);
-        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
-        bus.addListener((net.minecraftforge.event.entity.EntityAttributeCreationEvent event) -> {
-            event.put(SOUL_RAVEN.get(), SoulRavenEntity.createAttributes());
-            event.put(SOUL_COURIER.get(), SoulCourierEntity.createAttributes());
-            event.put(SOUL_SHAMAN.get(), SoulShamanEntity.createAttributes());
-            event.put(SOUL_WYRM.get(), SoulWyrmEntity.createAttributes());
-        });
-        bus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
-            SoulAdapters.register(SOUL_RAVEN.getId(), new SoulRavenAdapter());
-            SoulAdapters.register(SOUL_COURIER.getId(), new SoulCourierAdapter());
-            SoulAdapters.register(SOUL_SHAMAN.getId(), new SoulShamanAdapter());
-            SoulAdapters.register(SOUL_WYRM.getId(), new SoulWyrmAdapter());
-            SoulAdapters.register(ForgeRegistries.ENTITY_TYPES.getKey(EntityType.WITHER), new dev.soulcatcherplus.companion.WitherSoulAdapter());
-            SoulAdapters.register(ForgeRegistries.ENTITY_TYPES.getKey(EntityType.WARDEN), new dev.soulcatcherplus.companion.WardenSoulAdapter());
-            SoulAdapters.register(ForgeRegistries.ENTITY_TYPES.getKey(EntityType.ENDER_DRAGON), new dev.soulcatcherplus.companion.DragonSoulAdapter());
-        }));
-        ForgottenSoulLoot.SERIALIZERS.register(bus);
-        dev.soulcatcherplus.world.AbandonedShrineFeature.FEATURES.register(bus);
-        ITEMS.register(bus);
-        dev.soulcatcherplus.event.SoulDragonBreathEffect.EFFECTS.register(bus);
-        dev.soulcatcherplus.item.SoulConduitRecipe.SERIALIZERS.register(bus);
-        dev.soulcatcherplus.pylon.SoulPylons.BLOCKS.register(bus);
-        dev.soulcatcherplus.pylon.SoulPylons.TILES.register(bus);
-        dev.soulcatcherplus.pylon.SoulPylons.MENUS.register(bus);
-        dev.soulcatcherplus.projector.SoulProjectors.BLOCKS.register(bus);
-        dev.soulcatcherplus.projector.SoulProjectors.TILES.register(bus);
-        dev.soulcatcherplus.projector.SoulProjectors.MENUS.register(bus);
-        dev.soulcatcherplus.flask.SoulFlasks.register(bus);
-        dev.soulcatcherplus.altar.SoulAltars.register(bus);
-        dev.soulcatcherplus.furnace.SoulFurnaces.register(bus);
-        ENTITIES.register(bus);
-        CREATIVE_TABS.register(bus);
-        SoulEnchantments.ENCHANTMENTS.register(bus);
+    @Override
+    public void onInitialize() {
+        dev.soulcatcherplus.pylon.SoulPylons.register();
+        dev.soulcatcherplus.projector.SoulProjectors.register();
+        dev.soulcatcherplus.flask.SoulFlasks.register();
+        dev.soulcatcherplus.altar.SoulAltars.register();
+        dev.soulcatcherplus.furnace.SoulFurnaces.register();
+        dev.soulcatcherplus.world.AbandonedShrineFeature.register();
+        dev.soulcatcherplus.event.SoulDragonBreathEffect.register();
+        dev.soulcatcherplus.item.SoulConduitRecipe.register();
+        SoulEnchantments.register();
+        SoulData.register();
+        net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(SOUL_RAVEN.get(), SoulRavenEntity.createAttributes());
+        net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(SOUL_COURIER.get(), SoulCourierEntity.createAttributes());
+        net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(SOUL_SHAMAN.get(), SoulShamanEntity.createAttributes());
+        net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(SOUL_WYRM.get(), SoulWyrmEntity.createAttributes());
+        SoulAdapters.register(SOUL_RAVEN.getId(), new SoulRavenAdapter());
+        SoulAdapters.register(SOUL_COURIER.getId(), new SoulCourierAdapter());
+        SoulAdapters.register(SOUL_SHAMAN.getId(), new SoulShamanAdapter());
+        SoulAdapters.register(SOUL_WYRM.getId(), new SoulWyrmAdapter());
+        SoulAdapters.register(BuiltInRegistries.ENTITY_TYPE.getKey(EntityType.WITHER), new dev.soulcatcherplus.companion.WitherSoulAdapter());
+        SoulAdapters.register(BuiltInRegistries.ENTITY_TYPE.getKey(EntityType.WARDEN), new dev.soulcatcherplus.companion.WardenSoulAdapter());
+        SoulAdapters.register(BuiltInRegistries.ENTITY_TYPE.getKey(EntityType.ENDER_DRAGON), new dev.soulcatcherplus.companion.DragonSoulAdapter());
+        ForgottenSoulLoot.register();
         SoulNetwork.register();
+        dev.soulcatcherplus.event.SoulEvents.register();
     }
 }

@@ -12,24 +12,12 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderNameTagEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
-@Mod.EventBusSubscriber(modid = SoulCatcherPlus.ID, value = Dist.CLIENT)
 public final class SoulVisuals {
     @FunctionalInterface interface VertexFade { float opacity(double x, double y, double z); }
     private static final Map<ResourceLocation, SoulVisualProvider> PROVIDERS = new HashMap<>();
     public static void register(ResourceLocation entityType, SoulVisualProvider provider) {
         PROVIDERS.put(entityType, provider);
-    }
-    /** Hide floating labels while leaving synced entity names available to maps and other mods. */
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void nameplate(RenderNameTagEvent event) {
-        if (CompanionBrain.isSoul(event.getEntity())) event.setResult(Event.Result.DENY);
     }
     /** Called by the client dispatcher hook; the echo replaces the departing world model. */
     public static boolean hideDepartingSoul(Entity entity) {

@@ -7,13 +7,8 @@ import dev.soulcatcherplus.companion.SoulService;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 /** Server-owned milestones; join and item acquisition use vanilla JSON criteria. */
-@Mod.EventBusSubscriber(modid = SoulCatcherPlus.ID)
 public final class SoulAdvancements {
     private static final ResourceLocation FIRST_SOUL = id("first_soul");
     private static final ResourceLocation BOSS_SOUL = id("boss_soul");
@@ -27,15 +22,9 @@ public final class SoulAdvancements {
         if (SoulBalance.isBossSoul(maxHealth)) award(player, BOSS_SOUL);
     }
 
-    @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) checkSlots(player);
-    }
 
-    @SubscribeEvent public static void equipment(LivingEquipmentChangeEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) checkSlots(player);
-    }
 
-    private static void checkSlots(ServerPlayer player) {
+    public static void checkSlots(ServerPlayer player) {
         Advancement advancement = player.server.getAdvancements().getAdvancement(SOUL_MASTER);
         if (advancement == null || player.getAdvancements().getOrStartProgress(advancement).isDone()) return;
         if (SoulService.summonLimit(player) >= MAX_SOUL_SLOTS)

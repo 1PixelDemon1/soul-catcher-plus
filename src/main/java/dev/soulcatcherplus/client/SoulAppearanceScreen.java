@@ -100,7 +100,7 @@ final class SoulAppearanceScreen extends Screen {
         hex.tick();
         preview.tick();
         preview.request(entry, ticks);
-        if (ticks % 20 == 0) SoulNetwork.CHANNEL.sendToServer(new SoulNetwork.Request(SoulNetwork.Action.REFRESH, null));
+        if (ticks % 20 == 0) SoulNetwork.Client.send(new SoulNetwork.Request(SoulNetwork.Action.REFRESH, null));
     }
 
     @Override public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {

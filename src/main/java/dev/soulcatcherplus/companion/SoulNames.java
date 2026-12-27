@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.companion;
 
+import dev.soulcatcherplus.SoulData;
 import java.util.Map;
 import java.util.Objects;
 import java.util.WeakHashMap;
@@ -33,14 +34,14 @@ public final class SoulNames {
         Component base = previous != null && Objects.equals(previous.applied(), actual)
             ? previous.base() : originalName(mob);
         Component named = named(nickname, base);
-        mob.getPersistentData().putString(BASE, Component.Serializer.toJson(base));
-        mob.getPersistentData().putString(OWNER_NAME, nickname);
+        SoulData.of(mob).putString(BASE, Component.Serializer.toJson(base));
+        SoulData.of(mob).putString(OWNER_NAME, nickname);
         if (!named.equals(actual)) mob.setCustomName(named);
         NAMES.put(mob, new NameState(nickname, base, named));
     }
 
     private static Component originalName(Mob mob) {
-        var tag = mob.getPersistentData();
+        var tag = SoulData.of(mob);
         if (tag.contains(BASE, net.minecraft.nbt.Tag.TAG_STRING)) {
             try {
                 Component base = Component.Serializer.fromJson(tag.getString(BASE));

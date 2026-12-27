@@ -21,7 +21,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.network.NetworkHooks;
 
 public final class SoulRemnant extends Entity {
     private static final EntityDataAccessor<String> APPEARANCE =
@@ -121,5 +120,4 @@ public final class SoulRemnant extends Entity {
         if (soul != null) tag.put("Soul", soul.save());
         tag.putLong("Expires", expires);
     }
-    @Override public Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getAddEntityPacket() { return NetworkHooks.getEntitySpawningPacket(this); }
 }

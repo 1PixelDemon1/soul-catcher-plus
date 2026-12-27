@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.altar;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import dev.soulcatcherplus.companion.SoulService;
 import dev.soulcatcherplus.item.SoulCage;
 import java.util.UUID;
@@ -15,7 +16,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.BlockPos;
-import net.minecraftforge.registries.ForgeRegistries;
 
 public final class SoulAltarMenu extends AbstractContainerMenu {
     public static final int CAGE_X = 176, PAPER_X = 219, RESULT_X = 271, INPUT_Y = 61;
@@ -68,7 +68,7 @@ public final class SoulAltarMenu extends AbstractContainerMenu {
         var entry = SoulService.data(player).entries.get(id);
         if (entry == null) return;
         ResourceLocation type = ResourceLocation.tryParse(entry.entityType);
-        if (type == null || !ForgeRegistries.ENTITY_TYPES.containsKey(type)) return;
+        if (type == null || !BuiltInRegistries.ENTITY_TYPE.containsKey(type)) return;
         if (altar.inscribe(entry)) broadcastChanges();
     }
 

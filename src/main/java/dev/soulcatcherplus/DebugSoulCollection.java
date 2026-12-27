@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import dev.soulcatcherplus.api.SoulAdapters;
 import dev.soulcatcherplus.companion.SoulService;
 import dev.soulcatcherplus.data.*;
@@ -16,14 +17,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.registries.ForgeRegistries;
 
 /** Populates a debug collection in small batches on the server thread. */
-@Mod.EventBusSubscriber(modid = SoulCatcherPlus.ID)
 public final class DebugSoulCollection {
     private static final int TYPES_PER_TICK = 8;
     private static final org.apache.logging.log4j.Logger LOGGER = org.apache.logging.log4j.LogManager.getLogger();
@@ -45,8 +40,8 @@ public final class DebugSoulCollection {
         }
     }
     private static final class FillJob {
-        final List<EntityType<?>> types = ForgeRegistries.ENTITY_TYPES.getValues().stream()
-            .sorted(Comparator.comparing(type -> ForgeRegistries.ENTITY_TYPES.getKey(type).toString())).collect(com.google.common.collect.ImmutableList.toImmutableList());
+        final List<EntityType<?>> types = BuiltInRegistries.ENTITY_TYPE.stream()
+            .sorted(Comparator.comparing(type -> BuiltInRegistries.ENTITY_TYPE.getKey(type).toString())).collect(com.google.common.collect.ImmutableList.toImmutableList());
         final Counts counts = new Counts();
         int next;
         boolean advance(ServerPlayer player) {
@@ -81,9 +76,7 @@ public final class DebugSoulCollection {
         return jobs != null && jobs.containsKey(player.getUUID());
     }
 
-    @SubscribeEvent public static void tick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        MinecraftServer server = event.getServer();
+    public static void tick(MinecraftServer server) {
         Map<UUID, FillJob> jobs = FILLS.get(server);
         if (jobs == null) return;
         var iterator = jobs.entrySet().iterator();
@@ -99,7 +92,7 @@ public final class DebugSoulCollection {
         }
         if (jobs.isEmpty()) FILLS.remove(server);
     }
-    @SubscribeEvent public static void stopped(ServerStoppedEvent event) { FILLS.remove(event.getServer()); }
+    public static void stopped(MinecraftServer server) { FILLS.remove(server); }
 
     static Result sample(ServerPlayer player, EntityType<?> type, Consumer<Mob> configure) {
         if (type == null) return Result.SKIPPED;
@@ -111,7 +104,7 @@ public final class DebugSoulCollection {
             configure.accept(mob);
             var adapter = SoulAdapters.get(mob);
             if (!SoulProfiles.get(mob).enabled() || !adapter.canCapture(mob, player)) return Result.SKIPPED;
-            var entry = new SoulEntry(UUID.randomUUID(), ForgeRegistries.ENTITY_TYPES.getKey(mob.getType()).toString(),
+            var entry = new SoulEntry(UUID.randomUUID(), BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).toString(),
                 mob.getName().getString(), SoulSnapshots.sanitize(adapter.capture(mob)), mob.getMaxHealth());
             var data = SoulService.data(player);
             if (data.entries.values().stream().anyMatch(existing -> SoulVariants.same(existing, entry))) return Result.KNOWN;
@@ -121,13 +114,13 @@ public final class DebugSoulCollection {
             SoulService.changed(player);
             return Result.ADDED;
         } catch (RuntimeException | LinkageError error) {
-            LOGGER.warn("Unable to create QA soul sample for {}", ForgeRegistries.ENTITY_TYPES.getKey(type), error);
+            LOGGER.warn("Unable to create QA soul sample for {}", BuiltInRegistries.ENTITY_TYPE.getKey(type), error);
             return Result.FAILED;
         } finally {
             if (sample != null) {
                 try { sample.discard(); }
                 catch (RuntimeException | LinkageError error) {
-                    LOGGER.warn("Unable to discard QA sample for {}", ForgeRegistries.ENTITY_TYPES.getKey(type), error);
+                    LOGGER.warn("Unable to discard QA sample for {}", BuiltInRegistries.ENTITY_TYPE.getKey(type), error);
                 }
             }
         }

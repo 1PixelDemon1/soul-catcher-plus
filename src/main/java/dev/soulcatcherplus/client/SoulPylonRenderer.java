@@ -17,8 +17,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.RenderTypeHelper;
-import net.minecraftforge.client.model.data.ModelData;
 import com.mojang.math.Axis;
 
 /** Dynamic contents reuse the installed cage mesh; the spirit link is a chain of luminous segments. */
@@ -44,12 +42,9 @@ public final class SoulPylonRenderer implements BlockEntityRenderer<SoulPylonTil
             pose.translate(-.5, 0, -.5);
             var model = minecraft.getModelManager().getModel(scrollModel);
             var state = pylon.getBlockState();
-            // Match Forge's renderSingleBlock: select quads by block layer, draw them on the entity sheet.
-            for (var layer : model.getRenderTypes(state, RandomSource.create(42L), ModelData.EMPTY)) {
-                var vertices = buffers.getBuffer(RenderTypeHelper.getEntityRenderType(layer, false));
-                minecraft.getBlockRenderer().getModelRenderer().renderModel(pose.last(), vertices,
-                    state, model, 1, 1, 1, light, overlay, ModelData.EMPTY, layer);
-            }
+            var vertices = buffers.getBuffer(net.minecraft.client.renderer.Sheets.translucentCullBlockSheet());
+            minecraft.getBlockRenderer().getModelRenderer().renderModel(pose.last(), vertices,
+                state, model, 1, 1, 1, light, overlay);
             pose.popPose();
         }
         long ticks = pylon.getLevel().getGameTime();

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.enchantment;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import dev.soulcatcherplus.SoulRegistry;
 import dev.soulcatcherplus.SoulCatcherPlus;
 import dev.soulcatcherplus.item.SoulCage;
 import dev.soulcatcherplus.item.SoulScythe;
@@ -12,23 +14,14 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentCategory;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
 
 public final class SoulEnchantments {
-    public static final DeferredRegister<Enchantment> ENCHANTMENTS =
-        DeferredRegister.create(ForgeRegistries.ENCHANTMENTS, SoulCatcherPlus.ID);
-    private static final EnchantmentCategory CAGES =
-        EnchantmentCategory.create("SOULCATCHERPLUS_CAGE", item -> item instanceof SoulCage);
-    private static final EnchantmentCategory SCYTHES =
-        EnchantmentCategory.create("SOULCATCHERPLUS_SCYTHE", item -> item instanceof SoulScythe);
-    public static final RegistryObject<Enchantment> SOUL_CAPACITY =
-        ENCHANTMENTS.register("soul_capacity", () -> new SoulEnchantment(CAGES, 3));
-    public static final RegistryObject<Enchantment> SOUL_HARVESTER =
-        ENCHANTMENTS.register("soul_harvester", () -> new SoulEnchantment(SCYTHES, 2));
-    public static final RegistryObject<Enchantment> SOUL_SLOT =
-        ENCHANTMENTS.register("soul_slot", SoulSlotEnchantment::new);
+    public static final SoulRegistry.Entry<Enchantment> SOUL_CAPACITY =
+        SoulRegistry.register(BuiltInRegistries.ENCHANTMENT, "soul_capacity", () -> new SoulEnchantment(SoulCage.class, 3));
+    public static final SoulRegistry.Entry<Enchantment> SOUL_HARVESTER =
+        SoulRegistry.register(BuiltInRegistries.ENCHANTMENT, "soul_harvester", () -> new SoulEnchantment(SoulScythe.class, 2));
+    public static final SoulRegistry.Entry<Enchantment> SOUL_SLOT =
+        SoulRegistry.register(BuiltInRegistries.ENCHANTMENT, "soul_slot", SoulSlotEnchantment::new);
 
     /** Clamp command-added levels to the supported range as well. */
     public static int level(ItemStack stack, Enchantment enchantment) {
@@ -68,9 +61,14 @@ public final class SoulEnchantments {
     /** Both enchantments are available from normal enchanting and enchanted books. */
     private static final class SoulEnchantment extends Enchantment {
         private final int maxLevel;
-        private SoulEnchantment(EnchantmentCategory category, int maxLevel) {
-            super(Rarity.UNCOMMON, category, new EquipmentSlot[]{EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND});
+        private final Class<? extends net.minecraft.world.item.Item> type;
+
+        @Override public boolean canEnchant(ItemStack stack) { return type.isInstance(stack.getItem()); }
+
+        private SoulEnchantment(Class<? extends net.minecraft.world.item.Item> type, int maxLevel) {
+            super(Rarity.UNCOMMON, EnchantmentCategory.BREAKABLE, new EquipmentSlot[]{EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND});
             this.maxLevel = maxLevel;
+            this.type = type;
         }
         @Override public int getMaxLevel() { return maxLevel; }
         @Override public int getMinCost(int level) { return 10 + (level - 1) * 10; }
@@ -78,4 +76,7 @@ public final class SoulEnchantments {
     }
 
     private SoulEnchantments() {}
+
+    // Trigger static registry entries during mod initialization.
+    public static void register() {}
 }

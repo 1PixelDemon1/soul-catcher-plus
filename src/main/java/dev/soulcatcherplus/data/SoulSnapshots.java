@@ -17,7 +17,7 @@ public final class SoulSnapshots {
     public static CompoundTag preview(SoulEntry entry) throws java.io.IOException {
         CompoundTag visual = sanitize(dev.soulcatcherplus.api.SoulAdapters.get(
             new net.minecraft.resources.ResourceLocation(entry.entityType)).previewData(entry.snapshot()));
-        visual.remove("ForgeData"); visual.remove("ForgeCaps");
+        visual.remove("soulcatcherplus:data"); visual.remove("ForgeCaps");
         java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
         net.minecraft.nbt.NbtIo.write(visual, new java.io.DataOutputStream(bytes));
         return bytes.size() <= 16 * 1024 ? visual : new CompoundTag();
@@ -56,9 +56,7 @@ public final class SoulSnapshots {
                 "Brain", "DeathTime", "HurtTime", "HurtByTimestamp", "Health", "Fire",
                 "FallDistance", "PortalCooldown", "SleepingX", "SleepingY", "SleepingZ"})
             tag.remove(key);
-        CompoundTag forge = tag.getCompound("ForgeData");
-        forge.getAllKeys().stream().filter(k -> k.startsWith("scp_")).collect(com.google.common.collect.ImmutableList.toImmutableList()).forEach(forge::remove);
-        if (!forge.isEmpty()) tag.put("ForgeData", forge);
+        tag.remove("soulcatcherplus:data");
         tag.putBoolean("PersistenceRequired", true);
         tag.putBoolean("CanPickUpLoot", false);
         tag.putBoolean("NoAI", false);

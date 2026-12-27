@@ -1,0 +1,6 @@
+{
+  "parent": "soulcatcherplus:item/supreme_soul_scythe_held_mesh",
+  "textures": {
+    "layer0": "soulcatcherplus:item/supreme_soul_scythe_held"
+  }
+}

@@ -22,9 +22,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(value = LivingEntity.class, remap = false)
+@Mixin(value = LivingEntity.class)
 public abstract class SoulTotemMixin {
-    @Inject(method = {"checkTotemDeathProtection", "m_21262_"}, at = @At("RETURN"), cancellable = true, remap = false)
+    @Inject(method = {"checkTotemDeathProtection"}, at = @At("RETURN"), cancellable = true)
     private void soulcatcherplus$trySoulTotem(DamageSource source, CallbackInfoReturnable<Boolean> callback) {
         if (callback.getReturnValueZ() || source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) || !((Object)this instanceof ServerPlayer player)) return;
         for (InteractionHand hand : InteractionHand.values()) {

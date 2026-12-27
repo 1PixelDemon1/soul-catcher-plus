@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.world;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import dev.soulcatcherplus.SoulRegistry;
 import dev.soulcatcherplus.SoulCatcherPlus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -17,12 +19,9 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
 
 public final class AbandonedShrineFeature extends Feature<NoneFeatureConfiguration> {
-    public static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(ForgeRegistries.FEATURES, SoulCatcherPlus.ID);
-    static { FEATURES.register("abandoned_soul_shrine", AbandonedShrineFeature::new); }
+    static { SoulRegistry.register(BuiltInRegistries.FEATURE, "abandoned_soul_shrine", AbandonedShrineFeature::new); }
     private static final TagKey<Biome> SHRINE_BIOMES = TagKey.create(Registries.BIOME,
         new ResourceLocation(SoulCatcherPlus.ID, "has_abandoned_soul_shrine"));
 
@@ -94,5 +93,14 @@ public final class AbandonedShrineFeature extends Feature<NoneFeatureConfigurati
             case 'f' -> Blocks.SOUL_CAMPFIRE.defaultBlockState();
             default -> null;
         };
+    }
+
+    // Trigger static registry entries during mod initialization.
+    public static void register() {
+        net.fabricmc.fabric.api.biome.v1.BiomeModifications.addFeature(
+            net.fabricmc.fabric.api.biome.v1.BiomeSelectors.tag(SHRINE_BIOMES),
+            net.minecraft.world.level.levelgen.GenerationStep.Decoration.SURFACE_STRUCTURES,
+            net.minecraft.resources.ResourceKey.create(Registries.PLACED_FEATURE,
+                new ResourceLocation(SoulCatcherPlus.ID, "abandoned_soul_shrine")));
     }
 }

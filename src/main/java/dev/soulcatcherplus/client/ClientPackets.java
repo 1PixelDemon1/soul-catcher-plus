@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.client;
 
+import dev.soulcatcherplus.SoulData;
 import dev.soulcatcherplus.companion.CompanionBrain;
 import dev.soulcatcherplus.network.SoulNetwork;
 import net.minecraft.client.Minecraft;
@@ -58,7 +59,7 @@ public final class ClientPackets {
         if (!SoulAppearances.receive(state.owner(), state.appearance(), source)) return;
         Entity entity = client.level.getEntity(state.entityId());
         if (entity != null && entity.getUUID().equals(state.entityUuid()))
-            entity.getPersistentData().putUUID(CompanionBrain.OWNER, state.owner());
+            SoulData.of(entity).putUUID(CompanionBrain.OWNER, state.owner());
     }
     public static void preview(SoulNetwork.Preview preview) {
         if (Minecraft.getInstance().screen instanceof SoulScreen screen) screen.receivePreview(preview);

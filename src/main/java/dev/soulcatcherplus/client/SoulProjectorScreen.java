@@ -83,7 +83,7 @@ public final class SoulProjectorScreen extends AbstractContainerScreen<SoulProje
     }
     private void commit() {
         if (!dirty || minecraft == null || minecraft.getConnection() == null) return;
-        SoulNetwork.CHANNEL.sendToServer(new SoulNetwork.ProjectorUpdate(menu.containerId, local));
+        SoulNetwork.Client.send(new SoulNetwork.ProjectorUpdate(menu.containerId, local));
         requested = local; sentAt = ticks; dirty = false;
     }
     @Override protected void containerTick() {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.item;
 
+import dev.soulcatcherplus.SoulData;
 import dev.soulcatcherplus.entity.SoulWyrmEntity;
 
 import dev.soulcatcherplus.api.SoulAdapters;
@@ -53,7 +54,7 @@ public final class SoulMedium {
             if (CompanionBrain.isSoul(mob)) {
                 if (PylonSouls.isPylon(mob)) return InteractionResult.SUCCESS;
                 if (CompanionBrain.owner(mob).equals(server.getUUID())) {
-                    collection.selected = mob.getPersistentData().getUUID(CompanionBrain.ENTRY);
+                    collection.selected = SoulData.of(mob).getUUID(CompanionBrain.ENTRY);
                     collection.commandGroup = false;
                     SoulService.changed(server);
                     SoulService.message(server, "selected", mob.getName());
@@ -85,7 +86,7 @@ public final class SoulMedium {
             SoulService.message(server, "unsupported");
             return false;
         }
-        CompoundTag data = mob.getPersistentData();
+        CompoundTag data = SoulData.of(mob);
         long now = server.server.overworld().getGameTime();
         if (data.hasUUID("scp_mark_owner") && data.getLong("scp_mark_until") >= now
                 && !data.getUUID("scp_mark_owner").equals(server.getUUID())) {

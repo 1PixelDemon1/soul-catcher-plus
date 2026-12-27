@@ -42,7 +42,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.network.NetworkHooks;
 
 /** Passive legendary collector. Raw /summon birds remain unowned preview entities. */
 public final class SoulRavenEntity extends PathfinderMob implements FlyingAnimal {
@@ -203,7 +202,7 @@ public final class SoulRavenEntity extends PathfinderMob implements FlyingAnimal
     public boolean releaseCargo(Entity cargo) {
         if (cargo.getVehicle() != this) return false;
         cargo.stopRiding();
-        if (cargo.isAlive() && cargo.getVehicle() == this) return false; // A Forge integration may reject dismounting.
+        if (cargo.isAlive() && cargo.getVehicle() == this) return false; // An integration may reject dismounting.
         cargo.setDeltaMovement(Vec3.ZERO);
         return true;
     }
@@ -302,7 +301,4 @@ public final class SoulRavenEntity extends PathfinderMob implements FlyingAnimal
         fallDistance = 0.0f;
     }
 
-    @Override public Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
-    }
 }

@@ -12,7 +12,7 @@ import net.minecraft.world.entity.Mob;
 public final class SoulSpawnContext {
     private static final ThreadLocal<Entity> TICKING = new ThreadLocal<>();
     public static boolean wasDestroyed(Entity entity) { return entity.getRemovalReason() != null && entity.getRemovalReason().shouldDestroy(); }
-    public static void markFresh(Entity entity) {}
+    public static void markFresh(Entity entity) { ((dev.soulcatcherplus.SoulData) entity).soulcatcherplus$markFresh(); }
     // Server-thread-only. Neither a failed construction nor its creator keeps a world alive.
     private static final Map<Mob, WeakReference<Entity>> CREATED = new WeakHashMap<>();
 

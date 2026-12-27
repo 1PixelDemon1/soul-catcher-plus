@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.mixin;
 
+import dev.soulcatcherplus.SoulData;
 import dev.soulcatcherplus.companion.CompanionBrain;
 import dev.soulcatcherplus.companion.WitherSoulMoveControl;
 import dev.soulcatcherplus.event.VanillaBossEvents;
@@ -20,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(value = WitherBoss.class, remap = false)
+@Mixin(value = WitherBoss.class)
 public abstract class CompanionWitherMixin extends Monster {
     @Shadow(remap = true) @Final private int[] nextHeadUpdate;
     @Shadow(remap = true) @Final private int[] idleHeadUpdates;
@@ -33,7 +34,7 @@ public abstract class CompanionWitherMixin extends Monster {
         super(type, level);
     }
 
-    @Inject(method = {"customServerAiStep", "m_8024_"}, at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = {"customServerAiStep"}, at = @At("HEAD"), cancellable = true)
     private void soulcatcherplus$orderedHeads(CallbackInfo callback) {
         WitherBoss wither = (WitherBoss)(Object)this;
         if (!VanillaBossEvents.isSoulBoss(wither)) return;
@@ -62,7 +63,7 @@ public abstract class CompanionWitherMixin extends Monster {
             if (owner == null && !pylon || CompanionBrain.mode(wither) == CompanionBrain.Mode.WAIT) wither.setDeltaMovement(Vec3.ZERO);
             else {
                 Vec3 destination = CompanionBrain.mode(wither) == CompanionBrain.Mode.GUARD
-                    ? Vec3.atCenterOf(BlockPos.of(wither.getPersistentData().getLong("scp_guard"))).add(0, 3, 0)
+                    ? Vec3.atCenterOf(BlockPos.of(SoulData.of(wither).getLong("scp_guard"))).add(0, 3, 0)
                     : WitherSoulMoveControl.followPosition(wither, owner, CompanionBrain.isReturning(wither));
                 if (pylon) {
                     double angle = wither.tickCount * .012 + (wither.getUUID().hashCode() & 255);

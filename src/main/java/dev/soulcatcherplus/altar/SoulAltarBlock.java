@@ -26,7 +26,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.network.NetworkHooks;
 
 public final class SoulAltarBlock extends Block implements EntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -57,7 +56,7 @@ public final class SoulAltarBlock extends Block implements EntityBlock {
     @Override public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (player.isSecondaryUseActive()) return InteractionResult.PASS;
         if (player instanceof ServerPlayer server && world.getBlockEntity(pos) instanceof SoulAltarTile altar) {
-            NetworkHooks.openScreen(server, altar, pos);
+            server.openMenu(altar);
             if (server.containerMenu instanceof SoulAltarMenu) SoulNetwork.sendAltarCollection(server);
         }
         return InteractionResult.sidedSuccess(world.isClientSide);

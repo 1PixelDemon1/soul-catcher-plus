@@ -29,7 +29,7 @@ public final class SoulProjectorBlock extends Block implements EntityBlock {
     @Override public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (player.isSecondaryUseActive()) return InteractionResult.PASS;
         if (player instanceof ServerPlayer server && world.getBlockEntity(pos) instanceof SoulProjectorTile tile)
-            net.minecraftforge.network.NetworkHooks.openScreen(server, tile, pos);
+            server.openMenu(tile);
         return InteractionResult.sidedSuccess(world.isClientSide);
     }
     @Override public void onRemove(BlockState old, Level world, BlockPos pos, BlockState next, boolean moving) {

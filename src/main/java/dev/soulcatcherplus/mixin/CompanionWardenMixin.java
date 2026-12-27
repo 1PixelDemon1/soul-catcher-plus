@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(value = Warden.class, remap = false)
+@Mixin(value = Warden.class)
 public abstract class CompanionWardenMixin extends Monster {
     @Shadow(remap = true) private AngerManagement angerManagement;
     @Shadow(remap = true)
@@ -33,13 +33,13 @@ public abstract class CompanionWardenMixin extends Monster {
     protected CompanionWardenMixin(EntityType<? extends Monster> type, Level level) { super(type, level); }
 
     /** Vanilla reads its Brain, whereas every companion command writes Mob's ordinary target. */
-    @Inject(method = {"getTarget()Lnet/minecraft/world/entity/LivingEntity;", "m_5448_()Lnet/minecraft/world/entity/LivingEntity;"},
-        at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = {"getTarget()Lnet/minecraft/world/entity/LivingEntity;"},
+        at = @At("HEAD"), cancellable = true)
     private void soulcatcherplus$commandTarget(CallbackInfoReturnable<LivingEntity> callback) {
         if (CompanionBrain.isSoul((Warden)(Object)this)) callback.setReturnValue(super.getTarget());
     }
 
-    @Inject(method = {"customServerAiStep", "m_8024_"}, at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = {"customServerAiStep"}, at = @At("HEAD"), cancellable = true)
     private void soulcatcherplus$orderedAttacks(CallbackInfo callback) {
         Warden warden = (Warden)(Object)this;
         if (!CompanionBrain.isSoul(warden)) return;
@@ -75,20 +75,20 @@ public abstract class CompanionWardenMixin extends Monster {
         callback.cancel();
     }
 
-    @Inject(method = {"canTargetEntity", "m_219385_"}, at = @At("RETURN"), cancellable = true, remap = false)
+    @Inject(method = {"canTargetEntity"}, at = @At("RETURN"), cancellable = true)
     private void soulcatcherplus$protectAllies(Entity candidate, CallbackInfoReturnable<Boolean> callback) {
         Warden warden = (Warden)(Object)this;
         if (callback.getReturnValueZ() && CompanionBrain.isSoul(warden) && CompanionBrain.allied(warden, candidate))
             callback.setReturnValue(false);
     }
 
-    @Inject(method = {"increaseAngerAt(Lnet/minecraft/world/entity/Entity;IZ)V", "m_219387_(Lnet/minecraft/world/entity/Entity;IZ)V"},
-        at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = {"increaseAngerAt(Lnet/minecraft/world/entity/Entity;IZ)V"},
+        at = @At("HEAD"), cancellable = true)
     private void soulcatcherplus$ignoreAutonomousAnger(Entity entity, int amount, boolean sound, CallbackInfo callback) {
         if (CompanionBrain.isSoul((Warden)(Object)this)) callback.cancel();
     }
 
-    @Inject(method = {"setAttackTarget", "m_219459_"}, at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = {"setAttackTarget"}, at = @At("HEAD"), cancellable = true)
     private void soulcatcherplus$ignoreAutonomousTarget(LivingEntity target, CallbackInfo callback) {
         if (CompanionBrain.isSoul((Warden)(Object)this)) callback.cancel();
     }

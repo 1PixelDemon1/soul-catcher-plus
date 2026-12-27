@@ -1,0 +1,6 @@
+{
+  "parent": "soulcatcherplus:item/netherite_soul_scythe_held_mesh",
+  "textures": {
+    "layer0": "soulcatcherplus:item/netherite_soul_scythe_held"
+  }
+}

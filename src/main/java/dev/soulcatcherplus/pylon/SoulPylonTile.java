@@ -17,7 +17,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.MenuProvider;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
@@ -30,7 +30,12 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.server.level.ServerLevel;
 
 /** Two real saved item stacks; the world ledger owns the active guardian reservation. */
-public final class SoulPylonTile extends BlockEntity implements WorldlyContainer, MenuProvider {
+public final class SoulPylonTile extends BlockEntity implements WorldlyContainer, ExtendedScreenHandlerFactory {
+    @Override
+    public void writeScreenOpeningData(net.minecraft.server.level.ServerPlayer player, net.minecraft.network.FriendlyByteBuf data) {
+        data.writeBlockPos(getBlockPos());
+    }
+
     public static final int LINK_RANGE = 32;
     private static final int[] NO_AUTOMATION_SLOTS = {};
     private ItemStack cage = ItemStack.EMPTY, scroll = ItemStack.EMPTY;
@@ -113,7 +118,7 @@ public final class SoulPylonTile extends BlockEntity implements WorldlyContainer
     public void open(ServerPlayer player) {
         if (!canEdit()) return;
         if (owner == null) setOwner(player.getUUID());
-        net.minecraftforge.network.NetworkHooks.openScreen(player, this, getBlockPos());
+        player.openMenu(this);
     }
     @Override public Component getDisplayName() { return Component.translatable("block.soulcatcherplus.soul_pylon"); }
     @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
@@ -236,6 +241,7 @@ public final class SoulPylonTile extends BlockEntity implements WorldlyContainer
 
     @Override public void load(CompoundTag tag) {
         super.load(tag);
+        if (level != null && level.isClientSide) { readVisuals(tag); return; }
         cage = ItemStack.of(tag.getCompound("Cage"));
         scroll = ItemStack.of(tag.getCompound("Scroll"));
         chainHidden = tag.getBoolean("ChainHidden");
@@ -255,13 +261,10 @@ public final class SoulPylonTile extends BlockEntity implements WorldlyContainer
         return tag;
     }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
-    @Override public void handleUpdateTag(CompoundTag tag) { readVisuals(tag); }
-    @Override public void onDataPacket(Connection network, ClientboundBlockEntityDataPacket packet) { readVisuals(packet.getTag()); }
     private void readVisuals(CompoundTag tag) {
         cage = ItemStack.of(tag.getCompound("Cage"));
         scroll = ItemStack.of(tag.getCompound("Scroll"));
         guardianId = tag.getInt("Guardian");
         chainHidden = tag.getBoolean("ChainHidden");
     }
-    @Override public AABB getRenderBoundingBox() { return new AABB(getBlockPos()).inflate(LINK_RANGE); }
 }

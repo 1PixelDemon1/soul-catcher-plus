@@ -15,7 +15,7 @@ public final class SoulPlacement {
     public static Vec3 findNear(Mob mob, ServerPlayer player, Vec3 center) {
         double radius = Math.min(MAX_RADIUS, Math.max(2, Math.ceil(mob.getBbWidth() / 2) + 1));
         AABB entityBounds = mob.getBoundingBox();
-        Vec3 boundsOrigin = mob.isAddedToWorld() ? mob.position()
+        Vec3 boundsOrigin = (mob.level().getEntity(mob.getId()) == mob) ? mob.position()
             : new Vec3((entityBounds.minX + entityBounds.maxX) * 0.5, entityBounds.minY,
                 (entityBounds.minZ + entityBounds.maxZ) * 0.5);
         Vec3 fallback = null;

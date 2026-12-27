@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.mixin;
 
+import dev.soulcatcherplus.SoulData;
 import dev.soulcatcherplus.event.SoulDragonBreathEffect;
 import dev.soulcatcherplus.event.VanillaBossEvents;
 import java.util.List;
@@ -15,14 +16,14 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Leave cloud ticking to vanilla and change only the effect carried by soul breath. */
-@Mixin(value = AreaEffectCloud.class, remap = false)
+@Mixin(value = AreaEffectCloud.class)
 public abstract class CompanionDragonBreathMixin {
     @Shadow(remap = true) @Final private List<MobEffectInstance> effects;
 
-    @Inject(method = {"tick", "m_8119_"}, at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = {"tick"}, at = @At("HEAD"), cancellable = true)
     private void soulcatcherplus$validateBreath(CallbackInfo callback) {
         AreaEffectCloud cloud = (AreaEffectCloud)(Object)this;
-        if (cloud.level().isClientSide || !cloud.getPersistentData().hasUUID(VanillaBossEvents.BREATH_ROOT)) return;
+        if (cloud.level().isClientSide || !SoulData.of(cloud).hasUUID(VanillaBossEvents.BREATH_ROOT)) return;
         if (SoulDragonBreathEffect.activeCaster(cloud) == null) {
             cloud.discard();
             callback.cancel();

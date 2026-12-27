@@ -12,7 +12,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.MenuProvider;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
@@ -29,9 +29,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraftforge.items.ItemHandlerHelper;
 
-public final class SoulFurnaceTile extends BlockEntity implements WorldlyContainer, MenuProvider {
+public final class SoulFurnaceTile extends BlockEntity implements WorldlyContainer, ExtendedScreenHandlerFactory {
+    @Override
+    public void writeScreenOpeningData(net.minecraft.server.level.ServerPlayer player, net.minecraft.network.FriendlyByteBuf data) {
+        data.writeBlockPos(getBlockPos());
+    }
+
     static final int INPUT = 0, CAGE = 1, OUTPUT = 2;
     private static final int[] TOP = {INPUT}, SIDE = {CAGE}, BOTTOM = {OUTPUT};
     private final NonNullList<ItemStack> items = NonNullList.withSize(3, ItemStack.EMPTY);
@@ -63,7 +67,7 @@ public final class SoulFurnaceTile extends BlockEntity implements WorldlyContain
         ItemStack output = items.get(OUTPUT);
         boolean working = !result.isEmpty() && (output.isEmpty()
             ? result.getCount() <= Math.min(getMaxStackSize(), result.getMaxStackSize())
-            : ItemHandlerHelper.canItemStacksStack(output, result)
+            : ItemStack.isSameItemSameTags(output, result)
                 && output.getCount() <= Math.min(getMaxStackSize(), output.getMaxStackSize()) - result.getCount());
         if (working) {
             if (!cookPaid) {
@@ -159,6 +163,7 @@ public final class SoulFurnaceTile extends BlockEntity implements WorldlyContain
     }
     @Override public void load(CompoundTag tag) {
         super.load(tag);
+        if (level != null && level.isClientSide) { readVisual(tag); return; }
         items.clear();
         ContainerHelper.loadAllItems(tag, items);
         elapsed = Math.max(0, tag.getInt("CookElapsed"));
@@ -172,11 +177,10 @@ public final class SoulFurnaceTile extends BlockEntity implements WorldlyContain
     @Override public CompoundTag getUpdateTag() {
         CompoundTag tag = new CompoundTag();
         ItemStack cage = items.get(CAGE);
-        if (!cage.isEmpty()) tag.put("CageVisual", new ItemStack(cage.getItem()).save(new CompoundTag()));
+        // An empty update tag is omitted from the packet, leaving the old cage on the client.
+        tag.put("CageVisual", cage.isEmpty() ? new CompoundTag() : new ItemStack(cage.getItem()).save(new CompoundTag()));
         return tag;
     }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
-    @Override public void handleUpdateTag(CompoundTag tag) { readVisual(tag); }
-    @Override public void onDataPacket(Connection network, ClientboundBlockEntityDataPacket packet) { readVisual(packet.getTag()); }
     private void readVisual(CompoundTag tag) { cageVisual = ItemStack.of(tag.getCompound("CageVisual")); }
 }
