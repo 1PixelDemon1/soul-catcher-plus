@@ -1,28 +1,24 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.flask;
 
+import dev.soulcatcherplus.SoulRegistry;
 import dev.soulcatcherplus.SoulCatcherPlus;
-import net.minecraft.block.Block;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.tileentity.TileEntityType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 
-import net.minecraftforge.fml.RegistryObject;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
 
 public final class SoulFlasks {
-    public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, SoulCatcherPlus.ID);
-    public static final DeferredRegister<TileEntityType<?>> TILES = DeferredRegister.create(ForgeRegistries.TILE_ENTITIES, SoulCatcherPlus.ID);
 
-    public static final RegistryObject<Block> BLOCK = BLOCKS.register("soul_flask", SoulFlaskBlock::new);
-    public static final RegistryObject<Item> ITEM = SoulCatcherPlus.ITEMS.register("soul_flask",
+    public static final SoulRegistry.Entry<Block> BLOCK = SoulRegistry.register(net.minecraft.core.Registry.BLOCK, "soul_flask", SoulFlaskBlock::new);
+    public static final SoulRegistry.Entry<Item> ITEM = SoulRegistry.register(net.minecraft.core.Registry.ITEM, "soul_flask",
         () -> new BlockItem(BLOCK.get(), new Item.Properties().tab(SoulCatcherPlus.SOUL_TAB).stacksTo(1)));
-    public static final RegistryObject<TileEntityType<SoulFlaskTile>> TILE = TILES.register("soul_flask",
-        () -> TileEntityType.Builder.of(SoulFlaskTile::new, BLOCK.get()).build(null));
-    public static void register(net.minecraftforge.eventbus.api.IEventBus bus) {
-        BLOCKS.register(bus);
-        TILES.register(bus);
-    }
+    public static final SoulRegistry.Entry<BlockEntityType<SoulFlaskTile>> TILE = SoulRegistry.register(net.minecraft.core.Registry.BLOCK_ENTITY_TYPE, "soul_flask",
+        () -> BlockEntityType.Builder.of(SoulFlaskTile::new, BLOCK.get()).build(null));
+
     private SoulFlasks() {}
+
+    // Trigger static registry entries during mod initialization.
+    public static void register() {}
 }

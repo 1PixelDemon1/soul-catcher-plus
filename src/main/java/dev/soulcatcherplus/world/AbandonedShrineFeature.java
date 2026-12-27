@@ -1,37 +1,31 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.world;
 
+import dev.soulcatcherplus.SoulRegistry;
 import dev.soulcatcherplus.SoulCatcherPlus;
 import java.util.Random;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.Rotation;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.registry.WorldGenRegistries;
-import net.minecraft.world.ISeedReader;
-import net.minecraft.world.World;
-import net.minecraft.world.biome.Biome;
-import net.minecraft.world.gen.ChunkGenerator;
-import net.minecraft.world.gen.GenerationStage;
-import net.minecraft.world.gen.Heightmap;
-import net.minecraft.world.gen.feature.ConfiguredFeature;
-import net.minecraft.world.gen.feature.Feature;
-import net.minecraft.world.gen.feature.NoFeatureConfig;
-import net.minecraft.world.gen.placement.ChanceConfig;
-import net.minecraft.world.gen.placement.Placement;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.world.BiomeLoadingEvent;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.RegistryObject;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.core.BlockPos;
+import net.minecraft.data.BuiltinRegistries;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import net.minecraft.world.level.levelgen.placement.ChanceDecoratorConfiguration;
+import net.minecraft.world.level.levelgen.placement.FeatureDecorator;
 
-public final class AbandonedShrineFeature extends Feature<NoFeatureConfig> {
+public final class AbandonedShrineFeature extends Feature<NoneFeatureConfiguration> {
     private static final String NAME = "abandoned_soul_shrine";
     private static final int CHUNKS_PER_ATTEMPT = 96;
-    private static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(ForgeRegistries.FEATURES, SoulCatcherPlus.ID);
-    private static final RegistryObject<AbandonedShrineFeature> FEATURE = FEATURES.register(NAME, AbandonedShrineFeature::new);
+    private static final SoulRegistry.Entry<AbandonedShrineFeature> FEATURE = SoulRegistry.register(net.minecraft.core.Registry.FEATURE, NAME, AbandonedShrineFeature::new);
     private static ConfiguredFeature<?, ?> configured;
 
     // Each layer is read from north to south. The campfire sits on the northeast soul-sand block.
@@ -42,38 +36,31 @@ public final class AbandonedShrineFeature extends Feature<NoFeatureConfig> {
     };
     private static final int RADIUS = 2;
 
-    private AbandonedShrineFeature() { super(NoFeatureConfig.CODEC); }
+    private AbandonedShrineFeature() { super(NoneFeatureConfiguration.CODEC); }
 
-    public static void register(IEventBus bus) {
-        FEATURES.register(bus);
-        MinecraftForge.EVENT_BUS.addListener(AbandonedShrineFeature::addToBiome);
-    }
+
 
     public static void registerConfigured() {
-        configured = WorldGenRegistries.register(WorldGenRegistries.CONFIGURED_FEATURE,
+        configured = BuiltinRegistries.register(BuiltinRegistries.CONFIGURED_FEATURE,
             new ResourceLocation(SoulCatcherPlus.ID, NAME),
-            FEATURE.get().configured(NoFeatureConfig.INSTANCE).decorated(Placement.CHANCE.configured(new ChanceConfig(CHUNKS_PER_ATTEMPT))));
+            FEATURE.get().configured(NoneFeatureConfiguration.INSTANCE).decorated(FeatureDecorator.CHANCE.configured(new ChanceDecoratorConfiguration(CHUNKS_PER_ATTEMPT))));
     }
 
-    private static void addToBiome(BiomeLoadingEvent event) {
-        if (event.getCategory() == Biome.Category.PLAINS || event.getCategory() == Biome.Category.FOREST) {
-            event.getGeneration().getFeatures(GenerationStage.Decoration.SURFACE_STRUCTURES).add(() -> configured);
-        }
-    }
 
-    @Override public boolean place(ISeedReader world, ChunkGenerator generator, Random random, BlockPos origin, NoFeatureConfig config) {
-        return world.getLevel().dimension().equals(World.OVERWORLD)
+
+    @Override public boolean place(WorldGenLevel world, ChunkGenerator generator, Random random, BlockPos origin, NoneFeatureConfiguration config) {
+        return world.getLevel().dimension().equals(Level.OVERWORLD)
             && placeOnSurface(world, origin.offset(8, 0, 8), Rotation.getRandom(random));
     }
 
-    public static boolean placeOnSurface(ISeedReader world, BlockPos center, Rotation rotation) {
+    public static boolean placeOnSurface(WorldGenLevel world, BlockPos center, Rotation rotation) {
         int lowest = world.getHeight();
         int highest = 0;
         for (int z = -RADIUS; z <= RADIUS; z++) {
             for (int x = -RADIUS; x <= RADIUS; x++) {
                 BlockPos column = center.offset(x, 0, z);
                 if (!world.hasChunkAt(column)) return false;
-                int groundY = world.getHeight(Heightmap.Type.WORLD_SURFACE, column.getX(), column.getZ()) - 1;
+                int groundY = world.getHeight(Heightmap.Types.WORLD_SURFACE, column.getX(), column.getZ()) - 1;
                 if (groundY < 0 || !isNaturalGround(world.getBlockState(new BlockPos(column.getX(), groundY, column.getZ())))) return false;
                 lowest = Math.min(lowest, groundY);
                 highest = Math.max(highest, groundY);
@@ -113,5 +100,14 @@ public final class AbandonedShrineFeature extends Feature<NoFeatureConfig> {
             case 'f' -> Blocks.SOUL_CAMPFIRE.defaultBlockState();
             default -> null;
         };
+    }
+
+    // Trigger static registry entries during mod initialization.
+    public static void register() {
+        registerConfigured();
+        net.fabricmc.fabric.api.biome.v1.BiomeModifications.addFeature(
+            net.fabricmc.fabric.api.biome.v1.BiomeSelectors.categories(Biome.BiomeCategory.PLAINS, Biome.BiomeCategory.FOREST),
+            GenerationStep.Decoration.SURFACE_STRUCTURES, net.minecraft.resources.ResourceKey.create(
+                net.minecraft.core.Registry.CONFIGURED_FEATURE_REGISTRY, new ResourceLocation(SoulCatcherPlus.ID, NAME)));
     }
 }

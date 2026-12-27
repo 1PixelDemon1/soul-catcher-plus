@@ -4,29 +4,33 @@ package dev.soulcatcherplus.altar;
 import dev.soulcatcherplus.data.SoulEntry;
 import dev.soulcatcherplus.item.SoulCage;
 import dev.soulcatcherplus.item.SoulScroll;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.inventory.container.Container;
-import net.minecraft.inventory.container.INamedContainerProvider;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.network.NetworkManager;
-import net.minecraft.network.play.server.SUpdateTileEntityPacket;
-import net.minecraft.particles.ParticleTypes;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.text.TranslationTextComponent;
-import net.minecraft.world.server.ServerWorld;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.nbt.CompoundTag;
+import net.fabricmc.fabric.api.block.entity.BlockEntityClientSerializable;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TranslatableComponent;
+import net.minecraft.server.level.ServerLevel;
 
-public final class SoulAltarTile extends TileEntity implements INamedContainerProvider {
+public final class SoulAltarTile extends BlockEntity implements
+        net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory, BlockEntityClientSerializable {
+    @Override public void writeScreenOpeningData(net.minecraft.server.level.ServerPlayer player, net.minecraft.network.FriendlyByteBuf data) {
+        data.writeBlockPos(worldPosition);
+    }
+
     static final int CAGE = 0, PAPER = 1, RESULT = 2;
     private static final String[] SLOT_KEYS = {"Cage", "Paper", "Result"};
-    private final Inventory contents = new Inventory(SLOT_KEYS.length);
+    private final SimpleContainer contents = new SimpleContainer(SLOT_KEYS.length);
     private boolean dismantling;
     private ItemStack cageVisual = ItemStack.EMPTY, trayVisual = ItemStack.EMPTY;
 
@@ -35,22 +39,22 @@ public final class SoulAltarTile extends TileEntity implements INamedContainerPr
         contents.addListener(inventory -> {
             if (dismantling || level == null || level.isClientSide) return;
             setChanged();
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+            sync();
         });
     }
 
-    Inventory contents() { return contents; }
+    SimpleContainer contents() { return contents; }
     public ItemStack cageVisual() { return cageVisual; }
     public ItemStack trayVisual() { return trayVisual; }
 
-    @Override public ITextComponent getDisplayName() {
-        return new TranslationTextComponent("block.soulcatcherplus.soul_transfer_altar");
+    @Override public Component getDisplayName() {
+        return new TranslatableComponent("block.soulcatcherplus.soul_transfer_altar");
     }
-    @Override public Container createMenu(int id, PlayerInventory inventory, PlayerEntity player) {
+    @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
         return new SoulAltarMenu(id, inventory, this);
     }
 
-    boolean accessible(PlayerEntity player) {
+    boolean accessible(Player player) {
         return !dismantling && !isRemoved() && player.level == level && level.hasChunkAt(worldPosition)
             && level.getBlockEntity(worldPosition) == this
             && player.distanceToSqr(worldPosition.getX() + .5, worldPosition.getY() + .5, worldPosition.getZ() + .5) <= 64;
@@ -59,7 +63,7 @@ public final class SoulAltarTile extends TileEntity implements INamedContainerPr
     boolean inscribe(SoulEntry entry) {
         ItemStack cage = contents.getItem(CAGE), paper = contents.getItem(PAPER);
         int energy = SoulCage.energy(cage);
-        if (dismantling || !(level instanceof ServerWorld world) || !contents.getItem(RESULT).isEmpty()
+        if (dismantling || !(level instanceof ServerLevel world) || !contents.getItem(RESULT).isEmpty()
                 || !(cage.getItem() instanceof SoulCage) || paper.getItem() != Items.PAPER || energy < entry.cost) return false;
         ItemStack scroll = SoulScroll.containing(entry);
         SoulCage.setEnergy(cage, energy - entry.cost);
@@ -70,7 +74,7 @@ public final class SoulAltarTile extends TileEntity implements INamedContainerPr
         return true;
     }
 
-    private void emitTransfer(ServerWorld world) {
+    private void emitTransfer(ServerLevel world) {
         var facing = getBlockState().getValue(SoulAltarBlock.FACING);
         var left = facing.getCounterClockWise();
         for (int i = 0; i < 5; i++) {
@@ -88,14 +92,15 @@ public final class SoulAltarTile extends TileEntity implements INamedContainerPr
         for (int i = 0; i < SLOT_KEYS.length; i++) Block.popResource(level, worldPosition, contents.removeItemNoUpdate(i));
     }
 
-    @Override public CompoundNBT save(CompoundNBT tag) {
+    @Override public CompoundTag save(CompoundTag tag) {
         super.save(tag);
-        for (int i = 0; i < SLOT_KEYS.length; i++) tag.put(SLOT_KEYS[i], contents.getItem(i).save(new CompoundNBT()));
+        for (int i = 0; i < SLOT_KEYS.length; i++) tag.put(SLOT_KEYS[i], contents.getItem(i).save(new CompoundTag()));
         return tag;
     }
 
-    @Override public void load(BlockState state, CompoundNBT tag) {
+    @Override public void load(BlockState state, CompoundTag tag) {
         super.load(state, tag);
+        if (level != null && level.isClientSide) { fromClientTag(tag); return; }
         for (int i = 0; i < SLOT_KEYS.length; i++) {
             // Loading must not fire inventory listeners while the chunk is being rebuilt.
             switchLoadedStack(i, ItemStack.of(tag.getCompound(SLOT_KEYS[i])));
@@ -111,21 +116,18 @@ public final class SoulAltarTile extends TileEntity implements INamedContainerPr
         finally { dismantling = previous; }
     }
 
-    @Override public CompoundNBT getUpdateTag() {
-        CompoundNBT tag = super.save(new CompoundNBT());
+
+    @Override public CompoundTag toClientTag(CompoundTag tag) {
         ItemStack cage = contents.getItem(CAGE), tray = contents.getItem(RESULT);
         if (tray.isEmpty()) tray = contents.getItem(PAPER);
         // The renderer needs only item types, never the saved soul or scroll contents.
-        if (!cage.isEmpty()) tag.put("CageVisual", new ItemStack(cage.getItem()).save(new CompoundNBT()));
-        if (!tray.isEmpty()) tag.put("TrayVisual", new ItemStack(tray.getItem()).save(new CompoundNBT()));
+        if (!cage.isEmpty()) tag.put("CageVisual", new ItemStack(cage.getItem()).save(new CompoundTag()));
+        if (!tray.isEmpty()) tag.put("TrayVisual", new ItemStack(tray.getItem()).save(new CompoundTag()));
         return tag;
     }
-    @Override public SUpdateTileEntityPacket getUpdatePacket() { return new SUpdateTileEntityPacket(worldPosition, 0, getUpdateTag()); }
-    @Override public void handleUpdateTag(BlockState state, CompoundNBT tag) { readVisuals(tag); }
-    @Override public void onDataPacket(NetworkManager network, SUpdateTileEntityPacket packet) { readVisuals(packet.getTag()); }
-    private void readVisuals(CompoundNBT tag) {
+
+    @Override public void fromClientTag(CompoundTag tag) {
         cageVisual = ItemStack.of(tag.getCompound("CageVisual"));
         trayVisual = ItemStack.of(tag.getCompound("TrayVisual"));
     }
-    @Override public AxisAlignedBB getRenderBoundingBox() { return new AxisAlignedBB(worldPosition).expandTowards(0, .5, 0); }
 }

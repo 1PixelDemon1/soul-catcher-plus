@@ -3,8 +3,8 @@ package dev.soulcatcherplus.pylon;
 
 import dev.soulcatcherplus.data.SoulEntry;
 import java.util.UUID;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.BlockPos;
 
 /** A world-saved reservation, independent of the owner's collection and loaded chunks. */
 public final class PylonBond {
@@ -20,8 +20,8 @@ public final class PylonBond {
         this.soul = soul;
     }
 
-    public CompoundNBT save() {
-        CompoundNBT tag = new CompoundNBT();
+    public CompoundTag save() {
+        CompoundTag tag = new CompoundTag();
         tag.putUUID("Owner", owner);
         tag.putString("Dimension", dimension);
         tag.putLong("Position", position.asLong());
@@ -29,7 +29,7 @@ public final class PylonBond {
         return tag;
     }
 
-    public static PylonBond load(CompoundNBT tag) {
+    public static PylonBond load(CompoundTag tag) {
         return new PylonBond(tag.getUUID("Owner"), tag.getString("Dimension"),
             BlockPos.of(tag.getLong("Position")), SoulEntry.load(tag.getCompound("Soul")));
     }

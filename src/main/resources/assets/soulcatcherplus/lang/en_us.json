@@ -21,7 +21,7 @@
   "entity.soulcatcherplus.form.miku": "Hatsune Miku",
   "message.soulcatcherplus.form_unlocked": "New form unlocked: %s",
   "message.soulcatcherplus.form_already_known": "Form already known: %s",
-  "itemGroup.soulcatcherplus": "Soul Catcher Plus",
+  "itemGroup.soulcatcherplus.main": "Soul Catcher Plus",
   "item.soulcatcherplus.soul_icon": "Soul Catcher Plus",
   "enchantment.soulcatcherplus.soul_capacity": "Soul Capacity",
   "enchantment.soulcatcherplus.soul_harvester": "Soul Harvester",

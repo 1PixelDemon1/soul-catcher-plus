@@ -2,15 +2,15 @@
 package dev.soulcatcherplus.entity.ai;
 
 import dev.soulcatcherplus.pylon.SoulPylonBlock;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.HopperBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Direction;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.vector.Vector3d;
-import net.minecraft.world.World;
+import net.minecraft.core.Direction;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.Level;
 
 /** Chooses a safe cardinal neighbour and keeps its stockpile out of the fetch loop. */
 final class RavenPylonDrop {
@@ -21,12 +21,12 @@ final class RavenPylonDrop {
             && Math.abs(anchor.getY() - item.getY()) <= 2;
     }
 
-    static Vector3d find(World world, BlockPos anchor) {
+    static Vec3 find(Level world, BlockPos anchor) {
         BlockState pylon = world.getBlockState(anchor);
         if (!(pylon.getBlock() instanceof SoulPylonBlock)) return null;
         Direction front = pylon.getValue(SoulPylonBlock.FACING);
         Direction[] sides = {front, front.getClockWise(), front.getCounterClockWise(), front.getOpposite()};
-        Vector3d ground = null;
+        Vec3 ground = null;
         for (Direction side : sides) {
             BlockPos cell = anchor.relative(side);
             if (!world.hasChunkAt(cell)) continue;
@@ -41,14 +41,14 @@ final class RavenPylonDrop {
         return ground;
     }
 
-    private static boolean clear(World world, BlockPos cell) {
+    private static boolean clear(Level world, BlockPos cell) {
         if (cell.getY() < 0 || cell.getY() >= world.getHeight()) return false;
         BlockState state = world.getBlockState(cell);
         return !state.getFluidState().is(FluidTags.LAVA) && !state.is(Blocks.FIRE) && !state.is(Blocks.SOUL_FIRE)
             && state.getCollisionShape(world, cell).isEmpty();
     }
 
-    private static Vector3d dropAt(BlockPos cell) {
-        return new Vector3d(cell.getX() + .5, cell.getY() + .15, cell.getZ() + .5);
+    private static Vec3 dropAt(BlockPos cell) {
+        return new Vec3(cell.getX() + .5, cell.getY() + .15, cell.getZ() + .5);
     }
 }

@@ -4,6 +4,17 @@
 
 No changes yet.
 
+## 1.5.0
+
+- Add Fabric builds alongside Forge for Minecraft 1.16.5, 1.19.2, 1.20.1 and 26.3. Fabric requires Fabric Loader 0.20.1 or later and Fabric API.
+- Store up to 5,000 souls in a portable Soul Flask. Stack flasks above and below a Soul Pylon to fund summons and collect surplus energy.
+- Unlock the Soul Wyrm through an Inactive Soul Scroll and the End void. Toggle spirit flight with Ctrl, fly 30% faster and cross up to 12 blocks of terrain at a time.
+- Keep capture rights with the player who marked the creature, regardless of the cause of death. Soul Energy Bow hits apply a mark for five souls per shot.
+- Bring loaded followers through same-dimension teleports. Give personal companions tameable-style experience credit and remember group orders for standard summons.
+- Add a chain visibility setting, projection height controls and 3D guide layouts. Improve altar scrolling, search help, Forgotten Soul shading and pickaxe mining.
+
+See the [1.5.0 release notes](docs/releases/1.5.0.md) for installation and upgrade details.
+
 ## 1.5.0-prerelease
 
 - Add the 5,000-soul Soul Flask, two-way cage transfers and storage that survives breaking the block. Place a flask above a pylon for summons, below it for excess energy, or in both positions.

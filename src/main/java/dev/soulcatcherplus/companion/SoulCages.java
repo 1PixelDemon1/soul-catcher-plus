@@ -4,11 +4,11 @@ package dev.soulcatcherplus.companion;
 import dev.soulcatcherplus.item.SoulCage;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.text.TranslationTextComponent;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TranslatableComponent;
 
 /** Carried cages share their energy for player actions. */
 public final class SoulCages {
@@ -26,11 +26,11 @@ public final class SoulCages {
     private record Debit(ItemStack cage, int amount) {}
 
     public static final class Payment {
-        private final ServerPlayerEntity player;
+        private final ServerPlayer player;
         private final List<Debit> debits;
         private boolean refunded;
 
-        private Payment(ServerPlayerEntity player, List<Debit> debits) {
+        private Payment(ServerPlayer player, List<Debit> debits) {
             this.player = player;
             this.debits = debits;
         }
@@ -50,7 +50,7 @@ public final class SoulCages {
         }
     }
 
-    public static Pool pool(PlayerEntity player) {
+    public static Pool pool(Player player) {
         int energy = 0, capacity = 0, displaySlot = NO_CAGE;
         for (int slot : SLOTS) {
             ItemStack stack = player.inventory.getItem(slot);
@@ -66,21 +66,21 @@ public final class SoulCages {
         return new Pool(energy, capacity, displaySlot);
     }
 
-    public static ITextComponent location(int slot) {
-        if (slot == MULTIPLE_CAGES) return new TranslationTextComponent("screen.soulcatcherplus.cage_pool");
-        if (slot == NO_CAGE) return new TranslationTextComponent("screen.soulcatcherplus.cage_missing");
-        if (slot == OFFHAND_SLOT) return new TranslationTextComponent("screen.soulcatcherplus.cage_offhand");
-        return new TranslationTextComponent("screen.soulcatcherplus.cage_slot", slot + 1);
+    public static Component location(int slot) {
+        if (slot == MULTIPLE_CAGES) return new TranslatableComponent("screen.soulcatcherplus.cage_pool");
+        if (slot == NO_CAGE) return new TranslatableComponent("screen.soulcatcherplus.cage_missing");
+        if (slot == OFFHAND_SLOT) return new TranslatableComponent("screen.soulcatcherplus.cage_offhand");
+        return new TranslatableComponent("screen.soulcatcherplus.cage_slot", slot + 1);
     }
 
-    public static boolean hasCage(PlayerEntity player) {
+    public static boolean hasCage(Player player) {
         for (int slot : SLOTS) {
             if (player.inventory.getItem(slot).getItem() instanceof SoulCage) return true;
         }
         return false;
     }
 
-    public static boolean canSpend(PlayerEntity player, int amount) {
+    public static boolean canSpend(Player player, int amount) {
         if (amount <= 0) return false;
         for (int slot : SLOTS) {
             amount -= SoulCage.energy(player.inventory.getItem(slot));
@@ -90,7 +90,7 @@ public final class SoulCages {
     }
 
     /** Charge the whole cost or leave every cage untouched. The receipt tracks the actual item stacks. */
-    public static Payment trySpend(ServerPlayerEntity player, int amount) {
+    public static Payment trySpend(ServerPlayer player, int amount) {
         if (!canSpend(player, amount)) return null;
         for (int slot : SLOTS) {
             if (SoulCage.isUnlimited(player.inventory.getItem(slot))) return new Payment(player, java.util.Collections.emptyList());
@@ -110,7 +110,7 @@ public final class SoulCages {
         return new Payment(player, debits);
     }
 
-    public static int set(ServerPlayerEntity player, int amount) {
+    public static int set(ServerPlayer player, int amount) {
         int remaining = Math.max(0, amount);
         int requested = remaining;
         for (int slot : SLOTS) {
@@ -122,7 +122,7 @@ public final class SoulCages {
     }
 
     /** Incoming energy fills the offhand, then spills into the hotbar from left to right. */
-    public static int credit(ServerPlayerEntity player, int amount) {
+    public static int credit(ServerPlayer player, int amount) {
         if (amount <= 0) return 0;
         int remaining = amount;
         for (int slot : SLOTS) {

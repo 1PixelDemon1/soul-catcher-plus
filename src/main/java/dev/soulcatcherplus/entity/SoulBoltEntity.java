@@ -4,37 +4,33 @@ package dev.soulcatcherplus.entity;
 import dev.soulcatcherplus.SoulCatcherPlus;
 import dev.soulcatcherplus.companion.CompanionBrain;
 import dev.soulcatcherplus.item.SoulMedium;
-import net.minecraft.entity.MobEntity;
-import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.util.math.EntityRayTraceResult;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.projectile.AbstractArrowEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.IPacket;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.math.RayTraceResult;
-import net.minecraft.world.World;
-import net.minecraftforge.fml.common.registry.IEntityAdditionalSpawnData;
-import net.minecraftforge.fml.network.NetworkHooks;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.level.Level;
 
-public final class SoulBoltEntity extends AbstractArrowEntity implements IEntityAdditionalSpawnData {
-    public SoulBoltEntity(EntityType<? extends SoulBoltEntity> type, World world) {
+public final class SoulBoltEntity extends AbstractArrow {
+    public SoulBoltEntity(EntityType<? extends SoulBoltEntity> type, Level world) {
         super(type, world);
     }
 
-    public SoulBoltEntity(LivingEntity shooter, World world) {
+    public SoulBoltEntity(LivingEntity shooter, Level world) {
         super(SoulCatcherPlus.SOUL_BOLT.get(), shooter, world);
-        pickup = PickupStatus.DISALLOWED;
+        pickup = Pickup.DISALLOWED;
     }
 
     @Override
-    protected void onHit(RayTraceResult hit) {
-        if (level.isClientSide) return;
+    protected void onHit(HitResult hit) {
+        // In 1.16.5 AbstractArrow also calls onHit when the flight segment is clear.
+        if (level.isClientSide || hit.getType() == HitResult.Type.MISS) return;
         // A lethal hit can fire the death event inside super.onHit.
-        if (hit instanceof EntityRayTraceResult impact && getOwner() instanceof ServerPlayerEntity shooter
-                && CompanionBrain.resolveTarget(impact.getEntity()) instanceof MobEntity mob) {
+        if (hit instanceof EntityHitResult impact && getOwner() instanceof ServerPlayer shooter
+                && CompanionBrain.resolveTarget(impact.getEntity()) instanceof Mob mob) {
             SoulMedium.markFromBolt(shooter, mob);
         }
         super.onHit(hit);
@@ -52,21 +48,5 @@ public final class SoulBoltEntity extends AbstractArrowEntity implements IEntity
     @Override
     protected ItemStack getPickupItem() {
         return ItemStack.EMPTY;
-    }
-
-    @Override
-    public IPacket<?> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
-    }
-
-    @Override
-    public void writeSpawnData(PacketBuffer buffer) {
-        Entity owner = getOwner();
-        buffer.writeVarInt(owner == null ? -1 : owner.getId());
-    }
-
-    @Override
-    public void readSpawnData(PacketBuffer buffer) {
-        setOwner(level.getEntity(buffer.readVarInt()));
     }
 }

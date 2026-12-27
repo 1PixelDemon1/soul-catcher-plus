@@ -1,34 +1,34 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.companion;
 
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.boss.dragon.EnderDragonEntity;
-import net.minecraft.entity.boss.dragon.phase.Phase;
-import net.minecraft.entity.boss.dragon.phase.PhaseType;
-import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.entity.projectile.DragonFireballEntity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.enderdragon.phases.AbstractDragonPhaseInstance;
+import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.projectile.DragonFireball;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 
 /** Per-dragon flight state. Native aiStep still moves/animates every multipart hitbox. */
-public final class SoulDragonPhase extends Phase {
+public final class SoulDragonPhase extends AbstractDragonPhaseInstance {
     private static final int FIREBALL_INTERVAL = 80, ATTACK_CYCLE = 160, ATTACK_RUN_TICKS = 70;
     private static final double ORBIT_RADIUS = 10, ORBIT_HEIGHT = 7, MAX_OWNER_DISTANCE = 32;
-    private Vector3d destination;
+    private Vec3 destination;
     private int nextFireball;
 
-    public SoulDragonPhase(EnderDragonEntity dragon) {
+    public SoulDragonPhase(EnderDragon dragon) {
         super(dragon);
         nextFireball = dragon.tickCount + 20;
     }
 
     @Override public void doServerTick() {
-        ServerPlayerEntity owner = dragon.getServer().getPlayerList().getPlayer(CompanionBrain.owner(dragon));
+        ServerPlayer owner = dragon.getServer().getPlayerList().getPlayer(CompanionBrain.owner(dragon));
         boolean pylon = dev.soulcatcherplus.pylon.PylonSouls.isPylon(dragon);
         CompanionBrain.Mode mode = pylon ? CompanionBrain.Mode.GUARD : CompanionBrain.mode(dragon);
         if (!pylon && (owner == null || owner.level != dragon.level) || mode == CompanionBrain.Mode.WAIT) {
             destination = null;
-            dragon.setDeltaMovement(Vector3d.ZERO);
+            dragon.setDeltaMovement(Vec3.ZERO);
             return;
         }
         LivingEntity target = dragon.getTarget();
@@ -36,24 +36,24 @@ public final class SoulDragonPhase extends Phase {
             dragon.setTarget(null);
             target = null;
         }
-        Vector3d anchor = mode == CompanionBrain.Mode.GUARD
-            ? Vector3d.atCenterOf(BlockPos.of(dragon.getPersistentData().getLong("scp_guard"))) : owner.position();
+        Vec3 anchor = mode == CompanionBrain.Mode.GUARD
+            ? Vec3.atCenterOf(BlockPos.of(dev.soulcatcherplus.SoulData.of(dragon).getLong("scp_guard"))) : owner.position();
         double angle = dragon.tickCount * 0.02 + (dragon.getUUID().hashCode() & 255);
-        Vector3d orbit = new Vector3d(Math.cos(angle) * ORBIT_RADIUS, ORBIT_HEIGHT, Math.sin(angle) * ORBIT_RADIUS);
+        Vec3 orbit = new Vec3(Math.cos(angle) * ORBIT_RADIUS, ORBIT_HEIGHT, Math.sin(angle) * ORBIT_RADIUS);
         if (CompanionBrain.isReturning(dragon)) destination = owner.position().add(0, 2, 0);
         else if (target == null) destination = anchor.add(orbit);
         else destination = dragon.tickCount % ATTACK_CYCLE < ATTACK_RUN_TICKS
             ? target.position().add(0, 2, 0) : target.position().add(orbit);
         // Follow keeps its compact orbit; Aggressive combat uses the shared hard leash.
         if (mode != CompanionBrain.Mode.GUARD && !(mode == CompanionBrain.Mode.AGGRESSIVE && target != null)) {
-            Vector3d offset = destination.subtract(owner.position());
+            Vec3 offset = destination.subtract(owner.position());
             if (offset.lengthSqr() > MAX_OWNER_DISTANCE * MAX_OWNER_DISTANCE)
                 destination = owner.position().add(offset.normalize().scale(MAX_OWNER_DISTANCE));
         }
         if (target != null && dragon.tickCount >= nextFireball && dragon.distanceToSqr(target) <= 32 * 32 && dragon.canSee(target)) {
-            Vector3d muzzle = new Vector3d(dragon.head.getX(), dragon.head.getY(0.5) + 0.5, dragon.head.getZ());
-            Vector3d aim = target.position().add(0, target.getBbHeight() * 0.5, 0).subtract(muzzle);
-            DragonFireballEntity fireball = new DragonFireballEntity(dragon.level, dragon, aim.x, aim.y, aim.z);
+            Vec3 muzzle = new Vec3(dragon.head.getX(), dragon.head.getY(0.5) + 0.5, dragon.head.getZ());
+            Vec3 aim = target.position().add(0, target.getBbHeight() * 0.5, 0).subtract(muzzle);
+            DragonFireball fireball = new DragonFireball(dragon.level, dragon, aim.x, aim.y, aim.z);
             fireball.moveTo(muzzle.x, muzzle.y, muzzle.z, 0, 0);
             if (dragon.level.addFreshEntity(fireball)) {
                 nextFireball = dragon.tickCount + FIREBALL_INTERVAL;
@@ -62,7 +62,7 @@ public final class SoulDragonPhase extends Phase {
         }
     }
 
-    @Override public Vector3d getFlyTargetLocation() { return destination; }
+    @Override public Vec3 getFlyTargetLocation() { return destination; }
     @Override public float getTurnSpeed() { return super.getTurnSpeed() * 2; }
-    @Override public PhaseType<?> getPhase() { return PhaseType.HOVERING; }
+    @Override public EnderDragonPhase<?> getPhase() { return EnderDragonPhase.HOVERING; }
 }

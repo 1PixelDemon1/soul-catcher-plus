@@ -5,46 +5,40 @@ import dev.soulcatcherplus.SoulCatcherPlus;
 import dev.soulcatcherplus.network.SoulNetwork;
 import java.util.*;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.world.ClientWorld;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.IRenderTypeBuffer;
-import net.minecraft.particles.ParticleTypes;
-import net.minecraft.util.SoundEvents;
-import net.minecraft.util.SoundCategory;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.entity.MobEntity;
-import net.minecraft.util.math.vector.Vector3d;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderWorldLastEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraft.util.math.vector.Matrix4f;
-import net.minecraft.util.math.vector.Vector4f;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.Vec3;
+import com.mojang.math.Matrix4f;
+import com.mojang.math.Vector4f;
 
 /** Short client-only echoes. No combat entity survives a recall for the animation. */
-@Mod.EventBusSubscriber(modid = SoulCatcherPlus.ID, value = Dist.CLIENT)
 public final class SoulDissolves {
     private static final int DURATION = 18, MAX_ECHOES = 32, PARTICLE_BUDGET = 180;
     private static final Map<UUID, Echo> ECHOES = new LinkedHashMap<>();
     private static boolean renderingEcho;
 
     private static final class Echo {
-        final ClientWorld level;
-        final MobEntity mob;
-        final Vector3d position;
+        final ClientLevel level;
+        final Mob mob;
+        final Vec3 position;
         final float width, height;
         final dev.soulcatcherplus.data.SoulAppearance appearance;
         int age;
         boolean renderFailed;
 
-        Echo(ClientWorld level, MobEntity mob, SoulNetwork.Dissolve packet) {
+        Echo(ClientLevel level, Mob mob, SoulNetwork.Dissolve packet) {
             this.level = level;
             this.mob = mob;
             appearance = mob == null ? dev.soulcatcherplus.data.SoulAppearance.DEFAULT : SoulAppearances.of(mob);
-            position = new Vector3d(packet.x(), packet.y(), packet.z());
-            width = MathHelper.clamp(packet.width(), 0.2f, 12);
-            height = MathHelper.clamp(packet.height(), 0.3f, 16);
+            position = new Vec3(packet.x(), packet.y(), packet.z());
+            width = Mth.clamp(packet.width(), 0.2f, 12);
+            height = Mth.clamp(packet.height(), 0.3f, 16);
         }
     }
 
@@ -56,13 +50,12 @@ public final class SoulDissolves {
         if (client.level == null || !client.level.dimension().location().equals(packet.dimension())) return;
         if (ECHOES.containsKey(packet.entityUuid())) return;
         var entity = client.level.getEntity(packet.entityId());
-        MobEntity visual = entity instanceof MobEntity mob && mob.getUUID().equals(packet.entityUuid()) ? mob : null;
+        Mob visual = entity instanceof Mob mob && mob.getUUID().equals(packet.entityUuid()) ? mob : null;
         ECHOES.put(packet.entityUuid(), new Echo(client.level, visual, packet));
         while (ECHOES.size() > MAX_ECHOES) ECHOES.remove(ECHOES.keySet().iterator().next());
     }
 
-    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void tick() {
         var client = Minecraft.getInstance();
         if (client.level == null) { ECHOES.clear(); return; }
         ECHOES.values().removeIf(e -> e.level != client.level);
@@ -72,7 +65,7 @@ public final class SoulDissolves {
         while (iterator.hasNext()) {
             Echo echo = iterator.next();
             if (echo.age == 0) echo.level.playLocalSound(echo.position.x, echo.position.y, echo.position.z,
-                SoundEvents.SOUL_ESCAPE, SoundCategory.NEUTRAL, 0.5f, 0.9f + echo.level.random.nextFloat() * 0.2f, false);
+                SoundEvents.SOUL_ESCAPE, SoundSource.NEUTRAL, 0.5f, 0.9f + echo.level.random.nextFloat() * 0.2f, false);
             float progress = (float) echo.age / DURATION;
             int count = Math.min(remaining, Math.min(22, Math.max(6, (int)(echo.width * echo.height * 4))));
             emit(echo, progress, count);
@@ -86,7 +79,7 @@ public final class SoulDissolves {
         for (int i = 0; i < count; i++) {
             double angle = random.nextDouble() * Math.PI * 2;
             double radius = echo.width * (i % 3 == 0 ? random.nextDouble() * 0.45 : 0.5);
-            double y = echo.height * MathHelper.clamp(progress + (random.nextFloat() - 0.5f) * 0.2f, 0, 1);
+            double y = echo.height * Mth.clamp(progress + (random.nextFloat() - 0.5f) * 0.2f, 0, 1);
             echo.level.addParticle(ParticleTypes.SOUL_FIRE_FLAME,
                 echo.position.x + Math.cos(angle) * radius, echo.position.y + y,
                 echo.position.z + Math.sin(angle) * radius,
@@ -94,20 +87,20 @@ public final class SoulDissolves {
         }
     }
 
-    @SubscribeEvent public static void render(RenderWorldLastEvent event) {
+    public static void render(net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext event) {
         var client = Minecraft.getInstance();
         if (client.level == null || ECHOES.isEmpty()) return;
         var dispatcher = client.getEntityRenderDispatcher();
-        Vector3d camera = client.gameRenderer.getMainCamera().getPosition();
-        var pose = event.getMatrixStack();
+        Vec3 camera = client.gameRenderer.getMainCamera().getPosition();
+        var pose = event.matrixStack();
         var buffers = client.renderBuffers().bufferSource();
         for (Echo echo : ECHOES.values()) {
             if (echo.level != client.level || echo.mob == null || echo.renderFailed
                     || camera.distanceToSqr(echo.position) > 96 * 96) continue;
-            float partial = client.isPaused() ? 0 : event.getPartialTicks();
-            float progress = MathHelper.clamp((echo.age + partial) / DURATION, 0, 1);
+            float partial = client.isPaused() ? 0 : event.tickDelta();
+            float progress = Mth.clamp((echo.age + partial) / DURATION, 0, 1);
             float alpha = echo.appearance.opacity() * (1 - progress * progress);
-            MobEntity mob = echo.mob;
+            Mob mob = echo.mob;
             int deathTime = mob.deathTime, hurtTime = mob.hurtTime;
             pose.pushPose();
             try {
@@ -132,8 +125,8 @@ public final class SoulDissolves {
                 };
                 var renderer = dispatcher.getRenderer(mob);
                 var texture = renderer.getTextureLocation(mob);
-                var type = mob.getType().getRegistryName();
-                IRenderTypeBuffer spectral = renderType -> SoulVisuals.tint(buffers.getBuffer(
+                var type = net.minecraft.core.Registry.ENTITY_TYPE.getKey(mob.getType());
+                MultiBufferSource spectral = renderType -> SoulVisuals.tint(buffers.getBuffer(
                     SoulVisuals.remap(type, texture, renderType)), echo.appearance, alpha, fade);
                 mob.deathTime = mob.hurtTime = 0;
                 renderingEcho = true;

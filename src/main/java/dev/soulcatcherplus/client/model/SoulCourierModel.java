@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.client.model;
 
-import com.mojang.blaze3d.matrix.MatrixStack;
-import com.mojang.blaze3d.vertex.IVertexBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.soulcatcherplus.SoulCatcherPlus;
 import dev.soulcatcherplus.entity.SoulCourierEntity;
 import java.util.Map;
-import net.minecraft.client.renderer.entity.model.EntityModel;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 
 /** Keeps the approved Blockbench hierarchy, face UVs and separate vanilla materials. */
 public final class SoulCourierModel extends EntityModel<SoulCourierEntity> {
@@ -38,20 +38,20 @@ public final class SoulCourierModel extends EntityModel<SoulCourierEntity> {
 
     @Override public void setupAnim(SoulCourierEntity courier, float swing, float amount,
             float age, float yaw, float pitch) {
-        head.rx = -MathHelper.clamp(pitch, -20, 25);
-        head.ry = MathHelper.clamp(yaw, -45, 45);
-        leftLeg.rx = MathHelper.cos(swing * 0.6662f) * 40 * amount;
+        head.rx = -Mth.clamp(pitch, -20, 25);
+        head.ry = Mth.clamp(yaw, -45, 45);
+        leftLeg.rx = Mth.cos(swing * 0.6662f) * 40 * amount;
         rightLeg.rx = -leftLeg.rx;
-        float progress = 1 - courier.lidProgress(MathHelper.clamp(age - courier.tickCount, 0, 1));
+        float progress = 1 - courier.lidProgress(Mth.clamp(age - courier.tickCount, 0, 1));
         lid.rx = lock.rx = -90 * (1 - progress * progress * progress);
     }
 
-    @Override public void renderToBuffer(MatrixStack pose, IVertexBuilder buffer, int light,
+    @Override public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light,
             int overlay, float red, float green, float blue, float alpha) {
         render(Material.SKELETON, pose, buffer, light, overlay, red, green, blue, alpha);
     }
 
-    public void render(Material material, MatrixStack pose, IVertexBuilder buffer, int light,
+    public void render(Material material, PoseStack pose, VertexConsumer buffer, int light,
             int overlay, float red, float green, float blue, float alpha) {
         pose.pushPose();
         // EntityModel is Y-down with its feet at 24; the authored geometry is Y-up at zero.

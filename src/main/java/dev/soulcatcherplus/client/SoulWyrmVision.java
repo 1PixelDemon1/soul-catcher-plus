@@ -7,27 +7,22 @@ import dev.soulcatcherplus.entity.SoulWyrmEntity;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.BufferBuilder;
-import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.Direction;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.vector.Matrix4f;
-import net.minecraft.util.math.vector.Vector3d;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderWorldLastEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.Direction;
+import net.minecraft.core.BlockPos;
+import com.mojang.math.Matrix4f;
+import net.minecraft.world.phys.Vec3;
 import org.lwjgl.opengl.GL11;
 
 /** Highlights the boundaries of nearby air pockets using only already loaded client chunks. */
-@Mod.EventBusSubscriber(modid = SoulCatcherPlus.ID, value = Dist.CLIENT)
 public final class SoulWyrmVision {
     private static final int RADIUS = 7;
     private static final Direction[] DIRECTIONS = Direction.values();
     private static final List<Face> FACES = new ArrayList<>();
-    private static ClientWorld cachedWorld;
+    private static ClientLevel cachedWorld;
     private static BlockPos center;
     private static int sampledTick;
 
@@ -39,7 +34,7 @@ public final class SoulWyrmVision {
             && client.player.getVehicle() instanceof SoulWyrmEntity wyrm && wyrm.isPhasing() && client.player.isInWall();
     }
 
-    @SubscribeEvent public static void render(RenderWorldLastEvent event) {
+    public static void render(net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext event) {
         Minecraft client = Minecraft.getInstance();
         if (!insideRock(client)) {
             FACES.clear();
@@ -47,7 +42,7 @@ public final class SoulWyrmVision {
             return;
         }
 
-        BlockPos eye = new BlockPos(client.player.getEyePosition(event.getPartialTicks()));
+        BlockPos eye = new BlockPos(client.player.getEyePosition(event.tickDelta()));
         int tick = client.player.tickCount;
         if (cachedWorld != client.level || !eye.equals(center) || Math.abs(tick - sampledTick) >= 5) {
             cachedWorld = client.level;
@@ -57,8 +52,8 @@ public final class SoulWyrmVision {
         }
         if (FACES.isEmpty()) return;
 
-        Vector3d camera = client.gameRenderer.getMainCamera().getPosition();
-        Matrix4f matrix = event.getMatrixStack().last().pose();
+        Vec3 camera = client.gameRenderer.getMainCamera().getPosition();
+        Matrix4f matrix = event.matrixStack().last().pose();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableTexture();
@@ -66,10 +61,10 @@ public final class SoulWyrmVision {
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
         try {
-            BufferBuilder buffer = Tessellator.getInstance().getBuilder();
-            buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+            BufferBuilder buffer = Tesselator.getInstance().getBuilder();
+            buffer.begin(GL11.GL_QUADS, DefaultVertexFormat.POSITION_COLOR);
             for (Face face : FACES) drawFace(buffer, matrix, camera, face);
-            Tessellator.getInstance().end();
+            Tesselator.getInstance().end();
         } finally {
             RenderSystem.depthMask(true);
             RenderSystem.enableDepthTest();
@@ -79,7 +74,7 @@ public final class SoulWyrmVision {
         }
     }
 
-    private static void sample(ClientWorld world, BlockPos eye) {
+    private static void sample(ClientLevel world, BlockPos eye) {
         FACES.clear();
         BlockPos low = eye.offset(-RADIUS, -RADIUS, -RADIUS);
         BlockPos high = eye.offset(RADIUS, RADIUS, RADIUS);
@@ -95,7 +90,7 @@ public final class SoulWyrmVision {
         }
     }
 
-    private static void drawFace(BufferBuilder buffer, Matrix4f matrix, Vector3d camera, Face face) {
+    private static void drawFace(BufferBuilder buffer, Matrix4f matrix, Vec3 camera, Face face) {
         float x = (float)(face.air.getX() - camera.x);
         float y = (float)(face.air.getY() - camera.y);
         float z = (float)(face.air.getZ() - camera.z);

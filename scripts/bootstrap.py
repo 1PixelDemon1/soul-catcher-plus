@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Install local Java 17 build tooling and Java 8 for the legacy Forge client."""
+"""Install local Java 17 build tooling and Java 8 for the legacy Fabric client."""
 import concurrent.futures
 import hashlib
 import json
@@ -18,18 +18,6 @@ def download(url, path):
     with urllib.request.urlopen(request, timeout=120) as response, path.open('wb') as output:
         while chunk := response.read(1024 * 1024):
             output.write(chunk)
-
-
-def mdk():
-    if (ROOT / 'gradlew.bat').exists() and (ROOT / 'gradle/wrapper/gradle-wrapper.jar').exists():
-        return
-    archive = TOOLS / 'forge-mdk.zip'
-    download('https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.1-47.4.28/forge-1.20.1-47.4.28-mdk.zip', archive)
-    with zipfile.ZipFile(archive) as source:
-        for name in source.namelist():
-            if name in ('gradlew', 'gradlew.bat') or name.startswith('gradle/wrapper/'):
-                source.extract(name, ROOT)
-    print('Official Forge wrapper installed', flush=True)
 
 
 def java(version):
@@ -56,5 +44,5 @@ def java(version):
 
 
 with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-    for result in (pool.submit(mdk), pool.submit(java, 17), pool.submit(java, 8)):
+    for result in (pool.submit(java, 17), pool.submit(java, 8)):
         result.result()

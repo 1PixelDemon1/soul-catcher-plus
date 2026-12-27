@@ -3,44 +3,40 @@ package dev.soulcatcherplus.item;
 
 import dev.soulcatcherplus.companion.SoulCages;
 import dev.soulcatcherplus.entity.SoulBoltEntity;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.item.BowItem;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.stats.Stats;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.SoundCategory;
-import net.minecraft.util.SoundEvents;
-import net.minecraft.world.World;
-import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.level.Level;
 
 public final class SoulEnergyBow extends BowItem {
     public static final int COST = 5;
     public SoulEnergyBow(Properties properties) { super(properties); }
 
-    @Override public void appendHoverText(ItemStack stack, World world, java.util.List<net.minecraft.util.text.ITextComponent> tooltip,
-            net.minecraft.client.util.ITooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, Level world, java.util.List<net.minecraft.network.chat.Component> tooltip,
+            net.minecraft.world.item.TooltipFlag flag) {
         SoulItem.costTooltip(stack, tooltip, COST);
     }
 
-    @Override public ActionResult<ItemStack> use(World world, PlayerEntity player, Hand hand) {
+    @Override public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
         ItemStack bow = player.getItemInHand(hand);
         boolean hasEnergy = SoulCages.canSpend(player, COST);
-        ActionResult<ItemStack> event = ForgeEventFactory.onArrowNock(bow, world, player, hand, hasEnergy);
-        if (event != null) return event;
-        if (!hasEnergy) return ActionResult.fail(bow);
+        if (!hasEnergy) return InteractionResultHolder.fail(bow);
         player.startUsingItem(hand);
-        return ActionResult.consume(bow);
+        return InteractionResultHolder.consume(bow);
     }
 
-    @Override public void releaseUsing(ItemStack bow, World world, LivingEntity user, int timeLeft) {
-        if (!(user instanceof ServerPlayerEntity player)) return;
-        int charge = ForgeEventFactory.onArrowLoose(bow, world, player, getUseDuration(bow) - timeLeft,
-            SoulCages.canSpend(player, COST));
+    @Override public void releaseUsing(ItemStack bow, Level world, LivingEntity user, int timeLeft) {
+        if (!(user instanceof ServerPlayer player)) return;
+        int charge = getUseDuration(bow) - timeLeft;
         if (charge < 0) return;
         float power = getPowerForTime(charge);
         if (power < .1f || !SoulCages.canSpend(player, COST)) return;
@@ -60,7 +56,7 @@ public final class SoulEnergyBow extends BowItem {
         }
         bow.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(p.getUsedItemHand()));
         world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ARROW_SHOOT,
-            SoundCategory.PLAYERS, 1, 1 / (random.nextFloat() * .4f + 1.2f) + power * .5f);
+            SoundSource.PLAYERS, 1, 1 / (random.nextFloat() * .4f + 1.2f) + power * .5f);
         player.awardStat(Stats.ITEM_USED.get(this));
     }
 }

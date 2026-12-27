@@ -3,26 +3,25 @@ package dev.soulcatcherplus.mixin;
 
 import dev.soulcatcherplus.companion.CompanionBrain;
 import dev.soulcatcherplus.pylon.PylonSouls;
-import net.minecraft.util.DamageSource;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(value = LivingEntity.class, remap = false)
+@Mixin(value = LivingEntity.class)
 public abstract class CompanionAttackMixin {
-    @Shadow(remap = true) protected PlayerEntity lastHurtByPlayer;
+    @Shadow(remap = true) protected Player lastHurtByPlayer;
     @Shadow(remap = true) protected int lastHurtByPlayerTime;
 
     // The second death check follows vanilla tameable credit and precedes loot and XP.
-    @Inject(method = {"hurt(Lnet/minecraft/util/DamageSource;F)Z", "func_70097_a(Lnet/minecraft/util/DamageSource;F)Z"},
+    @Inject(method = {"hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z"},
         at = {
-            @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;isDeadOrDying()Z", ordinal = 1),
-            @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;func_233643_dh_()Z", ordinal = 1)
-        }, remap = false, require = 1)
+            @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isDeadOrDying()Z", ordinal = 1)
+        }, require = 1)
     private void soulcatcherplus$creditOwner(DamageSource source, float amount, CallbackInfoReturnable<Boolean> callback) {
         var attacker = source.getEntity();
         if (attacker == null || attacker.level.isClientSide || !CompanionBrain.isSoul(attacker)
@@ -32,8 +31,8 @@ public abstract class CompanionAttackMixin {
         lastHurtByPlayerTime = 100; // Vanilla tameable credit lasts five seconds.
     }
 
-    @Inject(method = {"canAttack(Lnet/minecraft/entity/LivingEntity;)Z", "func_213336_c(Lnet/minecraft/entity/LivingEntity;)Z"},
-        at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = {"canAttack(Lnet/minecraft/world/entity/LivingEntity;)Z"},
+        at = @At("HEAD"), cancellable = true)
     private void soulcatcherplus$protectAllies(LivingEntity target, CallbackInfoReturnable<Boolean> callback) {
         if (CompanionBrain.isFriendlyTarget((LivingEntity) (Object) this, target)) callback.setReturnValue(false);
     }

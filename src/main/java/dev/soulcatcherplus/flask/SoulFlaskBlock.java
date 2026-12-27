@@ -1,86 +1,85 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.flask;
 
-import net.minecraft.block.Block;
+import net.minecraft.world.level.block.Block;
 import dev.soulcatcherplus.item.SoulCage;
-import net.minecraft.client.util.ITooltipFlag;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.text.TranslationTextComponent;
-import net.minecraft.util.SoundCategory;
-import net.minecraft.util.SoundEvents;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TranslatableComponent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.sounds.SoundEvents;
 import java.util.List;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.SoundType;
-import net.minecraft.block.material.Material;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.item.BlockItemUseContext;
-import net.minecraft.item.ItemStack;
-import net.minecraft.state.DirectionProperty;
-import net.minecraft.state.StateContainer;
-import net.minecraft.state.properties.BlockStateProperties;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.ActionResultType;
-import net.minecraft.util.Direction;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.BlockRayTraceResult;
-import net.minecraft.util.math.shapes.ISelectionContext;
-import net.minecraft.util.math.shapes.VoxelShape;
-import net.minecraft.util.math.shapes.VoxelShapes;
-import net.minecraft.world.IBlockReader;
-import net.minecraft.world.World;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.material.Material;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 
-public final class SoulFlaskBlock extends Block {
+public final class SoulFlaskBlock extends Block implements net.minecraft.world.level.block.EntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-    private static final VoxelShape SHAPE = VoxelShapes.or(box(2.5, 0, 2.5, 13.5, .5, 13.5),
+    private static final VoxelShape SHAPE = Shapes.or(box(2.5, 0, 2.5, 13.5, .5, 13.5),
         box(1, .5, 1, 15, 3.5, 15), box(2, 3.5, 2, 14, 12.5, 14),
         box(1, 12.5, 1, 15, 15.5, 15), box(2.5, 15.5, 2.5, 13.5, 16, 13.5));
 
     SoulFlaskBlock() {
-        super(Properties.of(Material.GLASS).harvestTool(net.minecraftforge.common.ToolType.PICKAXE).strength(1.5f, 6).sound(SoundType.GLASS).noOcclusion());
+        super(Properties.of(Material.GLASS).strength(1.5f, 6).sound(SoundType.GLASS).noOcclusion());
     }
 
-    @Override protected void createBlockStateDefinition(StateContainer.Builder<Block, BlockState> builder) {
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING);
     }
 
-    @Override public BlockState getStateForPlacement(BlockItemUseContext context) {
+    @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
         return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
 
-    @Override public boolean hasTileEntity(BlockState state) { return true; }
-    @Override public TileEntity createTileEntity(BlockState state, IBlockReader world) { return new SoulFlaskTile(); }
-    @Override public VoxelShape getShape(BlockState state, IBlockReader level, BlockPos pos, ISelectionContext context) {
+    @Override public BlockEntity newBlockEntity(BlockGetter world) { return new SoulFlaskTile(); }
+    @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 
-    private static ITextComponent amount(int stored) {
-        return new TranslationTextComponent("item.soulcatcherplus.soul_cage.energy", stored, SoulFlaskTile.CAPACITY);
+    private static Component amount(int stored) {
+        return new TranslatableComponent("item.soulcatcherplus.soul_cage.energy", stored, SoulFlaskTile.CAPACITY);
     }
 
-    @Override public void appendHoverText(ItemStack stack, IBlockReader level, List<ITextComponent> tooltip, ITooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(amount(SoulFlaskTile.readEnergy(stack.getTagElement("BlockEntityTag"))));
     }
 
-    @Override public ActionResultType use(BlockState state, World level, BlockPos pos, PlayerEntity player,
-            Hand hand, BlockRayTraceResult hit) {
+    @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
+            InteractionHand hand, BlockHitResult hit) {
         ItemStack cage = player.getItemInHand(hand);
-        if (!(cage.getItem() instanceof SoulCage)) return ActionResultType.PASS;
+        if (!(cage.getItem() instanceof SoulCage)) return InteractionResult.PASS;
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof SoulFlaskTile flask) {
             boolean deposit = player.isSecondaryUseActive();
             if (flask.transfer(cage, deposit)) {
                 player.inventory.setChanged();
                 level.playSound(null, pos, deposit ? SoundEvents.BOTTLE_EMPTY : SoundEvents.BOTTLE_FILL,
-                    SoundCategory.BLOCKS, .65f, 1.1f);
+                    SoundSource.BLOCKS, .65f, 1.1f);
             }
             player.displayClientMessage(amount(flask.stored()), true);
         }
-        return ActionResultType.sidedSuccess(level.isClientSide);
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    @Override public void playerWillDestroy(World level, BlockPos pos, BlockState state, PlayerEntity player) {
+    @Override public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         if (!level.isClientSide && player.isCreative() && level.getBlockEntity(pos) instanceof SoulFlaskTile flask
                 && flask.stored() > 0) {
             ItemStack drop = new ItemStack(this);

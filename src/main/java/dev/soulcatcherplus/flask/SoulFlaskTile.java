@@ -2,16 +2,15 @@
 package dev.soulcatcherplus.flask;
 
 import dev.soulcatcherplus.item.SoulCage;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.network.play.server.SUpdateTileEntityPacket;
-import net.minecraft.network.NetworkManager;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.item.ItemStack;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.block.BlockState;
+import net.fabricmc.fabric.api.block.entity.BlockEntityClientSerializable;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 
-public final class SoulFlaskTile extends TileEntity {
+public final class SoulFlaskTile extends BlockEntity implements BlockEntityClientSerializable {
     public static final int CAPACITY = 5000;
     static final String ENERGY = "SoulEnergy";
     private int stored;
@@ -22,8 +21,8 @@ public final class SoulFlaskTile extends TileEntity {
 
     public int stored() { return stored; }
 
-    static int readEnergy(CompoundNBT tag) {
-        return tag == null ? 0 : MathHelper.clamp(tag.getInt(ENERGY), 0, CAPACITY);
+    static int readEnergy(CompoundTag tag) {
+        return tag == null ? 0 : Mth.clamp(tag.getInt(ENERGY), 0, CAPACITY);
     }
 
     // A positive delta fills the flask. The debug cage is an inexhaustible source.
@@ -50,19 +49,26 @@ public final class SoulFlaskTile extends TileEntity {
     private void updateEnergy(int value) {
         stored = value;
         setChanged();
-        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+        if (level instanceof ServerLevel) sync();
     }
 
-    @Override public CompoundNBT save(CompoundNBT tag) {
+    @Override public CompoundTag save(CompoundTag tag) {
         super.save(tag);
         tag.putInt(ENERGY, stored);
         return tag;
     }
-    @Override public void load(BlockState state, CompoundNBT tag) {
+
+    @Override public void load(BlockState state, CompoundTag tag) {
         super.load(state, tag);
         stored = readEnergy(tag);
     }
-    @Override public CompoundNBT getUpdateTag() { return save(new CompoundNBT()); }
-    @Override public SUpdateTileEntityPacket getUpdatePacket() { return new SUpdateTileEntityPacket(worldPosition, 0, getUpdateTag()); }
-    @Override public void onDataPacket(NetworkManager network, SUpdateTileEntityPacket packet) { stored = readEnergy(packet.getTag()); }
+
+    @Override public CompoundTag toClientTag(CompoundTag tag) {
+        tag.putInt(ENERGY, stored);
+        return tag;
+    }
+
+    @Override public void fromClientTag(CompoundTag tag) {
+        stored = readEnergy(tag);
+    }
 }

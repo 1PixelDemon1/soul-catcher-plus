@@ -3,46 +3,45 @@ package dev.soulcatcherplus.entity;
 
 import dev.soulcatcherplus.menu.SoulCourierContainer;
 import java.util.EnumSet;
-import net.minecraft.entity.CreatureEntity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.MobEntity;
-import net.minecraft.entity.ai.attributes.AttributeModifierMap;
-import net.minecraft.entity.ai.attributes.Attributes;
-import net.minecraft.entity.ai.goal.Goal;
-import net.minecraft.entity.ai.goal.LookAtGoal;
-import net.minecraft.entity.ai.goal.LookRandomlyGoal;
-import net.minecraft.entity.ai.goal.SwimGoal;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.inventory.container.SimpleNamedContainerProvider;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.network.IPacket;
-import net.minecraft.network.datasync.DataParameter;
-import net.minecraft.network.datasync.DataSerializers;
-import net.minecraft.network.datasync.EntityDataManager;
-import net.minecraft.util.ActionResultType;
-import net.minecraft.util.Hand;
-import net.minecraft.util.SoundEvents;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.text.TranslationTextComponent;
-import net.minecraft.world.World;
-import net.minecraftforge.fml.network.NetworkHooks;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.network.chat.TranslatableComponent;
+import net.minecraft.world.level.Level;
 
 /** Passive legendary porter. The chest is an access point, never a shared inventory. */
-public final class SoulCourierEntity extends CreatureEntity {
+public final class SoulCourierEntity extends PathfinderMob {
     public static final float MAX_HEALTH = 8;
-    private static final DataParameter<Boolean> OPEN = EntityDataManager.defineId(SoulCourierEntity.class, DataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> OPEN = SynchedEntityData.defineId(SoulCourierEntity.class, EntityDataSerializers.BOOLEAN);
     private int viewers;
     private float lid, previousLid;
 
-    public SoulCourierEntity(EntityType<? extends SoulCourierEntity> type, World world) {
+    public SoulCourierEntity(EntityType<? extends SoulCourierEntity> type, Level world) {
         super(type, world);
         setPersistenceRequired();
     }
 
-    public static AttributeModifierMap createAttributes() {
-        return MobEntity.createMobAttributes().add(Attributes.MAX_HEALTH, MAX_HEALTH)
-            .add(Attributes.MOVEMENT_SPEED, 0.25).add(Attributes.FOLLOW_RANGE, 32).build();
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, MAX_HEALTH)
+            .add(Attributes.MOVEMENT_SPEED, 0.25).add(Attributes.FOLLOW_RANGE, 32);
     }
 
     @Override protected void defineSynchedData() {
@@ -50,7 +49,7 @@ public final class SoulCourierEntity extends CreatureEntity {
         entityData.define(OPEN, false);
     }
 
-    @Override public void readAdditionalSaveData(CompoundNBT tag) {
+    @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         // Saved prototype mobs and soul snapshots still carry the old 20-HP attribute.
         var health = getAttribute(Attributes.MAX_HEALTH);
@@ -68,19 +67,19 @@ public final class SoulCourierEntity extends CreatureEntity {
             @Override public void start() { navigation.stop(); }
             @Override public void tick() { navigation.stop(); }
         });
-        goalSelector.addGoal(0, new SwimGoal(this));
-        goalSelector.addGoal(6, new LookAtGoal(this, PlayerEntity.class, 8));
-        goalSelector.addGoal(7, new LookRandomlyGoal(this));
+        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8));
+        goalSelector.addGoal(7, new RandomLookAroundGoal(this));
     }
 
-    @Override protected ActionResultType mobInteract(PlayerEntity player, Hand hand) {
-        if (!isAlive()) return ActionResultType.PASS;
+    @Override protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (!isAlive()) return InteractionResult.PASS;
         if (!level.isClientSide) {
-            player.openMenu(new SimpleNamedContainerProvider(
+            player.openMenu(new SimpleMenuProvider(
                 (id, inventory, user) -> new SoulCourierContainer(id, inventory, this),
-                new TranslationTextComponent("container.enderchest")));
+                new TranslatableComponent("container.enderchest")));
         }
-        return ActionResultType.sidedSuccess(level.isClientSide);
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     public void startViewing() {
@@ -100,11 +99,10 @@ public final class SoulCourierEntity extends CreatureEntity {
     @Override public void tick() {
         super.tick();
         previousLid = lid;
-        lid = MathHelper.clamp(lid + (entityData.get(OPEN) ? 0.1f : -0.1f), 0, 1);
+        lid = Mth.clamp(lid + (entityData.get(OPEN) ? 0.1f : -0.1f), 0, 1);
     }
 
-    public float lidProgress(float partialTick) { return MathHelper.lerp(partialTick, previousLid, lid); }
+    public float lidProgress(float partialTick) { return Mth.lerp(partialTick, previousLid, lid); }
     @Override public boolean canAttack(LivingEntity target) { return false; }
     @Override public boolean removeWhenFarAway(double distance) { return false; }
-    @Override public IPacket<?> getAddEntityPacket() { return NetworkHooks.getEntitySpawningPacket(this); }
 }

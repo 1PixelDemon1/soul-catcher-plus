@@ -1,55 +1,46 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.loot;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonSyntaxException;
 import dev.soulcatcherplus.SoulCatcherPlus;
-import java.util.List;
-import net.minecraft.item.ItemStack;
-import net.minecraft.loot.LootContext;
-import net.minecraft.loot.conditions.ILootCondition;
-import net.minecraft.util.JSONUtils;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.world.World;
-import net.minecraftforge.common.loot.GlobalLootModifierSerializer;
-import net.minecraftforge.common.loot.LootModifier;
-import net.minecraftforge.fml.RegistryObject;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.fabricmc.fabric.api.loot.v1.event.LootTableLoadingCallback;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 
-/** Additive, one-roll reward for root chest loot tables, including standard modded chest paths. */
-public final class ForgottenSoulLoot extends LootModifier {
-    public static final DeferredRegister<GlobalLootModifierSerializer<?>> SERIALIZERS =
-        DeferredRegister.create(ForgeRegistries.LOOT_MODIFIER_SERIALIZERS, SoulCatcherPlus.ID);
-    public static final RegistryObject<Serializer> FORGOTTEN_SOULS = SERIALIZERS.register("forgotten_souls", Serializer::new);
-    private final float chance;
+public final class ForgottenSoulLoot {
+    private ForgottenSoulLoot() {}
 
-    private ForgottenSoulLoot(ILootCondition[] conditions, float chance) {
-        super(conditions);
-        if (!Float.isFinite(chance) || chance < 0 || chance > 1)
-            throw new JsonSyntaxException("Forgotten soul chest chance must be between 0 and 1");
-        this.chance = chance;
+    public static void register() {
+        LootTableLoadingCallback.EVENT.register((resources, tables, id, builder, setter) -> {
+            if (!id.getPath().startsWith("chests/")) return;
+            builder.withPool(LootPool.lootPool()
+                .when(LootItemRandomChanceCondition.randomChance(.02f))
+                .add(LootItem.lootTableItem(SoulCatcherPlus.FORGOTTEN_SOUL_SCROLL.get())
+                    .apply(() -> new ForgottenScrollFunction())));
+        });
     }
 
-    @Override protected List<ItemStack> doApply(List<ItemStack> loot, LootContext context) {
-        if (context.getQueriedLootTableId().getPath().startsWith("chests/")
-                && context.getRandom().nextFloat() < chance) {
-            boolean overworld = context.getLevel().dimension().equals(World.OVERWORLD);
-            ItemStack scroll = SoulCatcherPlus.FORGOTTEN_SOUL_SCROLL.get().chestLoot(context.getRandom(), overworld);
-            if (!scroll.isEmpty()) loot.add(scroll);
-        }
-        return loot;
-    }
-
-    public static final class Serializer extends GlobalLootModifierSerializer<ForgottenSoulLoot> {
-        @Override public ForgottenSoulLoot read(ResourceLocation id, JsonObject json, ILootCondition[] conditions) {
-            return new ForgottenSoulLoot(conditions, JSONUtils.getAsFloat(json, "chance"));
+    private static final class ForgottenScrollFunction implements net.minecraft.world.level.storage.loot.functions.LootItemFunction {
+        @Override public net.minecraft.world.item.ItemStack apply(net.minecraft.world.item.ItemStack stack,
+                net.minecraft.world.level.storage.loot.LootContext context) {
+            return SoulCatcherPlus.FORGOTTEN_SOUL_SCROLL.get().chestLoot(context.getRandom(),
+                context.getLevel().dimension().equals(Level.OVERWORLD));
         }
 
-        @Override public JsonObject write(ForgottenSoulLoot modifier) {
-            JsonObject json = makeConditions(modifier.conditions);
-            json.addProperty("chance", modifier.chance);
-            return json;
+        @Override public net.minecraft.world.level.storage.loot.functions.LootItemFunctionType getType() {
+            return TYPE;
         }
     }
+
+    private static final net.minecraft.world.level.storage.loot.functions.LootItemFunctionType TYPE =
+        net.minecraft.core.Registry.register(net.minecraft.core.Registry.LOOT_FUNCTION_TYPE,
+            new net.minecraft.resources.ResourceLocation(SoulCatcherPlus.ID, "forgotten_scroll"),
+            new net.minecraft.world.level.storage.loot.functions.LootItemFunctionType(
+                new net.minecraft.world.level.storage.loot.Serializer<ForgottenScrollFunction>() {
+                    public void serialize(com.google.gson.JsonObject json, ForgottenScrollFunction function, com.google.gson.JsonSerializationContext context) {}
+                    public ForgottenScrollFunction deserialize(com.google.gson.JsonObject json, com.google.gson.JsonDeserializationContext context) {
+                        return new ForgottenScrollFunction();
+                    }
+                }));
 }

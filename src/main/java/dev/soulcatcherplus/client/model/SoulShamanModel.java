@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.client.model;
 
-import com.mojang.blaze3d.matrix.MatrixStack;
-import com.mojang.blaze3d.vertex.IVertexBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.soulcatcherplus.SoulCatcherPlus;
 import dev.soulcatcherplus.entity.SoulShamanEntity;
 import java.util.Map;
-import net.minecraft.client.renderer.entity.model.EntityModel;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 
 /** The approved cuboid model, retaining its authored dimensions, materials and pivots. */
 public final class SoulShamanModel extends EntityModel<SoulShamanEntity> {
@@ -50,9 +50,9 @@ public final class SoulShamanModel extends EntityModel<SoulShamanEntity> {
 
     @Override public void setupAnim(SoulShamanEntity shaman, float swing, float amount,
             float age, float yaw, float pitch) {
-        head.rx = -MathHelper.clamp(pitch, -12, 12);
-        head.ry = MathHelper.clamp(yaw, -25, 25);
-        float bob = MathHelper.sin(age * 0.1f);
+        head.rx = -Mth.clamp(pitch, -12, 12);
+        head.ry = Mth.clamp(yaw, -25, 25);
+        float bob = Mth.sin(age * 0.1f);
         hover = bob * 0.02f;
         for (int i = 0; i < hems.length; i++) {
             CuboidModelPart<Material> hem = hems[i];
@@ -75,20 +75,20 @@ public final class SoulShamanModel extends EntityModel<SoulShamanEntity> {
         staff.rx = -8 * raise;
         staff.ry = 12 * sweep * direction;
         staff.rz = -10 * raise * direction;
-        if (charm != null) charm.rx = MathHelper.sin(age * 0.15f) * 3 + 8 * sweep;
+        if (charm != null) charm.rx = Mth.sin(age * 0.15f) * 3 + 8 * sweep;
     }
 
     private static float smooth(float progress) {
-        float t = MathHelper.clamp(progress, 0, 1);
+        float t = Mth.clamp(progress, 0, 1);
         return t * t * (3 - 2 * t);
     }
 
-    @Override public void renderToBuffer(MatrixStack pose, IVertexBuilder buffer, int light,
+    @Override public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light,
             int overlay, float red, float green, float blue, float alpha) {
         render(Material.CLOTH, pose, buffer, light, overlay, red, green, blue, alpha);
     }
 
-    public void render(Material material, MatrixStack pose, IVertexBuilder buffer, int light,
+    public void render(Material material, PoseStack pose, VertexConsumer buffer, int light,
             int overlay, float red, float green, float blue, float alpha) {
         pose.pushPose();
         pose.translate(0, 1.5 - hover, 0);

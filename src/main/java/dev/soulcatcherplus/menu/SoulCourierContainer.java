@@ -2,27 +2,27 @@
 package dev.soulcatcherplus.menu;
 
 import dev.soulcatcherplus.entity.SoulCourierEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.container.ChestContainer;
-import net.minecraft.inventory.container.ContainerType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.MenuType;
 
 /** Server-only menu using the vanilla 27-slot client screen and the visitor's own storage. */
-public final class SoulCourierContainer extends ChestContainer {
+public final class SoulCourierContainer extends ChestMenu {
     private final SoulCourierEntity courier;
     private boolean closed;
 
-    public SoulCourierContainer(int id, PlayerInventory inventory, SoulCourierEntity courier) {
-        super(ContainerType.GENERIC_9x3, id, inventory, inventory.player.getEnderChestInventory(), 3);
+    public SoulCourierContainer(int id, Inventory inventory, SoulCourierEntity courier) {
+        super(MenuType.GENERIC_9x3, id, inventory, inventory.player.getEnderChestInventory(), 3);
         this.courier = courier;
         courier.startViewing();
     }
 
-    @Override public boolean stillValid(PlayerEntity player) {
+    @Override public boolean stillValid(Player player) {
         return courier.isAlive() && player.level == courier.level && player.distanceToSqr(courier) <= 64;
     }
 
-    @Override public void removed(PlayerEntity player) {
+    @Override public void removed(Player player) {
         if (closed) return;
         closed = true;
         super.removed(player);

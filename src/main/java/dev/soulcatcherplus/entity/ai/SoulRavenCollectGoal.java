@@ -11,13 +11,13 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.ai.goal.Goal;
-import net.minecraft.entity.item.ItemEntity;
-import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 
 /** Bounded batches of real pickups; all searches stay in loaded chunks. */
 public final class SoulRavenCollectGoal extends Goal {
@@ -28,7 +28,7 @@ public final class SoulRavenCollectGoal extends Goal {
     private static final int SWEEP_INTERVAL = 5;
     private final SoulRavenEntity raven;
     private final Map<UUID, Long> ignoredUntil = new HashMap<>();
-    private ServerPlayerEntity owner;
+    private ServerPlayer owner;
     private BlockPos pylon;
     private Entity target;
     private long nextSearch, tripDeadline, returnDeadline, nextSweep;
@@ -67,8 +67,8 @@ public final class SoulRavenCollectGoal extends Goal {
 
     @Override public void tick() {
         long now = raven.level.getGameTime();
-        Vector3d anchor = pylon == null ? owner.position() : Vector3d.atCenterOf(pylon);
-        Vector3d home = pylon == null ? SoulRavenEntity.shoulderPosition(owner, 1) : anchor.add(0, 1.2, 0);
+        Vec3 anchor = pylon == null ? owner.position() : Vec3.atCenterOf(pylon);
+        Vec3 home = pylon == null ? SoulRavenEntity.shoulderPosition(owner, 1) : anchor.add(0, 1.2, 0);
         if (raven.isPerched() || target != null) returnDeadline = now + TRIP_TIMEOUT;
         if (raven.position().distanceToSqr(anchor) > 32 * 32 || now >= returnDeadline) {
             target = null;
@@ -81,14 +81,14 @@ public final class SoulRavenCollectGoal extends Goal {
             if (raven.position().distanceToSqr(anchor) <= DELIVERY_RANGE * DELIVERY_RANGE) {
                 if (pylon == null) deliver(now);
                 else {
-                    Vector3d drop = RavenPylonDrop.find(raven.level, pylon);
+                    Vec3 drop = RavenPylonDrop.find(raven.level, pylon);
                     if (drop != null) deliverToPylon(drop, now);
                     restNearPylon(home);
                 }
             }
             else {
                 collectNearby(now);
-                Vector3d destination = pylon == null ? anchor.add(0, 1.3, 0) : home;
+                Vec3 destination = pylon == null ? anchor.add(0, 1.3, 0) : home;
                 flyTo(destination.x, destination.y, destination.z, RETURN_SPEED);
             }
             return;
@@ -113,7 +113,7 @@ public final class SoulRavenCollectGoal extends Goal {
         if (now >= nextSearch && (pylon != null || !owner.isSpectator())) {
             nextSearch = now + SEARCH_INTERVAL;
             ignoredUntil.values().removeIf(until -> until <= now);
-            AxisAlignedBB search = pylon == null ? owner.getBoundingBox() : new AxisAlignedBB(pylon);
+            AABB search = pylon == null ? owner.getBoundingBox() : new AABB(pylon);
             if (pylon == null || RavenPylonDrop.find(raven.level, pylon) != null) {
                 Class<? extends Entity> pickupType = pylon == null ? Entity.class : ItemEntity.class;
                 target = raven.level.getEntitiesOfClass(pickupType, search.inflate(SEARCH_RANGE), entity -> available(entity, now))
@@ -136,7 +136,7 @@ public final class SoulRavenCollectGoal extends Goal {
                 || ignoredUntil.getOrDefault(entity.getUUID(), 0L) > now) return false;
         if (pylon != null) {
             return entity instanceof ItemEntity item && pickupReady(item, CompanionBrain.owner(raven))
-                && item.position().distanceToSqr(Vector3d.atCenterOf(pylon)) <= SEARCH_RANGE * SEARCH_RANGE
+                && item.position().distanceToSqr(Vec3.atCenterOf(pylon)) <= SEARCH_RANGE * SEARCH_RANGE
                 && !RavenPylonDrop.inStockpile(pylon, item.blockPosition());
         }
         if (entity.distanceToSqr(owner) > SEARCH_RANGE * SEARCH_RANGE) return false;
@@ -175,7 +175,7 @@ public final class SoulRavenCollectGoal extends Goal {
         nextSearch = now + 10;
     }
 
-    private void deliverToPylon(Vector3d drop, long now) {
+    private void deliverToPylon(Vec3 drop, long now) {
         for (Entity cargo : new ArrayList<>(raven.getPassengers())) {
             if (!raven.releaseCargo(cargo) || !cargo.isAlive()) continue;
             cargo.setPos(drop.x, drop.y, drop.z);
@@ -184,11 +184,11 @@ public final class SoulRavenCollectGoal extends Goal {
         nextSearch = now + 10;
     }
 
-    private boolean canRestAt(Vector3d home) {
+    private boolean canRestAt(Vec3 home) {
         return raven.level.noCollision(raven, raven.getBoundingBox().move(home.subtract(raven.position())));
     }
 
-    private void restNearPylon(Vector3d home) {
+    private void restNearPylon(Vec3 home) {
         if (raven.isPerched()) return;
         if (raven.position().distanceToSqr(home) < 1.2 * 1.2 && canRestAt(home)) {
             raven.setPos(home.x, home.y, home.z);

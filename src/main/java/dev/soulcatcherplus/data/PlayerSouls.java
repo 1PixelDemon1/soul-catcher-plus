@@ -7,10 +7,10 @@ import java.util.Map;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.nbt.ListNBT;
-import net.minecraft.nbt.StringNBT;
-import net.minecraft.nbt.INBT;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 
 public final class PlayerSouls {
     public static final int MAX_ENTRIES = 4096;
@@ -40,22 +40,22 @@ public final class PlayerSouls {
             selected = entries.isEmpty() ? null : entries.keySet().iterator().next();
         return true;
     }
-    public CompoundNBT save() {
-        CompoundNBT tag = new CompoundNBT();
+    public CompoundTag save() {
+        CompoundTag tag = new CompoundTag();
         tag.putBoolean("CommandMode", commandMode);
         tag.putBoolean("Group", commandGroup);
         tag.putString("SummonOrder", summonOrder.name());
         tag.put("Appearance", appearance.save());
         if (selected != null) tag.putUUID("Selected", selected);
-        ListNBT list = new ListNBT();
+        ListTag list = new ListTag();
         entries.values().forEach(entry -> list.add(entry.save()));
         tag.put("Souls", list);
-        ListNBT favorites = new ListNBT();
-        favoriteTypes.stream().sorted().forEach(type -> favorites.add(StringNBT.valueOf(type)));
+        ListTag favorites = new ListTag();
+        favoriteTypes.stream().sorted().forEach(type -> favorites.add(StringTag.valueOf(type)));
         tag.put("Favorites", favorites);
         return tag;
     }
-    public static PlayerSouls load(CompoundNBT tag) {
+    public static PlayerSouls load(CompoundTag tag) {
         PlayerSouls data = new PlayerSouls();
         data.commandMode = tag.getBoolean("CommandMode");
         data.commandGroup = tag.getBoolean("Group");
@@ -63,12 +63,12 @@ public final class PlayerSouls {
         data.appearance = SoulAppearance.load(tag.getCompound("Appearance"));
         if (tag.hasUUID("Selected")) data.selected = tag.getUUID("Selected");
         Set<String> ownedTypes = new HashSet<>();
-        for (INBT raw : tag.getList("Souls", 10)) {
-            SoulEntry entry = SoulEntry.load((CompoundNBT) raw);
+        for (Tag raw : tag.getList("Souls", 10)) {
+            SoulEntry entry = SoulEntry.load((CompoundTag) raw);
             data.entries.put(entry.id, entry);
             ownedTypes.add(entry.entityType);
         }
-        for (INBT raw : tag.getList("Favorites", net.minecraftforge.common.util.Constants.NBT.TAG_STRING)) {
+        for (Tag raw : tag.getList("Favorites", 8)) {
             String type = SoulEntry.currentType(raw.getAsString());
             if (ownedTypes.contains(type)) data.favoriteTypes.add(type);
         }

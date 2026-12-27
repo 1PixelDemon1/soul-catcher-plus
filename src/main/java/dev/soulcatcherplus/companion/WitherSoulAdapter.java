@@ -3,18 +3,18 @@ package dev.soulcatcherplus.companion;
 
 import dev.soulcatcherplus.api.SoulAdapter;
 import java.util.EnumSet;
-import net.minecraft.entity.MobEntity;
-import net.minecraft.entity.ai.goal.Goal;
-import net.minecraft.entity.boss.WitherEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
 
 /** Retain native skull attacks and defenses, with the owner's orders deciding every target. */
 public final class WitherSoulAdapter implements SoulAdapter {
-    @Override public void configureCompanion(MobEntity mob) {
+    @Override public void configureCompanion(Mob mob) {
         LegacyGoals.clear(mob.targetSelector);
         LegacyGoals.all(mob.goalSelector).filter(goal -> goal instanceof FlightHoldGoal)
             .collect(com.google.common.collect.ImmutableList.toImmutableList()).forEach(mob.goalSelector::removeGoal);
         mob.goalSelector.addGoal(0, new FlightHoldGoal(mob));
-        WitherEntity wither = (WitherEntity) mob;
+        WitherBoss wither = (WitherBoss) mob;
         wither.setInvulnerableTicks(0);
         wither.setNoGravity(true);
         for (int head = 0; head < 3; head++) wither.setAlternativeTarget(head, 0);
@@ -22,8 +22,8 @@ public final class WitherSoulAdapter implements SoulAdapter {
 
     /** Keep idle walking/ground navigation from fighting the custom flight controller. */
     private static final class FlightHoldGoal extends Goal {
-        private final MobEntity mob;
-        FlightHoldGoal(MobEntity mob) {
+        private final Mob mob;
+        FlightHoldGoal(Mob mob) {
             this.mob = mob;
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
         }

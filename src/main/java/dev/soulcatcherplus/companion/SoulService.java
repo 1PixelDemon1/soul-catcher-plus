@@ -10,40 +10,38 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.world.server.ServerWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.MobEntity;
-import net.minecraft.util.math.vector.Vector3d;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.Vec3;
 
 public final class SoulService {
-    public static PlayerSouls data(ServerPlayerEntity player) { return SoulLedger.get(player.server).player(player.getUUID()); }
-    public static void changed(ServerPlayerEntity player) { SoulLedger.get(player.server).setDirty(); }
-    public static void message(ServerPlayerEntity player, String key, Object... args) {
-        player.displayClientMessage(new net.minecraft.util.text.TranslationTextComponent("message.soulcatcherplus." + key, args), true);
+    public static PlayerSouls data(ServerPlayer player) { return SoulLedger.get(player.server).player(player.getUUID()); }
+    public static void changed(ServerPlayer player) { SoulLedger.get(player.server).setDirty(); }
+    public static void message(ServerPlayer player, String key, Object... args) {
+        player.displayClientMessage(new net.minecraft.network.chat.TranslatableComponent("message.soulcatcherplus." + key, args), true);
     }
-    public static boolean holdsScythe(ServerPlayerEntity player) {
+    public static boolean holdsScythe(ServerPlayer player) {
         return SoulMedium.baseSlots(player) > 0;
     }
     /** Shared equipment-only limit; querying it does not scan the player's soul collection. */
-    public static int summonLimit(ServerPlayerEntity player) {
+    public static int summonLimit(ServerPlayer player) {
         int baseSlots = SoulMedium.baseSlots(player);
         if (baseSlots == 0 || baseSlots == SummonRules.UNLIMITED_SLOTS) return baseSlots;
         return baseSlots + SoulEnchantments.additionalSlots(player);
     }
-    public static SummonRules.Context summonContext(ServerPlayerEntity player, SoulCages.Pool pool) {
+    public static SummonRules.Context summonContext(ServerPlayer player, SoulCages.Pool pool) {
         return SummonRules.context(data(player), summonLimit(player),
             pool.energy(), pool.capacity(), player.server.overworld().getGameTime());
     }
-    public static void summon(ServerPlayerEntity player, UUID id) {
+    public static void summon(ServerPlayer player, UUID id) {
         PlayerSouls collection = data(player);
         SoulEntry entry = collection.entries.get(id);
         if (entry == null) return;
@@ -63,10 +61,10 @@ public final class SoulService {
             }
             return;
         }
-        EntityType<?> type = ForgeRegistries.ENTITIES.getValue(new ResourceLocation(entry.entityType));
+        EntityType<?> type = net.minecraft.core.Registry.ENTITY_TYPE.getOptional(new ResourceLocation(entry.entityType)).orElse(null);
         if (type == null) { message(player, "missing_mod"); return; }
         Entity created = type.create(player.getLevel());
-        if (!(created instanceof MobEntity mob)) { message(player, "unsupported"); return; }
+        if (!(created instanceof Mob mob)) { message(player, "unsupported"); return; }
         SoulCages.Payment payment = null;
         boolean completed = false;
         try {
@@ -75,15 +73,15 @@ public final class SoulService {
             mob.setUUID(UUID.randomUUID());
             mob.setHealth(mob.getMaxHealth()); mob.deathTime = 0;
             mob.setPersistenceRequired(); mob.setCanPickUpLoot(false);
-            mob.getPersistentData().putUUID(CompanionBrain.OWNER, player.getUUID());
-            mob.getPersistentData().putUUID(CompanionBrain.ENTRY, entry.id);
+            dev.soulcatcherplus.SoulData.of(mob).putUUID(CompanionBrain.OWNER, player.getUUID());
+            dev.soulcatcherplus.SoulData.of(mob).putUUID(CompanionBrain.ENTRY, entry.id);
             setOrder(player, mob, SoulAdapters.get(mob).usesStandardBrain(mob)
                 ? collection.summonOrder : CompanionBrain.Mode.FOLLOW);
             SoulAdapters.get(mob).prepareSummon(mob, player);
             SoulAdapters.get(mob).configureCompanion(mob);
             SoulBossBars.suppress(mob);
             if (!place(mob, player)) { message(player, "no_space"); return; }
-            if (MinecraftForge.EVENT_BUS.post(new SoulEvent.Summon(player, mob))) return;
+            if (SoulEvent.cancelled(new SoulEvent.Summon(player, mob))) return;
             SoulNames.update(mob, player);
             // Charge only after integrations approve, before join callbacks can use the companion.
             payment = SoulCages.trySpend(player, entry.cost);
@@ -104,7 +102,7 @@ public final class SoulService {
             completed = true;
         } catch (RuntimeException error) {
             entry.activeEntity = null; entry.dimension = "";
-            if (created.isAddedToWorld()) created.remove();
+            if ((created.level.getEntity(created.getId()) == created)) created.remove();
             SoulMinions.dismiss(player.server, created.getUUID());
             org.apache.logging.log4j.LogManager.getLogger().error("Unable to summon {}", entry.entityType, error);
             message(player, "unsupported");
@@ -112,9 +110,9 @@ public final class SoulService {
             if (!completed && payment != null) payment.refund();
         }
     }
-    private static boolean place(MobEntity mob, ServerPlayerEntity player) {
-        Vector3d ahead = player.position().add(player.getLookAngle().multiply(3, 0, 3));
-        Vector3d destination = SoulPlacement.findForSummon(mob, player, ahead);
+    private static boolean place(Mob mob, ServerPlayer player) {
+        Vec3 ahead = player.position().add(player.getLookAngle().multiply(3, 0, 3));
+        Vec3 destination = SoulPlacement.findForSummon(mob, player, ahead);
         if (destination == null) return false;
         mob.moveTo(destination.x, destination.y, destination.z, player.yRot, 0);
         return true;
@@ -123,7 +121,7 @@ public final class SoulService {
     public static void recall(MinecraftServer server, SoulEntry entry) {
         recall(server, entry, null);
     }
-    private static void recall(MinecraftServer server, SoulEntry entry, ServerPlayerEntity ownerHint) {
+    private static void recall(MinecraftServer server, SoulEntry entry, ServerPlayer ownerHint) {
         if (entry.activeEntity == null) return;
         SoulLedger ledger = SoulLedger.get(server);
         UUID active = entry.activeEntity;
@@ -131,17 +129,17 @@ public final class SoulService {
         // Invalidate before adapter callbacks, so repeated/reentrant recalls cannot refund twice.
         ledger.setDirty();
         // Unloaded entities are invalidated now and discarded when their chunk loads.
-        for (ServerWorld level : server.getAllLevels()) {
+        for (ServerLevel level : server.getAllLevels()) {
             Entity entity = level.getEntity(active);
-            if (!(entity instanceof MobEntity mob) || !CompanionBrain.isSoul(mob)
-                    || !mob.getPersistentData().hasUUID(CompanionBrain.ENTRY)
-                    || !entry.id.equals(mob.getPersistentData().getUUID(CompanionBrain.ENTRY))) continue;
+            if (!(entity instanceof Mob mob) || !CompanionBrain.isSoul(mob)
+                    || !dev.soulcatcherplus.SoulData.of(mob).hasUUID(CompanionBrain.ENTRY)
+                    || !entry.id.equals(dev.soulcatcherplus.SoulData.of(mob).getUUID(CompanionBrain.ENTRY))) continue;
             UUID ownerId = CompanionBrain.owner(mob);
             PlayerSouls collection = ledger.player(ownerId);
             if (collection.entries.get(entry.id) != entry) continue;
             // Capture current HP before an integration's cleanup can change the mob.
             int refund = mob.isAlive() ? SoulBalance.recallEnergy(mob.getHealth()) : 0;
-            ServerPlayerEntity owner = ownerHint != null && ownerHint.getUUID().equals(ownerId)
+            ServerPlayer owner = ownerHint != null && ownerHint.getUUID().equals(ownerId)
                 ? ownerHint : server.getPlayerList().getPlayer(ownerId);
             try {
                 if (owner != null) SoulAdapters.get(mob).onRecall(mob, owner);
@@ -155,12 +153,12 @@ public final class SoulService {
         }
         SoulMinions.dismiss(server, active);
     }
-    public static void recallAll(ServerPlayerEntity player) {
+    public static void recallAll(ServerPlayer player) {
         data(player).entries.values().forEach(e -> recall(player.server, e, player));
         changed(player);
     }
     /** The supplied ID is resolved only in this player's collection, never in another player's data. */
-    public static void forgetForm(ServerPlayerEntity player, UUID id) {
+    public static void forgetForm(ServerPlayer player, UUID id) {
         if (!holdsScythe(player)) { message(player, "forget_scythe_needed"); return; }
         PlayerSouls collection = data(player);
         SoulEntry target = collection.entries.get(id);
@@ -171,7 +169,7 @@ public final class SoulService {
         changed(player);
         message(player, "forgotten");
     }
-    public static void command(ServerPlayerEntity player, CompanionBrain.Mode mode) {
+    public static void command(ServerPlayer player, CompanionBrain.Mode mode) {
         PlayerSouls collection = data(player);
         if (collection.commandGroup) collection.summonOrder = mode;
         collection.entries.values().stream().filter(e -> receivesCommand(collection, e))
@@ -179,47 +177,47 @@ public final class SoulService {
         changed(player);
     }
     /** Address the whole owned group without changing the collection's saved command scope. */
-    public static void commandAll(ServerPlayerEntity player, CompanionBrain.Mode mode) {
+    public static void commandAll(ServerPlayer player, CompanionBrain.Mode mode) {
         data(player).entries.values().forEach(entry -> applyCommand(player, entry, mode));
         changed(player);
     }
     /** Address one owned entry without changing the collection's selected species or group scope. */
-    public static void commandOne(ServerPlayerEntity player, UUID id, CompanionBrain.Mode mode) {
+    public static void commandOne(ServerPlayer player, UUID id, CompanionBrain.Mode mode) {
         SoulEntry entry = data(player).entries.get(id);
         if (entry != null && applyCommand(player, entry, mode)) changed(player);
     }
     /** Collection orders follow the selected-species / whole-group scope. */
-    public static void teleport(ServerPlayerEntity player) {
+    public static void teleport(ServerPlayer player) {
         PlayerSouls collection = data(player);
         teleportEntries(player, entry -> receivesCommand(collection, entry));
     }
     /** Wheel orders never alter the saved collection selection or scope. */
-    public static void teleportAll(ServerPlayerEntity player) {
+    public static void teleportAll(ServerPlayer player) {
         teleportEntries(player, entry -> true);
     }
-    public static void teleportOne(ServerPlayerEntity player, UUID id) {
+    public static void teleportOne(ServerPlayer player, UUID id) {
         teleportEntries(player, entry -> entry.id.equals(id));
     }
-    private static final Map<ServerPlayerEntity, PendingTeleport> TELEPORTS = new WeakHashMap<>();
+    private static final Map<ServerPlayer, PendingTeleport> TELEPORTS = new WeakHashMap<>();
 
     private static final class PendingTeleport {
-        Vector3d origin;
+        Vec3 origin;
         final ResourceLocation dimension;
         HashSet<UUID> retry;
         int attempts;
 
-        PendingTeleport(ServerPlayerEntity player) {
+        PendingTeleport(ServerPlayer player) {
             dimension = player.getLevel().dimension().location();
         }
     }
 
-    public static void beforeTeleport(ServerPlayerEntity player) {
+    public static void beforeTeleport(ServerPlayer player) {
         PendingTeleport pending = TELEPORTS.computeIfAbsent(player, PendingTeleport::new);
         if (pending.origin == null) pending.origin = player.position();
     }
 
     /** Check the final position after possible rollbacks. Small corrections and dismounts stay within follow range. */
-    public static void tickTeleport(ServerPlayerEntity player) {
+    public static void tickTeleport(ServerPlayer player) {
         PendingTeleport pending = TELEPORTS.remove(player);
         if (pending == null || !player.isAlive() || player.isSpectator() || player.isChangingDimension()
                 || !pending.dimension.equals(player.getLevel().dimension().location())) return;
@@ -233,7 +231,7 @@ public final class SoulService {
         HashSet<UUID> failed = new HashSet<>();
         for (SoulEntry entry : data(player).entries.values()) {
             if (entry.activeEntity == null || pending.retry != null && !pending.retry.contains(entry.activeEntity)) continue;
-            MobEntity mob = activeMob(player, entry);
+            Mob mob = activeMob(player, entry);
             if (mob == null || !CompanionBrain.followsOwner(CompanionBrain.mode(mob))) continue;
             if (!moveCompanion(player, mob)) failed.add(entry.activeEntity);
         }
@@ -244,38 +242,38 @@ public final class SoulService {
         }
     }
 
-    private static boolean moveCompanion(ServerPlayerEntity player, MobEntity mob) {
+    private static boolean moveCompanion(ServerPlayer player, Mob mob) {
         if (!CompanionBrain.teleportToOwner(mob, player)) return false;
         mob.setTarget(null);
         mob.getNavigation().stop();
         return true;
     }
 
-    private static void teleportEntries(ServerPlayerEntity player, java.util.function.Predicate<SoulEntry> selected) {
+    private static void teleportEntries(ServerPlayer player, java.util.function.Predicate<SoulEntry> selected) {
         if (!holdsScythe(player)) { message(player, "teleport_scythe_needed"); return; }
         int moved = 0, failed = 0;
         for (SoulEntry entry : data(player).entries.values()) {
             if (entry.activeEntity == null || !selected.test(entry)) continue;
-            MobEntity mob = activeMob(player, entry);
+            Mob mob = activeMob(player, entry);
             if (mob == null || !moveCompanion(player, mob)) { failed++; continue; }
             if (CompanionBrain.mode(mob) == CompanionBrain.Mode.GUARD)
-                mob.getPersistentData().putLong("scp_guard", mob.blockPosition().asLong());
+                dev.soulcatcherplus.SoulData.of(mob).putLong("scp_guard", mob.blockPosition().asLong());
             moved++;
         }
         if (failed > 0) message(player, "teleport_partial", moved, failed);
         else if (moved > 0) message(player, "teleported", moved);
     }
     /** Resolve canonical ownership without loading a chunk for a menu request. */
-    public static MobEntity activeMob(ServerPlayerEntity player, SoulEntry entry) {
+    public static Mob activeMob(ServerPlayer player, SoulEntry entry) {
         Entity entity = entry.activeEntity == null ? null : player.getLevel().getEntity(entry.activeEntity);
-        if (!(entity instanceof MobEntity mob) || !mob.isAlive() || !CompanionBrain.isSoul(mob)
+        if (!(entity instanceof Mob mob) || !mob.isAlive() || !CompanionBrain.isSoul(mob)
                 || !player.getUUID().equals(CompanionBrain.owner(mob))
-                || !mob.getPersistentData().hasUUID(CompanionBrain.ENTRY)
-                || !entry.id.equals(mob.getPersistentData().getUUID(CompanionBrain.ENTRY))) return null;
+                || !dev.soulcatcherplus.SoulData.of(mob).hasUUID(CompanionBrain.ENTRY)
+                || !entry.id.equals(dev.soulcatcherplus.SoulData.of(mob).getUUID(CompanionBrain.ENTRY))) return null;
         return mob;
     }
-    private static boolean applyCommand(ServerPlayerEntity player, SoulEntry entry, CompanionBrain.Mode mode) {
-        MobEntity mob = activeMob(player, entry);
+    private static boolean applyCommand(ServerPlayer player, SoulEntry entry, CompanionBrain.Mode mode) {
+        Mob mob = activeMob(player, entry);
         if (mob == null) return false;
         if (!SoulAdapters.get(mob).usesStandardBrain(mob)) return false;
         CompanionBrain.resetReturn(mob);
@@ -284,22 +282,22 @@ public final class SoulService {
         mob.getNavigation().stop();
         return true;
     }
-    private static void setOrder(ServerPlayerEntity player, MobEntity mob, CompanionBrain.Mode mode) {
-        mob.getPersistentData().putString(CompanionBrain.MODE, mode.name());
+    private static void setOrder(ServerPlayer player, Mob mob, CompanionBrain.Mode mode) {
+        dev.soulcatcherplus.SoulData.of(mob).putString(CompanionBrain.MODE, mode.name());
         if (mode == CompanionBrain.Mode.GUARD)
-            mob.getPersistentData().putLong("scp_guard", player.blockPosition().asLong());
+            dev.soulcatcherplus.SoulData.of(mob).putLong("scp_guard", player.blockPosition().asLong());
     }
-    public static void attack(ServerPlayerEntity player, LivingEntity target) {
+    public static void attack(ServerPlayer player, LivingEntity target) {
         PlayerSouls collection = data(player);
         collection.entries.values().stream().filter(e -> receivesCommand(collection, e))
             .filter(e -> e.activeEntity != null).forEach(e -> {
                 Entity entity = player.getLevel().getEntity(e.activeEntity);
-                if (entity instanceof MobEntity mob && CompanionBrain.canAttack(mob, target)) {
-                    mob.getPersistentData().putString(CompanionBrain.MODE, "FOLLOW"); mob.setTarget(target);
+                if (entity instanceof Mob mob && CompanionBrain.canAttack(mob, target)) {
+                    dev.soulcatcherplus.SoulData.of(mob).putString(CompanionBrain.MODE, "FOLLOW"); mob.setTarget(target);
                 }
             });
     }
-    public static void open(ServerPlayerEntity player) { SoulNetwork.open(player); }
+    public static void open(ServerPlayer player) { SoulNetwork.open(player); }
     private static boolean receivesCommand(PlayerSouls collection, SoulEntry entry) {
         SoulEntry selected = collection.entries.get(collection.selected);
         return collection.commandGroup || (selected != null && selected.entityType.equals(entry.entityType));

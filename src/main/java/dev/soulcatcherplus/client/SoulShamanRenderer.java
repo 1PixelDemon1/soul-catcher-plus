@@ -1,28 +1,28 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.client;
 
-import com.mojang.blaze3d.matrix.MatrixStack;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.soulcatcherplus.SoulCatcherPlus;
 import dev.soulcatcherplus.client.model.SoulShamanModel;
 import dev.soulcatcherplus.client.model.SoulShamanModel.Material;
 import dev.soulcatcherplus.entity.SoulShamanEntity;
-import net.minecraft.client.renderer.IRenderTypeBuffer;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.EntityRendererManager;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.client.renderer.entity.layers.LayerRenderer;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.resources.ResourceLocation;
 
 public final class SoulShamanRenderer extends MobRenderer<SoulShamanEntity, SoulShamanModel> {
     private static final Material[] MATERIALS = Material.values();
     private static final ResourceLocation MIKU_TEXTURE = new ResourceLocation(SoulCatcherPlus.ID, "textures/entity/soul_shaman_miku.png");
     private final SoulShamanModel miku = new SoulShamanModel(true);
 
-    public SoulShamanRenderer(EntityRendererManager manager) {
+    public SoulShamanRenderer(EntityRenderDispatcher manager) {
         super(manager, new SoulShamanModel(false), 0.3f);
-        addLayer(new LayerRenderer<SoulShamanEntity, SoulShamanModel>(this) {
-            @Override public void render(MatrixStack pose, IRenderTypeBuffer buffers, int light,
+        addLayer(new RenderLayer<SoulShamanEntity, SoulShamanModel>(this) {
+            @Override public void render(PoseStack pose, MultiBufferSource buffers, int light,
                     SoulShamanEntity shaman, float swing, float amount, float partialTick,
                     float age, float yaw, float pitch) {
                 if (shaman.isInvisible()) return;
@@ -46,7 +46,7 @@ public final class SoulShamanRenderer extends MobRenderer<SoulShamanEntity, Soul
     }
 
     @Override public void render(SoulShamanEntity shaman, float yaw, float partialTick,
-            MatrixStack pose, IRenderTypeBuffer buffers, int light) {
+            PoseStack pose, MultiBufferSource buffers, int light) {
         SoulShamanModel original = model;
         if (shaman.isMiku()) model = miku;
         try { super.render(shaman, yaw, partialTick, pose, buffers, light); }

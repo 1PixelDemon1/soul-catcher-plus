@@ -3,8 +3,8 @@ package dev.soulcatcherplus.data;
 
 import dev.soulcatcherplus.api.SoulAdapters;
 import java.util.List;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 
 /** Appearance-only defaults. Custom adapters can describe their own saved forms. */
 public final class SoulVariants {
@@ -13,8 +13,8 @@ public final class SoulVariants {
         "VillagerData", "Skin", "skin", "Texture", "texture", "sex", "IsBaby", "Sheared",
         "CollarColor", "Sitting", "Angry", "PuffState", "MainGene", "HiddenGene", "powered");
 
-    public static CompoundNBT appearance(CompoundNBT snapshot) {
-        CompoundNBT result = new CompoundNBT();
+    public static CompoundTag appearance(CompoundTag snapshot) {
+        CompoundTag result = new CompoundTag();
         for (String key : APPEARANCE_KEYS) {
             if (snapshot.contains(key)) result.put(key, snapshot.get(key).copy());
         }
@@ -23,8 +23,8 @@ public final class SoulVariants {
         return result;
     }
 
-    public static CompoundNBT identity(CompoundNBT snapshot) {
-        CompoundNBT result = appearance(snapshot);
+    public static CompoundTag identity(CompoundTag snapshot) {
+        CompoundTag result = appearance(snapshot);
         // Temporary pose, anger, puffing and shearing do not unlock extra souls.
         for (String key : com.google.common.collect.ImmutableList.of("Sheared", "Sitting", "Angry", "PuffState", "CollarColor")) result.remove(key);
         if (snapshot.contains("Age")) {
@@ -34,8 +34,8 @@ public final class SoulVariants {
         return result;
     }
 
-    public static CompoundNBT preview(CompoundNBT snapshot) {
-        CompoundNBT result = appearance(snapshot);
+    public static CompoundTag preview(CompoundTag snapshot) {
+        CompoundTag result = appearance(snapshot);
         // Equipment is visible in the preview, but does not create a new variant.
         for (String key : com.google.common.collect.ImmutableList.of("HandItems", "ArmorItems", "Saddle", "SaddleItem", "DecorItem", "ArmorItem", "carriedBlockState")) {
             if (snapshot.contains(key)) result.put(key, snapshot.get(key).copy());

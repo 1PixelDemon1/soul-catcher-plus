@@ -1,21 +1,21 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.client;
 
-import com.mojang.blaze3d.matrix.MatrixStack;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.soulcatcherplus.altar.SoulAltarBlock;
 import dev.soulcatcherplus.altar.SoulAltarTile;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.IRenderTypeBuffer;
-import net.minecraft.client.renderer.model.ItemCameraTransforms;
-import net.minecraft.client.renderer.tileentity.TileEntityRenderer;
-import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
-import net.minecraft.util.math.vector.Vector3f;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.block.model.ItemTransforms;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
+import com.mojang.math.Vector3f;
 
-public final class SoulAltarRenderer extends TileEntityRenderer<SoulAltarTile> {
-    public SoulAltarRenderer(TileEntityRendererDispatcher dispatcher) { super(dispatcher); }
+public final class SoulAltarRenderer extends BlockEntityRenderer<SoulAltarTile> {
+    public SoulAltarRenderer(BlockEntityRenderDispatcher dispatcher) { super(dispatcher); }
 
-    @Override public void render(SoulAltarTile altar, float partialTick, MatrixStack pose,
-            IRenderTypeBuffer buffers, int light, int overlay) {
+    @Override public void render(SoulAltarTile altar, float partialTick, PoseStack pose,
+            MultiBufferSource buffers, int light, int overlay) {
         if (altar.getLevel() == null || (altar.cageVisual().isEmpty() && altar.trayVisual().isEmpty())) return;
         pose.pushPose();
         pose.translate(.5, 0, .5);
@@ -33,7 +33,7 @@ public final class SoulAltarRenderer extends TileEntityRenderer<SoulAltarTile> {
             pose.translate(1.5 / 16, 12.23 / 16, -4.25 / 16);
             pose.mulPose(Vector3f.XP.rotationDegrees(-90));
             pose.scale(.30f, .30f, .30f);
-            Minecraft.getInstance().getItemRenderer().renderStatic(altar.trayVisual(), ItemCameraTransforms.TransformType.FIXED,
+            Minecraft.getInstance().getItemRenderer().renderStatic(altar.trayVisual(), ItemTransforms.TransformType.FIXED,
                 light, overlay, pose, buffers);
             pose.popPose();
         }

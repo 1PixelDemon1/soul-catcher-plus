@@ -9,24 +9,17 @@ import java.lang.reflect.Modifier;
 import java.util.*;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.audio.ISound;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.SoundCategory;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.sound.PlaySoundEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.sounds.SoundSource;
 
 /** Attributes music to its entity without muting the whole music category or a mod's soundtrack. */
-@Mod.EventBusSubscriber(modid = SoulCatcherPlus.ID, value = Dist.CLIENT)
 public final class SoulMusic {
     private static final ThreadLocal<Entity> TICKING = new ThreadLocal<>();
-    private static final List<Function<ISound, Entity>> SOURCES = new ArrayList<>();
-    private static final Map<ISound, WeakReference<Entity>> PLAYING = new IdentityHashMap<>();
-    private static ClientWorld world;
+    private static final List<Function<SoundInstance, Entity>> SOURCES = new ArrayList<>();
+    private static final Map<SoundInstance, WeakReference<Entity>> PLAYING = new IdentityHashMap<>();
+    private static ClientLevel world;
     private static final ClassValue<List<Field>> ENTITY_FIELDS = new ClassValue<List<Field>>() {
         @Override protected List<Field> computeValue(Class<?> type) {
             List<Field> fields = new ArrayList<>();
@@ -42,7 +35,7 @@ public final class SoulMusic {
     };
 
     /** Register on the client thread during client setup; return null for unsupported sound instances. */
-    public static void registerSource(Function<ISound, Entity> source) { SOURCES.add(Objects.requireNonNull(source)); }
+    public static void registerSource(Function<SoundInstance, Entity> source) { SOURCES.add(Objects.requireNonNull(source)); }
     public static Entity currentEntity() { return TICKING.get(); }
 
     /** Includes passengers; finally restores the previous source even when a native tick fails. */
@@ -61,8 +54,8 @@ public final class SoulMusic {
         Entity entity = currentEntity();
         return entity != null && CompanionBrain.isSoul(entity);
     }
-    private static Entity source(ISound sound) {
-        for (Function<ISound, Entity> resolver : SOURCES) {
+    private static Entity source(SoundInstance sound) {
+        for (Function<SoundInstance, Entity> resolver : SOURCES) {
             Entity entity = resolver.apply(sound);
             if (entity != null) return entity;
         }
@@ -81,27 +74,25 @@ public final class SoulMusic {
         PLAYING.clear();
         world = client.level;
     }
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void play(PlaySoundEvent event) {
-        ISound sound = event.getResultSound();
-        if (sound == null || sound.getSource() != SoundCategory.MUSIC) return;
+    public static boolean suppress(SoundInstance sound) {
+        if (sound == null || sound.getSource() != SoundSource.MUSIC) return false;
         Minecraft client = Minecraft.getInstance();
-        if (!client.isSameThread()) return;
+        if (!client.isSameThread()) return false;
         updateWorld(client);
-        if (world == null) return;
+        if (world == null) return false;
         Entity source = source(sound);
-        if (source == null || source.level != world) return;
-        if (CompanionBrain.isSoul(source)) event.setResultSound(null);
-        else PLAYING.put(sound, new WeakReference<>(source));
+        if (source == null || source.level != world) return false;
+        if (CompanionBrain.isSoul(source)) return true;
+        PLAYING.put(sound, new WeakReference<>(source));
+        return false;
     }
-    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void tick() {
         Minecraft client = Minecraft.getInstance();
         updateWorld(client);
         // Keep only active music, not every world entity. This also handles a late ownership packet.
-        Iterator<Map.Entry<ISound, WeakReference<Entity>>> iterator = PLAYING.entrySet().iterator();
+        Iterator<Map.Entry<SoundInstance, WeakReference<Entity>>> iterator = PLAYING.entrySet().iterator();
         while (iterator.hasNext()) {
-            Map.Entry<ISound, WeakReference<Entity>> entry = iterator.next();
+            Map.Entry<SoundInstance, WeakReference<Entity>> entry = iterator.next();
             Entity entity = entry.getValue().get();
             // Shared sound objects may be reassigned to a different boss by their native controller.
             Entity currentSource = source(entry.getKey());

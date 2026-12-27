@@ -1,127 +1,49 @@
 plugins {
-    id 'java'
-    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+    id 'fabric-loom' version '1.7.4'
 }
 
-version = mod_version
 group = mod_group_id
-base { archivesName = mod_id }
-layout.buildDirectory = layout.projectDirectory.dir('build/1.16.5')
-java {
-    toolchain.languageVersion = JavaLanguageVersion.of(17)
-    withSourcesJar()
-}
-minecraft {
-    mappings channel: 'official', version: minecraft_version
-    copyIdeResources = true
+version = mod_version
+java.withSourcesJar()
+base.archivesName = 'soulcatcherplus-fabric'
+layout.buildDirectory.set(layout.projectDirectory.dir("build/fabric/${minecraft_version}"))
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+loom {
+    accessWidenerPath = file('src/main/resources/soulcatcherplus.accesswidener')
     runs {
-        configureEach {
-            workingDirectory project.file('run/1.16.5')
-            property 'forge.logging.console.level', 'info'
-            property 'mixin.env.remapRefMap', 'true'
-            property 'mixin.env.refMapRemappingFile', "${layout.buildDirectory.get().asFile}/createSrgToMcp/output.srg"
-            args '--mixin', 'soulcatcherplus.mixins.json'
-            mods {
-                "${mod_id}" { source sourceSets.main }
-            }
+        client {
+            runDir "run-client/fabric/${minecraft_version}"
+            // Offline UUIDs depend on the name. Keep the same soul owner across launches.
+            programArgs '--username', providers.gradleProperty('soulDevUsername').getOrElse('SoulTester')
         }
-        client { workingDirectory project.file('run-client/1.16.5') }
-        server { args '--nogui' }
+        server { runDir "run/fabric/${minecraft_version}" }
     }
 }
-if (project.hasProperty('gameTests')) {
-    sourceSets.main.java.srcDir 'src/qa/java'
-}
-repositories {
-    maven { url = 'https://libraries.minecraft.net' }
-    mavenCentral()
-    maven { url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
-    maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
-}
-configurations { playtestMods { transitive = false } }
+
 dependencies {
-    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
-    // Compile modern syntax to Java 8; this plugin is never a runtime dependency.
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
     annotationProcessor 'com.github.bsideup.jabel:jabel-javac-plugin:1.0.0'
-    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
     compileOnly 'com.github.bsideup.jabel:jabel-javac-plugin:1.0.0'
-    if (project.hasProperty('withTwilightForest')) {
-        runtimeOnly fg.deobf('curse.maven:the-twilight-forest-227639:3575220')
-        playtestMods 'curse.maven:the-twilight-forest-227639:3575220'
-    }
-    if (project.hasProperty('withPatchouli')) {
-        runtimeOnly fg.deobf('maven.modrinth:patchouli:1.16.4-53.3-forge')
-        playtestMods 'maven.modrinth:patchouli:1.16.4-53.3-forge'
-    }
-    if (project.hasProperty('withJei')) {
-        def jei = 'maven.modrinth:u6dRKJwZ:DM1ByGMA' // Forge 1.16.5, 7.8.1.1018
-        runtimeOnly fg.deobf(jei)
-        playtestMods jei
-    }
-    if (project.hasProperty('withAquamirae')) {
-        runtimeOnly fg.deobf('maven.modrinth:8BmcQJ2H:UQGoJDhn')
-        playtestMods 'maven.modrinth:8BmcQJ2H:UQGoJDhn'
-    }
-    if (project.hasProperty('withAquamirae')) {
-        runtimeOnly fg.deobf('curse.maven:aquamirae-536254:4420334')
-        runtimeOnly fg.deobf('curse.maven:obscure-api-638417:4420298')
-        playtestMods 'curse.maven:aquamirae-536254:4420334'
-        playtestMods 'curse.maven:obscure-api-638417:4420298'
-    }
 }
-if (project.hasProperty('withMowzies') || project.hasProperty('withIceAndFire')) {
-    throw new GradleException('The 1.16.5 playtest configuration provides Twilight Forest and Aquamirae only.')
-}
-tasks.named('processResources', ProcessResources).configure {
-    inputs.property 'mod_version', mod_version
-    filesMatching('META-INF/mods.toml') { expand mod_version: mod_version }
-}
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 8
-    options.compilerArgs += ['-Xmaxerrs', '500']
+    options.compilerArgs += ['-Xmaxerrs', '1000']
 }
-// Resolve Shadow members through ForgeGradle mappings, including fields widened by other mods.
-def mixinMappings = layout.buildDirectory.file('generated/mixin/mappings.tsrg')
-tasks.named('compileJava', JavaCompile).configure {
-    dependsOn 'createMcpToSrg'
-    def inputMappings = layout.buildDirectory.file('createMcpToSrg/output.tsrg')
-    inputs.file(inputMappings)
-    options.compilerArgs += [
-        '-AmappingTypes=tsrg',
-        "-AreobfTsrgFile=${inputMappings.get().asFile}",
-        "-AoutTsrgFile=${mixinMappings.get().asFile}"
-    ]
-    outputs.file(mixinMappings)
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand(version: project.version) }
 }
-tasks.matching { it.name == 'reobfJar' }.configureEach { extraMappings.from(mixinMappings) }
-tasks.matching { it.name in ['runClient', 'runServer'] }.configureEach {
+
+tasks.named('runClient', JavaExec) {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) }
 }
-tasks.named('jar', Jar).configure {
-    manifest { attributes 'Implementation-Version': mod_version, 'MixinConfigs': 'soulcatcherplus.mixins.json' }
-    finalizedBy 'reobfJar'
-}
-
-
-tasks.register('playtestZip', Zip) {
-    group = 'build'
-    description = 'Packages the core, Twilight Forest, Aquamirae and their libraries.'
-    dependsOn 'reobfJar'
-    archiveFileName = "soulcatcherplus-${minecraft_version}-twilight-aquamirae-playtest.zip"
-    destinationDirectory = layout.buildDirectory.dir('playtest')
-    from(tasks.named('jar')) { into 'mods' }
-    from(configurations.playtestMods) {
-        into 'mods'
-        rename '8BmcQJ2H-UQGoJDhn.jar', 'geckolib-forge-1.16.5-3.0.106.jar'
-        rename 'the-twilight-forest-227639-3575220.jar', 'twilightforest-1.16.5-4.0.870-universal.jar'
-        rename 'aquamirae-536254-4420334.jar', 'aquamirae-5.4.API11.jar'
-        rename 'obscure-api-638417-4420298.jar', 'obscure_api-11.jar'
-    }
-    from('docs/PLAYTEST_1.16.5.md') { rename { 'README.md' } }
-    doFirst {
-        if (project.hasProperty('gameTests') || !project.hasProperty('withTwilightForest') || !project.hasProperty('withAquamirae')) {
-            throw new GradleException('Use playtestZip -PwithTwilightForest -PwithAquamirae without -PgameTests.')
-        }
-    }
+tasks.named('runServer', JavaExec) {
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) }
 }

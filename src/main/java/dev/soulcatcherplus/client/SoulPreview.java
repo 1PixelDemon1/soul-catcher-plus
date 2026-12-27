@@ -1,27 +1,26 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.client;
 
-import net.minecraft.client.renderer.RenderHelper;
+import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.matrix.MatrixStack;
-import net.minecraft.util.math.vector.Vector3f;
-import net.minecraft.util.math.vector.Quaternion;
-import net.minecraft.util.math.vector.Matrix4f;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Vector3f;
+import com.mojang.math.Quaternion;
+import com.mojang.math.Matrix4f;
 import dev.soulcatcherplus.network.SoulNetwork;
 import dev.soulcatcherplus.data.SoulSnapshots;
 import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.resources.ResourceLocation;
 import dev.soulcatcherplus.client.model.SoulWyrmModel;
 import dev.soulcatcherplus.entity.SoulWyrmEntity;
-import net.minecraft.entity.MobEntity;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.world.entity.Mob;
 
 /** Detached visual entities: never inserted into a level and never AI-ticked. */
 final class SoulPreview {
     private final boolean spectral;
-    private final Map<UUID, MobEntity> cache = new LinkedHashMap<>();
+    private final Map<UUID, Mob> cache = new LinkedHashMap<>();
     private final Set<UUID> failed = new HashSet<>();
     private UUID requested;
     private int requestTick;
@@ -37,21 +36,21 @@ final class SoulPreview {
         if (entry.equals(requested) && tick - requestTick < 40) return;
         requested = entry;
         requestTick = tick;
-        SoulNetwork.CHANNEL.sendToServer(new SoulNetwork.PreviewRequest(entry));
+        SoulNetwork.Client.send(new SoulNetwork.PreviewRequest(entry));
     }
     void receive(SoulNetwork.Preview packet) {
         var client = Minecraft.getInstance();
         if (client.level == null) return;
         try {
-            var type = ForgeRegistries.ENTITIES.getValue(new ResourceLocation(packet.entityType()));
-            MobEntity mob = SoulSnapshots.createPreview(type, client.level, packet.appearance());
+            var type = net.minecraft.core.Registry.ENTITY_TYPE.getOptional(new ResourceLocation(packet.entityType())).orElse(null);
+            Mob mob = SoulSnapshots.createPreview(type, client.level, packet.appearance());
             if (mob == null) {
                 failed.add(packet.entry()); return;
             }
             dev.soulcatcherplus.api.client.SoulPreviews.mark(mob);
             // A detached preview never joins a level or runs entity ticks. The marker
             // lets it use the exact same dispatcher tint/provider as a summoned soul.
-            if (spectral) mob.getPersistentData().putUUID(dev.soulcatcherplus.companion.CompanionBrain.OWNER, new UUID(0, 0));
+            if (spectral) dev.soulcatcherplus.SoulData.of(mob).putUUID(dev.soulcatcherplus.companion.CompanionBrain.OWNER, new UUID(0, 0));
             mob.setNoAi(true);
             mob.setHealth(mob.getMaxHealth());
             mob.setPos(0, 0, 0);
@@ -68,19 +67,19 @@ final class SoulPreview {
         cache.values().forEach(mob -> mob.tickCount++);
     }
     void turn(double delta) { rotation += (float) delta * 0.8f; manuallyRotated = true; }
-    void zoom(double delta) { zoom = net.minecraft.util.math.MathHelper.clamp(zoom + (float) delta * 0.08f, 0.65f, 1.45f); }
+    void zoom(double delta) { zoom = net.minecraft.util.Mth.clamp(zoom + (float) delta * 0.08f, 0.65f, 1.45f); }
     void resetView() { rotation = 155; zoom = 1; manuallyRotated = false; }
     boolean failed(UUID entry) { return failed.contains(entry); }
     boolean available(UUID entry) { return cache.containsKey(entry) && !failed.contains(entry); }
     void clear() { cache.clear(); failed.clear(); requested = null; }
 
     void render(SoulGui graphics, UUID entry, int centerX, int baseline, int width, int height, float partialTick) {
-        MobEntity mob = cache.get(entry);
+        Mob mob = cache.get(entry);
         if (mob == null || failed.contains(entry)) return;
         var client = Minecraft.getInstance();
         var dispatcher = client.getEntityRenderDispatcher();
         Quaternion previousCamera = dispatcher.cameraOrientation().copy();
-        MatrixStack pose = new MatrixStack();
+        PoseStack pose = new PoseStack();
         pose.last().pose().multiply(graphics.pose().last().pose());
         pose.last().normal().load(graphics.pose().last().normal());
         // Reserve visible space around the model, including protruding weapons and horns.
@@ -96,7 +95,7 @@ final class SoulPreview {
         pose.last().pose().multiply(Matrix4f.createScaleMatrix(scale, scale, -scale));
         pose.mulPose(Vector3f.ZP.rotationDegrees(180));
         pose.mulPose(Vector3f.YP.rotationDegrees(rotation));
-        RenderHelper.turnBackOn();
+        Lighting.turnBackOn();
         dispatcher.setRenderShadow(false);
         dispatcher.overrideCameraOrientation(Quaternion.ONE.copy());
         try {
@@ -114,7 +113,7 @@ final class SoulPreview {
         } finally {
             dispatcher.overrideCameraOrientation(previousCamera);
             dispatcher.setRenderShadow(true);
-            RenderHelper.setupFor3DItems();
+            Lighting.setupFor3DItems();
             // Flush the detached model before the screen draws its remaining panels.
             graphics.flush();
         }

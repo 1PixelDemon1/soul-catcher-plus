@@ -6,26 +6,25 @@ import dev.soulcatcherplus.companion.SoulCages;
 import dev.soulcatcherplus.data.*;
 import dev.soulcatcherplus.advancement.SoulAdvancements;
 import java.util.UUID;
-import net.minecraft.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.network.datasync.DataParameter;
-import net.minecraft.network.datasync.DataSerializers;
-import net.minecraft.network.datasync.EntityDataManager;
-import net.minecraft.network.IPacket;
-import net.minecraft.client.network.play.IClientPlayNetHandler;
-import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.world.server.ServerWorld;
-import net.minecraft.util.ActionResultType;
-import net.minecraft.util.Hand;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.world.World;
-import net.minecraftforge.fml.network.NetworkHooks;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 
 public final class SoulRemnant extends Entity {
-    private static final DataParameter<String> APPEARANCE =
-        EntityDataManager.defineId(SoulRemnant.class, DataSerializers.STRING);
+    private static final EntityDataAccessor<String> APPEARANCE =
+        SynchedEntityData.defineId(SoulRemnant.class, EntityDataSerializers.STRING);
 
     public enum Appearance {
         SMALL("small"), MEDIUM("medium"), LARGE("large"), SKULL("skull");
@@ -46,8 +45,8 @@ public final class SoulRemnant extends Entity {
     private UUID owner;
     private SoulEntry soul;
     private long expires;
-    public SoulRemnant(EntityType<? extends SoulRemnant> type, World level) { super(type, level); }
-    public void initialize(ServerPlayerEntity player, SoulEntry soul) {
+    public SoulRemnant(EntityType<? extends SoulRemnant> type, Level level) { super(type, level); }
+    public void initialize(ServerPlayer player, SoulEntry soul) {
         this.owner = player.getUUID(); this.soul = soul;
         entityData.set(APPEARANCE, Appearance.forHealth(soul.maxHealth).id());
         expires = player.server.overworld().getGameTime() + 20 * 60;
@@ -55,21 +54,21 @@ public final class SoulRemnant extends Entity {
     public Appearance appearance() { return Appearance.byId(entityData.get(APPEARANCE)); }
     @Override protected void defineSynchedData() { entityData.define(APPEARANCE, Appearance.SMALL.id()); }
     @Override public boolean isPickable() { return true; }
-    @Override public boolean isInvulnerableTo(net.minecraft.util.DamageSource source) { return true; }
+    @Override public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) { return true; }
     @Override public void tick() {
         super.tick();
-        if (level instanceof ServerWorld server) {
+        if (level instanceof ServerLevel server) {
             if (owner == null || soul == null || server.getServer().overworld().getGameTime() >= expires) { remove(); return; }
             if (tickCount % 5 == 0) server.sendParticles(ParticleTypes.SOUL, getX(), getY() + 0.4, getZ(), 2, 0.15, 0.2, 0.15, 0.01);
         }
     }
-    @Override public ActionResultType interact(PlayerEntity player, Hand hand) {
-        if (!dev.soulcatcherplus.item.SoulMedium.worksWith(player.getItemInHand(hand))) return ActionResultType.PASS;
-        if (player instanceof ServerPlayerEntity server && availableTo(server) && !collect(server)) return ActionResultType.FAIL;
-        return ActionResultType.sidedSuccess(level.isClientSide);
+    @Override public InteractionResult interact(Player player, InteractionHand hand) {
+        if (!dev.soulcatcherplus.item.SoulMedium.worksWith(player.getItemInHand(hand))) return InteractionResult.PASS;
+        if (player instanceof ServerPlayer server && availableTo(server) && !collect(server)) return InteractionResult.FAIL;
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    private boolean availableTo(ServerPlayerEntity player) {
+    private boolean availableTo(ServerPlayer player) {
         return isAlive() && soul != null && player.isAlive() && !player.isSpectator()
             && player.level == level && player.getUUID().equals(owner)
             && player.server.overworld().getGameTime() < expires;
@@ -80,14 +79,14 @@ public final class SoulRemnant extends Entity {
     }
 
     /** A silent eligibility check for collectors; no scythe is required for raven delivery. */
-    public boolean canCollect(ServerPlayerEntity player) {
+    public boolean canCollect(ServerPlayer player) {
         if (!availableTo(player) || !SoulCages.hasCage(player)) return false;
         PlayerSouls data = SoulService.data(player);
         return data.entries.size() < PlayerSouls.MAX_ENTRIES || knownBy(data);
     }
 
     /** Shared, server-authoritative collection path for right-click and physical raven delivery. */
-    public boolean collect(ServerPlayerEntity player) {
+    public boolean collect(ServerPlayer player) {
         if (!availableTo(player) || player.distanceToSqr(this) > 6 * 6) return false;
         if (!SoulCages.hasCage(player)) { SoulService.message(player, "cage_needed"); return false; }
         PlayerSouls data = SoulService.data(player);
@@ -109,17 +108,20 @@ public final class SoulRemnant extends Entity {
         remove();
         return true;
     }
-    @Override protected void readAdditionalSaveData(CompoundNBT tag) {
+    @Override protected void readAdditionalSaveData(CompoundTag tag) {
         if (tag.hasUUID("Owner")) owner = tag.getUUID("Owner");
         if (tag.contains("Soul")) soul = SoulEntry.load(tag.getCompound("Soul"));
         // Derive the visual from saved health, including remnants created before these textures existed.
         entityData.set(APPEARANCE, (soul == null ? Appearance.SMALL : Appearance.forHealth(soul.maxHealth)).id());
         expires = tag.getLong("Expires");
     }
-    @Override protected void addAdditionalSaveData(CompoundNBT tag) {
+    @Override protected void addAdditionalSaveData(CompoundTag tag) {
         if (owner != null) tag.putUUID("Owner", owner);
         if (soul != null) tag.put("Soul", soul.save());
         tag.putLong("Expires", expires);
     }
-    @Override public IPacket<?> getAddEntityPacket() { return NetworkHooks.getEntitySpawningPacket(this); }
+
+    @Override public Packet<?> getAddEntityPacket() {
+        return new net.minecraft.network.protocol.game.ClientboundAddEntityPacket(this);
+    }
 }

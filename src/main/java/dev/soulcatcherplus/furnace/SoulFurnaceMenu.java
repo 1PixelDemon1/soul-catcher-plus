@@ -2,36 +2,36 @@
 package dev.soulcatcherplus.furnace;
 
 import dev.soulcatcherplus.item.SoulCage;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.IInventory;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.inventory.container.Container;
-import net.minecraft.inventory.container.Slot;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.crafting.IRecipeType;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.IIntArray;
-import net.minecraft.util.IntArray;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.SimpleContainerData;
+import net.minecraft.core.BlockPos;
 
-public final class SoulFurnaceMenu extends Container {
-    private final IInventory contents;
-    private final IIntArray data;
+public final class SoulFurnaceMenu extends AbstractContainerMenu {
+    private final Container contents;
+    private final ContainerData data;
     private final BlockPos position;
     private static final int INVENTORY = 3, HOTBAR = 30, END = 39;
 
-    public SoulFurnaceMenu(int id, PlayerInventory player, PacketBuffer buffer) {
-        this(id, player, new Inventory(3), new IntArray(1), buffer.readBlockPos());
+    public SoulFurnaceMenu(int id, Inventory player, FriendlyByteBuf buffer) {
+        this(id, player, new SimpleContainer(3), new SimpleContainerData(1), buffer.readBlockPos());
     }
-    SoulFurnaceMenu(int id, PlayerInventory player, SoulFurnaceTile furnace) {
-        this(id, player, furnace, new IIntArray() {
+    SoulFurnaceMenu(int id, Inventory player, SoulFurnaceTile furnace) {
+        this(id, player, furnace, new ContainerData() {
             @Override public int get(int index) { return furnace.progress(); }
             @Override public void set(int index, int value) {}
             @Override public int getCount() { return 1; }
         }, furnace.getBlockPos());
     }
-    private SoulFurnaceMenu(int id, PlayerInventory player, IInventory contents, IIntArray data, BlockPos position) {
+    private SoulFurnaceMenu(int id, Inventory player, Container contents, ContainerData data, BlockPos position) {
         super(SoulFurnaces.MENU.get(), id);
         this.contents = contents;
         this.data = data;
@@ -43,7 +43,7 @@ public final class SoulFurnaceMenu extends Container {
         });
         addSlot(new Slot(contents, 2, 131, 43) {
             @Override public boolean mayPlace(ItemStack stack) { return false; }
-            @Override public ItemStack onTake(PlayerEntity user, ItemStack stack) {
+            @Override public ItemStack onTake(Player user, ItemStack stack) {
                 if (contents instanceof SoulFurnaceTile furnace) furnace.awardExperience(user.position());
                 return super.onTake(user, stack);
             }
@@ -57,12 +57,12 @@ public final class SoulFurnaceMenu extends Container {
     public int energy() { return SoulCage.energy(contents.getItem(1)); }
     public int capacity() { return SoulCage.capacity(contents.getItem(1)); }
     public int progress() { return data.get(0); }
-    @Override public boolean stillValid(PlayerEntity player) {
+    @Override public boolean stillValid(Player player) {
         return contents.stillValid(player) && player.level.hasChunkAt(position)
             && player.level.getBlockState(position).is(SoulFurnaces.BLOCK.get())
             && player.distanceToSqr(position.getX() + .5, position.getY() + .5, position.getZ() + .5) <= 64;
     }
-    @Override public ItemStack quickMoveStack(PlayerEntity player, int index) {
+    @Override public ItemStack quickMoveStack(Player player, int index) {
         if (index < 0 || index >= END || player.isSpectator() || !stillValid(player)) return ItemStack.EMPTY;
         Slot slot = getSlot(index);
         if (!slot.hasItem() || !slot.mayPickup(player)) return ItemStack.EMPTY;
@@ -70,7 +70,7 @@ public final class SoulFurnaceMenu extends Container {
         boolean moved;
         if (index < INVENTORY) moved = moveItemStackTo(stack, INVENTORY, END, true);
         else if (stack.getItem() instanceof SoulCage) moved = moveItemStackTo(stack, 1, 2, false);
-        else if (player.level.getRecipeManager().getRecipeFor(IRecipeType.SMELTING, new Inventory(stack), player.level).isPresent())
+        else if (player.level.getRecipeManager().getRecipeFor(RecipeType.SMELTING, new SimpleContainer(stack), player.level).isPresent())
             moved = moveItemStackTo(stack, 0, 1, false);
         else if (index < HOTBAR) moved = moveItemStackTo(stack, HOTBAR, END, false);
         else moved = moveItemStackTo(stack, INVENTORY, HOTBAR, false);

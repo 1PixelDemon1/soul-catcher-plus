@@ -2,11 +2,11 @@
 package dev.soulcatcherplus.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraft.client.renderer.BufferBuilder;
-import net.minecraft.client.renderer.WorldVertexBufferUploader;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.soulcatcherplus.companion.SoulCages;
 import dev.soulcatcherplus.item.SoulCage;
 import dev.soulcatcherplus.network.SoulNetwork;
@@ -15,11 +15,11 @@ import java.util.Locale;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import dev.soulcatcherplus.client.SoulGui;
-import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.World;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
 
 /** Hover an entry or the whole group, then an outer command; release the trigger to commit. */
 public final class SoulWheelScreen extends Screen {
@@ -30,7 +30,7 @@ public final class SoulWheelScreen extends Screen {
     private static final List<SoulNetwork.WheelAction> COMMANDS = com.google.common.collect.ImmutableList.of(SoulNetwork.WheelAction.FOLLOW,
         SoulNetwork.WheelAction.AGGRESSIVE, SoulNetwork.WheelAction.WAIT,
         SoulNetwork.WheelAction.GUARD, SoulNetwork.WheelAction.TELEPORT, SoulNetwork.WheelAction.RECALL);
-    private final World openedLevel = Minecraft.getInstance().level;
+    private final Level openedLevel = Minecraft.getInstance().level;
     private SoulNetwork.WheelState state;
     private UUID selected;
     private SoulNetwork.WheelAction armed;
@@ -40,8 +40,8 @@ public final class SoulWheelScreen extends Screen {
     private float scale, originX, originY;
 
     public SoulWheelScreen() { super(text("title")); }
-    private static ITextComponent text(String key, Object... args) {
-        return new net.minecraft.util.text.TranslationTextComponent("wheel.soulcatcherplus." + key, args);
+    private static Component text(String key, Object... args) {
+        return new net.minecraft.network.chat.TranslatableComponent("wheel.soulcatcherplus." + key, args);
     }
     @Override protected void init() {
         scale = Math.max(0.25f, Math.min(1.5f, Math.min((width - 12f) / W, (height - 12f) / H)));
@@ -74,7 +74,7 @@ public final class SoulWheelScreen extends Screen {
         return state == null ? null : state.companions().stream().filter(c -> c.entry().equals(selected)).findFirst().orElse(null);
     }
     private void send(SoulNetwork.WheelAction action) {
-        SoulNetwork.CHANNEL.sendToServer(new SoulNetwork.WheelRequest(action, selected, allSelected));
+        SoulNetwork.Client.send(new SoulNetwork.WheelRequest(action, selected, allSelected));
     }
     @Override public void tick() {
         if (!ClientControls.canUseMenus(minecraft) || minecraft.level != openedLevel) {
@@ -145,7 +145,7 @@ public final class SoulWheelScreen extends Screen {
         updatePointer(x, y);
         // Paging must not silently replace a locked recipient; return to the center first.
         if (hasSelection()) return true;
-        int next = MathHelper.clamp(page + (delta < 0 ? 1 : -1), 0, lastPage());
+        int next = Mth.clamp(page + (delta < 0 ? 1 : -1), 0, lastPage());
         if (next != page) {
             page = next;
             clearSelection();
@@ -169,7 +169,7 @@ public final class SoulWheelScreen extends Screen {
         double angle = (Math.atan2(dy, dx) + Math.PI / 2 + step / 2 + TAU) % TAU;
         return Math.min(count - 1, (int)(angle / step));
     }
-    @Override public void render(com.mojang.blaze3d.matrix.MatrixStack pose, int mouseX, int mouseY, float partialTick) {
+    @Override public void render(com.mojang.blaze3d.vertex.PoseStack pose, int mouseX, int mouseY, float partialTick) {
         SoulGui g = new SoulGui(pose);
         g.fill(0, 0, width, height, 0x95030910);
         g.pose().pushPose();
@@ -184,7 +184,7 @@ public final class SoulWheelScreen extends Screen {
         g.drawCenteredString(font, title, CX, 10, SoulTheme.GOLD);
         sector(g, 0, CENTER_RADIUS, 0, TAU, SoulTheme.INK);
         SoulTheme.ellipse(g, CX, CY, CENTER_RADIUS, CENTER_RADIUS, SoulTheme.GOLD);
-        g.drawCenteredString(font, state == null ? new net.minecraft.util.text.TranslationTextComponent("screen.soulcatcherplus.energy")
+        g.drawCenteredString(font, state == null ? new net.minecraft.network.chat.TranslatableComponent("screen.soulcatcherplus.energy")
             : SoulCages.location(state.cageSlot()), CX, CY - 21, SoulTheme.MUTED);
         g.drawCenteredString(font, state == null ? "…" : state.cageCapacity() == 0 ? "—"
             : SoulCage.displayAmount(state.energy()) + " / " + SoulCage.displayAmount(state.cageCapacity()), CX, CY - 3, SoulTheme.TEAL);
@@ -221,22 +221,22 @@ public final class SoulWheelScreen extends Screen {
                 continue;
             }
             SoulNetwork.Companion companion = companions.get(i - 1);
-            String name = companion.localizedName() ? new net.minecraft.util.text.TranslationTextComponent(companion.name()).getString() : companion.name();
+            String name = companion.localizedName() ? new net.minecraft.network.chat.TranslatableComponent(companion.name()).getString() : companion.name();
             g.drawCenteredString(font, fit(name, 96), tx, ty - 12, SoulTheme.LIGHT);
-            ITextComponent health = companion.loaded() ? text("health", hp(companion.health()), hp(companion.maxHealth())) : text("unloaded");
+            Component health = companion.loaded() ? text("health", hp(companion.health()), hp(companion.maxHealth())) : text("unloaded");
             g.drawCenteredString(font, health, tx, ty + 1, companion.loaded() ? SoulTheme.TEAL : SoulTheme.MUTED);
             if (companion.loaded()) g.drawCenteredString(font, commandName(companion.command()), tx, ty + 13, SoulTheme.GOLD);
         }
         for (int i = 0; i < COMMANDS.size(); i++) {
             double angle = -Math.PI / 2 + commandStep * i;
-            ITextComponent label = allSelected && COMMANDS.get(i) == SoulNetwork.WheelAction.RECALL
-                ? new net.minecraft.util.text.TranslationTextComponent("screen.soulcatcherplus.recall_all") : commandName(COMMANDS.get(i).name());
+            Component label = allSelected && COMMANDS.get(i) == SoulNetwork.WheelAction.RECALL
+                ? new net.minecraft.network.chat.TranslatableComponent("screen.soulcatcherplus.recall_all") : commandName(COMMANDS.get(i).name());
             g.drawCenteredString(font, label, CX + (int)(Math.cos(angle) * 151),
                 CY + (int)(Math.sin(angle) * 151) - 4, !enabled(COMMANDS.get(i)) ? SoulTheme.MUTED
                     : COMMANDS.get(i) == SoulNetwork.WheelAction.RECALL ? SoulTheme.RED : SoulTheme.LIGHT);
         }
         if (companions.isEmpty()) g.drawCenteredString(font, text(state == null ? "loading" : "empty"), CX, CY - 92, SoulTheme.MUTED);
-        ITextComponent hint = allSelected ? text("group_hint", ClientControls.COMMAND_WHEEL.getTranslatedKeyMessage())
+        Component hint = allSelected ? text("group_hint", ClientControls.COMMAND_WHEEL.getTranslatedKeyMessage())
             : selected != null && selected() == null ? text("selection_lost")
             : selected() != null && !selected().loaded() ? text("unloaded_hint")
             : text("hint", ClientControls.COMMAND_WHEEL.getTranslatedKeyMessage());
@@ -247,15 +247,15 @@ public final class SoulWheelScreen extends Screen {
     private static String hp(float value) {
         return value == (int)value ? Integer.toString((int)value) : String.format(Locale.ROOT, "%.1f", value);
     }
-    private static ITextComponent commandName(String command) {
+    private static Component commandName(String command) {
         return switch (command) {
-            case "FOLLOW" -> new net.minecraft.util.text.TranslationTextComponent("screen.soulcatcherplus.follow_short");
-            case "AGGRESSIVE" -> new net.minecraft.util.text.TranslationTextComponent("screen.soulcatcherplus.aggressive_short");
-            case "WAIT" -> new net.minecraft.util.text.TranslationTextComponent("screen.soulcatcherplus.wait");
-            case "GUARD" -> new net.minecraft.util.text.TranslationTextComponent("screen.soulcatcherplus.guard_short");
-            case "RECALL" -> new net.minecraft.util.text.TranslationTextComponent("screen.soulcatcherplus.recall");
-            case "TELEPORT" -> new net.minecraft.util.text.TranslationTextComponent("screen.soulcatcherplus.teleport_short");
-            default -> new net.minecraft.util.text.StringTextComponent("");
+            case "FOLLOW" -> new net.minecraft.network.chat.TranslatableComponent("screen.soulcatcherplus.follow_short");
+            case "AGGRESSIVE" -> new net.minecraft.network.chat.TranslatableComponent("screen.soulcatcherplus.aggressive_short");
+            case "WAIT" -> new net.minecraft.network.chat.TranslatableComponent("screen.soulcatcherplus.wait");
+            case "GUARD" -> new net.minecraft.network.chat.TranslatableComponent("screen.soulcatcherplus.guard_short");
+            case "RECALL" -> new net.minecraft.network.chat.TranslatableComponent("screen.soulcatcherplus.recall");
+            case "TELEPORT" -> new net.minecraft.network.chat.TranslatableComponent("screen.soulcatcherplus.teleport_short");
+            default -> new net.minecraft.network.chat.TextComponent("");
         };
     }
     private String fit(String value, int maxWidth) {
@@ -268,8 +268,8 @@ public final class SoulWheelScreen extends Screen {
         RenderSystem.disableCull();
         RenderSystem.disableTexture();
         RenderSystem.color4f(1, 1, 1, 1);
-        BufferBuilder buffer = Tessellator.getInstance().getBuilder();
-        buffer.begin(org.lwjgl.opengl.GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+        BufferBuilder buffer = Tesselator.getInstance().getBuilder();
+        buffer.begin(org.lwjgl.opengl.GL11.GL_QUADS, DefaultVertexFormat.POSITION_COLOR);
         int steps = Math.max(1, (int)Math.ceil((end - start) * outer / 4));
         int r = color >> 16 & 255, green = color >> 8 & 255, b = color & 255, a = color >>> 24;
         var matrix = g.pose().last().pose();
@@ -280,7 +280,7 @@ public final class SoulWheelScreen extends Screen {
             buffer.vertex(matrix, CX + (float)Math.cos(q) * outer, CY + (float)Math.sin(q) * outer, 0).color(r, green, b, a).endVertex();
             buffer.vertex(matrix, CX + (float)Math.cos(q) * inner, CY + (float)Math.sin(q) * inner, 0).color(r, green, b, a).endVertex();
         }
-        Tessellator.getInstance().end();
+        Tesselator.getInstance().end();
         RenderSystem.enableTexture();
         RenderSystem.enableCull();
         RenderSystem.disableBlend();

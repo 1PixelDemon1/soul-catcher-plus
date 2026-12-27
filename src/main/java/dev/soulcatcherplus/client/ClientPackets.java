@@ -4,14 +4,14 @@ package dev.soulcatcherplus.client;
 import dev.soulcatcherplus.companion.CompanionBrain;
 import dev.soulcatcherplus.network.SoulNetwork;
 import net.minecraft.client.Minecraft;
-import net.minecraft.entity.Entity;
+import net.minecraft.world.entity.Entity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 public final class ClientPackets {
     public static void showSacrificeTotem() {
-        Minecraft.getInstance().gameRenderer.displayItemActivation(new net.minecraft.item.ItemStack(
+        Minecraft.getInstance().gameRenderer.displayItemActivation(new net.minecraft.world.item.ItemStack(
             dev.soulcatcherplus.SoulCatcherPlus.SOUL_SACRIFICE_TOTEM.get()));
     }
     private static PendingState pending;
@@ -52,13 +52,13 @@ public final class ClientPackets {
         // A late response must never reopen a wheel after its trigger was released.
         if (Minecraft.getInstance().screen instanceof SoulWheelScreen screen) screen.update(state);
     }
-    public static void ghost(SoulNetwork.Ghost state, net.minecraft.network.NetworkManager source) {
+    public static void ghost(SoulNetwork.Ghost state, net.minecraft.network.Connection source) {
         Minecraft client = Minecraft.getInstance();
         if (client.level == null) return;
         if (!SoulAppearances.receive(state.owner(), state.appearance(), source)) return;
         Entity entity = client.level.getEntity(state.entityId());
         if (entity != null && entity.getUUID().equals(state.entityUuid()))
-            entity.getPersistentData().putUUID(CompanionBrain.OWNER, state.owner());
+            dev.soulcatcherplus.SoulData.of(entity).putUUID(CompanionBrain.OWNER, state.owner());
     }
     public static void preview(SoulNetwork.Preview preview) {
         if (Minecraft.getInstance().screen instanceof SoulScreen screen) screen.receivePreview(preview);

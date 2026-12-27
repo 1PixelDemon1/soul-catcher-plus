@@ -3,21 +3,21 @@ package dev.soulcatcherplus.pylon;
 
 import dev.soulcatcherplus.companion.CompanionBrain;
 import java.util.EnumSet;
-import net.minecraft.entity.MobEntity;
-import net.minecraft.entity.ai.goal.Goal;
-import net.minecraft.pathfinding.Path;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 
 /** Short idle walks around the anchor; native attack goals take over as soon as a target appears. */
 public final class PylonPatrolGoal extends Goal {
     private static final int RADIUS = 7, ATTEMPTS = 6;
     private static final int[] HEIGHTS = {0, 1, -1, 2, -2, 3, -3};
-    private final MobEntity mob;
+    private final Mob mob;
     private Path path;
     private long nextWalkAt, stopAt;
 
-    public PylonPatrolGoal(MobEntity mob) {
+    public PylonPatrolGoal(Mob mob) {
         this.mob = mob;
         setFlags(EnumSet.of(Flag.MOVE));
     }
@@ -32,7 +32,7 @@ public final class PylonPatrolGoal extends Goal {
         PylonBond bond = PylonSouls.bond(mob);
         if (bond == null || PylonSouls.paused(mob)) return false;
         BlockPos anchor = bond.position.above();
-        boolean returnHome = mob.position().distanceToSqr(Vector3d.atCenterOf(anchor)) > 10 * 10;
+        boolean returnHome = mob.position().distanceToSqr(Vec3.atCenterOf(anchor)) > 10 * 10;
         for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
             double angle = mob.getRandom().nextDouble() * Math.PI * 2;
             double radius = returnHome ? 2 : 3 + mob.getRandom().nextDouble() * (RADIUS - 3);

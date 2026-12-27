@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.client;
 
-import com.mojang.blaze3d.matrix.MatrixStack;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.soulcatcherplus.furnace.SoulFurnaceTile;
-import net.minecraft.client.renderer.IRenderTypeBuffer;
-import net.minecraft.client.renderer.tileentity.TileEntityRenderer;
-import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
-import net.minecraft.state.properties.BlockStateProperties;
-import net.minecraft.util.math.vector.Vector3f;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import com.mojang.math.Vector3f;
 
-public final class SoulFurnaceRenderer extends TileEntityRenderer<SoulFurnaceTile> {
-    public SoulFurnaceRenderer(TileEntityRendererDispatcher dispatcher) { super(dispatcher); }
-    @Override public void render(SoulFurnaceTile furnace, float partialTick, MatrixStack pose,
-            IRenderTypeBuffer buffers, int light, int overlay) {
+public final class SoulFurnaceRenderer extends BlockEntityRenderer<SoulFurnaceTile> {
+    public SoulFurnaceRenderer(BlockEntityRenderDispatcher dispatcher) { super(dispatcher); }
+    @Override public void render(SoulFurnaceTile furnace, float partialTick, PoseStack pose,
+            MultiBufferSource buffers, int light, int overlay) {
         if (furnace.getLevel() == null || furnace.cageVisual().isEmpty()) return;
         var state = furnace.getBlockState();
         pose.pushPose();

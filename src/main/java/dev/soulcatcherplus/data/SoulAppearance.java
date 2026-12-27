@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.data;
 
-import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.nbt.CompoundTag;
 
 /** Small immutable owner preference, safe to use on either physical side. */
 @com.github.bsideup.jabel.Desugar
@@ -20,13 +20,13 @@ public record SoulAppearance(int color, float opacity) {
     public float red() { return color == DEFAULT_COLOR ? .35f : (color >> 16 & 255) / 255f; }
     public float green() { return color == DEFAULT_COLOR ? .85f : (color >> 8 & 255) / 255f; }
     public float blue() { return (color & 255) / 255f; }
-    public CompoundNBT save() {
-        CompoundNBT tag = new CompoundNBT();
+    public CompoundTag save() {
+        CompoundTag tag = new CompoundTag();
         tag.putInt("Color", color);
         tag.putFloat("Opacity", opacity);
         return tag;
     }
-    public static SoulAppearance load(CompoundNBT tag) {
+    public static SoulAppearance load(CompoundTag tag) {
         return clamped(tag.contains("Color") ? tag.getInt("Color") : DEFAULT_COLOR,
             tag.contains("Opacity") ? tag.getFloat("Opacity") : DEFAULT_OPACITY);
     }

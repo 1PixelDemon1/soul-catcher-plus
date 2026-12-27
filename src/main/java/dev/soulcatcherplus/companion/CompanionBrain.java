@@ -8,27 +8,27 @@ import java.util.EnumSet;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.vector.Vector3d;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.FlyingEntity;
-import net.minecraft.entity.LivingEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.FlyingMob;
+import net.minecraft.world.entity.LivingEntity;
 import dev.soulcatcherplus.entity.SoulWyrmEntity;
-import net.minecraft.entity.MobEntity;
-import net.minecraft.entity.ai.controller.FlyingMovementController;
-import net.minecraft.entity.ai.goal.Goal;
-import net.minecraft.entity.ai.goal.GoalSelector;
-import net.minecraft.entity.monster.IMob;
-import net.minecraft.entity.monster.BlazeEntity;
-import net.minecraft.entity.monster.VexEntity;
-import net.minecraft.entity.passive.BatEntity;
-import net.minecraft.entity.passive.IFlyingAnimal;
-import net.minecraft.entity.boss.WitherEntity;
-import net.minecraft.entity.boss.dragon.EnderDragonEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.pathfinding.FlyingPathNavigator;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.control.FlyingMoveControl;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.GoalSelector;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.Blaze;
+import net.minecraft.world.entity.monster.Vex;
+import net.minecraft.world.entity.ambient.Bat;
+import net.minecraft.world.entity.animal.FlyingAnimal;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 
 public final class CompanionBrain {
     public static final String OWNER = "scp_owner", ENTRY = "scp_entry", MODE = "scp_mode";
@@ -36,7 +36,7 @@ public final class CompanionBrain {
     static final int FOLLOW_DISTANCE = 4;
     private static final int STUCK_TICKS = 100, TELEPORT_RETRY_TICKS = 20;
     // Server-thread-only transient state; values hold positions, never a strong reference to the mob.
-    private static final Map<MobEntity, ReturnProgress> RETURNS = new WeakHashMap<>();
+    private static final Map<Mob, ReturnProgress> RETURNS = new WeakHashMap<>();
     public enum Mode {
         FOLLOW, WAIT, GUARD, AGGRESSIVE;
 
@@ -45,57 +45,57 @@ public final class CompanionBrain {
             catch (IllegalArgumentException e) { return FOLLOW; }
         }
     }
-    public static boolean isSoul(Entity entity) { return entity.getPersistentData().hasUUID(OWNER); }
-    public static UUID owner(Entity entity) { return entity.getPersistentData().getUUID(OWNER); }
+    public static boolean isSoul(Entity entity) { return dev.soulcatcherplus.SoulData.of(entity).hasUUID(OWNER); }
+    public static UUID owner(Entity entity) { return dev.soulcatcherplus.SoulData.of(entity).getUUID(OWNER); }
     /** Roots own the active UUID; minions validate their separately persisted root UUID. */
-    public static SoulEntry activeEntry(MobEntity mob) {
-        if (!isSoul(mob) || mob.getServer() == null || !mob.getPersistentData().hasUUID(ENTRY)) return null;
+    public static SoulEntry activeEntry(Mob mob) {
+        if (!isSoul(mob) || mob.getServer() == null || !dev.soulcatcherplus.SoulData.of(mob).hasUUID(ENTRY)) return null;
         if (dev.soulcatcherplus.pylon.PylonSouls.isPylon(mob)) return dev.soulcatcherplus.pylon.PylonSouls.activeEntry(mob);
-        SoulEntry entry = SoulLedger.get(mob.getServer()).player(owner(mob)).entries.get(mob.getPersistentData().getUUID(ENTRY));
-        UUID root = SoulMinions.isMinion(mob) ? mob.getPersistentData().getUUID(SoulMinions.ROOT) : mob.getUUID();
+        SoulEntry entry = SoulLedger.get(mob.getServer()).player(owner(mob)).entries.get(dev.soulcatcherplus.SoulData.of(mob).getUUID(ENTRY));
+        UUID root = SoulMinions.isMinion(mob) ? dev.soulcatcherplus.SoulData.of(mob).getUUID(SoulMinions.ROOT) : mob.getUUID();
         return entry != null && root.equals(entry.activeEntity) ? entry : null;
     }
-    public static Mode mode(MobEntity mob) {
-        return Mode.fromName(mob.getPersistentData().getString(MODE));
+    public static Mode mode(Mob mob) {
+        return Mode.fromName(dev.soulcatcherplus.SoulData.of(mob).getString(MODE));
     }
     /** Ordinary ground mobs keep vanilla gravity when told to wait. */
-    public static boolean holdsFlightPosition(MobEntity mob) {
-        if (!mob.isAlive() || !(mob instanceof FlyingEntity || mob instanceof IFlyingAnimal || mob.isNoGravity()
-                || mob.getMoveControl() instanceof FlyingMovementController || mob.getNavigation() instanceof FlyingPathNavigator
-                || mob instanceof BatEntity || mob instanceof BlazeEntity || mob instanceof VexEntity
-                || mob instanceof WitherEntity || mob instanceof EnderDragonEntity)) return false;
-        return isSoul(mob) && Mode.WAIT.name().equals(mob.getPersistentData().getString(MODE));
+    public static boolean holdsFlightPosition(Mob mob) {
+        if (!mob.isAlive() || !(mob instanceof FlyingMob || mob instanceof FlyingAnimal || mob.isNoGravity()
+                || mob.getMoveControl() instanceof FlyingMoveControl || mob.getNavigation() instanceof FlyingPathNavigation
+                || mob instanceof Bat || mob instanceof Blaze || mob instanceof Vex
+                || mob instanceof WitherBoss || mob instanceof EnderDragon)) return false;
+        return isSoul(mob) && Mode.WAIT.name().equals(dev.soulcatcherplus.SoulData.of(mob).getString(MODE));
     }
-    public static boolean allied(MobEntity mob, Entity other) {
+    public static boolean allied(Mob mob, Entity other) {
         UUID owner = owner(mob);
         if (other.getUUID().equals(owner)) return true;
         if (isSoul(other) && owner(other).equals(owner)) return true;
         if (owner.equals(SoulMinions.ownerUuid(other))) return true;
-        ServerPlayerEntity player = mob.getServer() == null ? null : mob.getServer().getPlayerList().getPlayer(owner);
+        ServerPlayer player = mob.getServer() == null ? null : mob.getServer().getPlayerList().getPlayer(owner);
         return player != null && player.isAlliedTo(other);
     }
-    public static boolean canAttack(MobEntity mob, LivingEntity target) {
+    public static boolean canAttack(Mob mob, LivingEntity target) {
         return target != mob && target.isAlive() && !allied(mob, target)
-            && !(target instanceof PlayerEntity p && (p.isCreative() || p.isSpectator()))
+            && !(target instanceof Player p && (p.isCreative() || p.isSpectator()))
             && mob.canAttack(target);
     }
     public static boolean isFriendlyTarget(LivingEntity attacker, LivingEntity target) {
-        return target != null && attacker instanceof MobEntity mob && !mob.level.isClientSide
+        return target != null && attacker instanceof Mob mob && !mob.level.isClientSide
             && isSoul(mob) && allied(mob, target);
     }
 
     /** A multipart hit belongs to the entity that owns the hitbox. */
     public static Entity resolveTarget(Entity target) {
-        return target instanceof net.minecraftforge.entity.PartEntity<?> part ? part.getParent() : target;
+        return target instanceof net.minecraft.world.entity.boss.EnderDragonPart part ? part.parentMob : target;
     }
 
     /** Check before hurt(): multipart targets and custom mobs can replace the damage source. */
     public static boolean isProtectedSoul(Entity attacker, Entity target) {
         if (attacker == null || attacker.level.isClientSide) return false;
         target = resolveTarget(target);
-        return target instanceof MobEntity soul && isSoul(soul) && allied(soul, attacker);
+        return target instanceof Mob soul && isSoul(soul) && allied(soul, attacker);
     }
-    public static void installStandardGoals(MobEntity mob) {
+    public static void installStandardGoals(Mob mob) {
         resetReturn(mob);
         GoalSelector targets = mob.targetSelector;
         GoalSelector goals = mob.goalSelector;
@@ -105,7 +105,7 @@ public final class CompanionBrain {
             .filter(goal -> goal instanceof HoldPositionGoal || goal instanceof FollowOwnerGoal
                 || goal instanceof dev.soulcatcherplus.pylon.PylonPatrolGoal
                 || dev.soulcatcherplus.pylon.PylonSouls.isPylon(mob)
-                    && goal instanceof net.minecraft.entity.ai.goal.RandomWalkingGoal)
+                    && goal instanceof net.minecraft.world.entity.ai.goal.RandomStrollGoal)
             .collect(com.google.common.collect.ImmutableList.toImmutableList()).forEach(goals::removeGoal);
         goals.addGoal(0, new HoldPositionGoal(mob));
         goals.addGoal(0, new FollowOwnerGoal(mob, true));
@@ -113,7 +113,7 @@ public final class CompanionBrain {
             goals.addGoal(2, new dev.soulcatcherplus.pylon.PylonPatrolGoal(mob));
         else goals.addGoal(2, new FollowOwnerGoal(mob, false));
     }
-    public static void tick(MobEntity mob) {
+    public static void tick(Mob mob) {
         if (mob.level.isClientSide || SoulMinions.isMinion(mob) || mob.tickCount % 5 != 0) return;
         SoulEntry entry = activeEntry(mob);
         if (entry == null) { resetReturn(mob); mob.remove(); return; }
@@ -123,7 +123,7 @@ public final class CompanionBrain {
             return;
         }
         SoulBossBars.suppress(mob);
-        ServerPlayerEntity player = mob.getServer().getPlayerList().getPlayer(owner(mob));
+        ServerPlayer player = mob.getServer().getPlayerList().getPlayer(owner(mob));
         // An absent owner may simply be logging in after saved entities load.
         if (player == null) { resetReturn(mob); return; }
         if (player.level != mob.level) {
@@ -150,15 +150,15 @@ public final class CompanionBrain {
     }
     static boolean followsOwner(Mode mode) { return mode == Mode.FOLLOW || mode == Mode.AGGRESSIVE; }
     /** Custom flight must reach the owner's inner follow radius before resuming its idle orbit. */
-    public static boolean isReturning(MobEntity mob) { return RETURNS.containsKey(mob); }
-    static void resetReturn(MobEntity mob) { RETURNS.remove(mob); }
+    public static boolean isReturning(Mob mob) { return RETURNS.containsKey(mob); }
+    static void resetReturn(Mob mob) { RETURNS.remove(mob); }
 
-    private static double followRange(MobEntity mob) {
+    private static double followRange(Mob mob) {
         double range = SoulAdapters.get(mob).followRange(mob);
         return Double.isFinite(range) && range >= FOLLOW_DISTANCE ? range : SoulAdapter.DEFAULT_FOLLOW_RANGE;
     }
 
-    public static double defaultAggressionDistance(MobEntity mob) {
+    public static double defaultAggressionDistance(Mob mob) {
         return mob == null ? SoulEntry.DEFAULT_AGGRESSION_DISTANCE : defaultAggressionDistance(followRange(mob));
     }
     private static double defaultAggressionDistance(double range) {
@@ -166,7 +166,7 @@ public final class CompanionBrain {
     }
 
     /** This watchdog runs even if a native goal prevents our return goal from starting. */
-    private static boolean updateReturn(MobEntity mob, ServerPlayerEntity player, Mode mode, SoulEntry entry,
+    private static boolean updateReturn(Mob mob, ServerPlayer player, Mode mode, SoulEntry entry,
             double followRange, double aggressionDistance) {
         double distance = mob.distanceToSqr(player);
         if (!followsOwner(mode) || distance <= FOLLOW_DISTANCE * FOLLOW_DISTANCE) {
@@ -199,12 +199,12 @@ public final class CompanionBrain {
         return true;
     }
     private static final class ReturnProgress {
-        private Vector3d progressAnchor;
+        private Vec3 progressAnchor;
         private long lastProgressAt, nextTeleportAt;
 
-        ReturnProgress(Vector3d position, long now) { progressAnchor = position; lastProgressAt = now; }
+        ReturnProgress(Vec3 position, long now) { progressAnchor = position; lastProgressAt = now; }
 
-        boolean stalled(Vector3d position, Vector3d owner, long now) {
+        boolean stalled(Vec3 position, Vec3 owner, long now) {
             // Keep the last credited point: shuttling over the same ground must not reset the timer.
             // Compare against the same current owner position so owner movement alone cannot count as progress.
             if (progressAnchor.distanceTo(owner) - position.distanceTo(owner) >= 1) {
@@ -214,7 +214,7 @@ public final class CompanionBrain {
             return now - lastProgressAt >= STUCK_TICKS;
         }
     }
-    private static void updateCombat(MobEntity mob, ServerPlayerEntity player, Mode mode, double aggressionDistanceSq) {
+    private static void updateCombat(Mob mob, ServerPlayer player, Mode mode, double aggressionDistanceSq) {
         if (mode == Mode.WAIT) mob.setTarget(null);
         else if (mode == Mode.GUARD) {
             guard(mob);
@@ -232,56 +232,56 @@ public final class CompanionBrain {
         }
     }
     /** Shared stationary territory defense for player orders and block-bound guardians. */
-    public static void guard(MobEntity mob) {
-        BlockPos guard = BlockPos.of(mob.getPersistentData().getLong("scp_guard"));
+    public static void guard(Mob mob) {
+        BlockPos guard = BlockPos.of(dev.soulcatcherplus.SoulData.of(mob).getLong("scp_guard"));
         if (mob.getTarget() != null && (!canAttack(mob, mob.getTarget())
-                || mob.getTarget().distanceToSqr(Vector3d.atCenterOf(guard)) > 16 * 16)) mob.setTarget(null);
+                || mob.getTarget().distanceToSqr(Vec3.atCenterOf(guard)) > 16 * 16)) mob.setTarget(null);
         if (mob.getTarget() == null) findEnemy(mob, guard);
     }
-    private static boolean insideCombatArea(LivingEntity target, ServerPlayerEntity player, double aggressionDistanceSq) {
+    private static boolean insideCombatArea(LivingEntity target, ServerPlayer player, double aggressionDistanceSq) {
         return target.distanceToSqr(player) <= aggressionDistanceSq;
     }
     /** Try loaded positions near the owner without recreating the mob or changing its orders. */
-    public static boolean teleportToOwner(MobEntity mob, ServerPlayerEntity player) {
+    public static boolean teleportToOwner(Mob mob, ServerPlayer player) {
         if (mob.level.isClientSide || mob.level != player.level
                 || mob instanceof SoulWyrmEntity && mob.isVehicle()) return false;
-        Vector3d destination = SoulPlacement.findNear(mob, player, player.position());
+        Vec3 destination = SoulPlacement.findNear(mob, player, player.position());
         if (destination == null) return false;
         mob.stopRiding();
         if (mob.isPassenger()) return false; // A mod may veto dismounting through Forge.
         mob.teleportTo(destination.x, destination.y, destination.z);
-        mob.setDeltaMovement(Vector3d.ZERO);
+        mob.setDeltaMovement(Vec3.ZERO);
         mob.fallDistance = 0;
         resetReturn(mob);
         return true;
     }
 
-    private static void findEnemy(MobEntity mob, BlockPos guard) {
+    private static void findEnemy(Mob mob, BlockPos guard) {
         mob.level.getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(12),
-            e -> e instanceof IMob && canAttack(mob, e)
-                && e.distanceToSqr(net.minecraft.util.math.vector.Vector3d.atCenterOf(guard)) < 16 * 16)
+            e -> e instanceof Enemy && canAttack(mob, e)
+                && e.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(guard)) < 16 * 16)
             .stream().min(java.util.Comparator.comparingDouble(mob::distanceToSqr)).ifPresent(mob::setTarget);
     }
-    private static void findHostile(MobEntity mob, ServerPlayerEntity owner, double aggressionDistanceSq) {
-        mob.level.getEntitiesOfClass(MobEntity.class, mob.getBoundingBox().inflate(AGGRESSIVE_RANGE),
+    private static void findHostile(Mob mob, ServerPlayer owner, double aggressionDistanceSq) {
+        mob.level.getEntitiesOfClass(Mob.class, mob.getBoundingBox().inflate(AGGRESSIVE_RANGE),
             target -> canAttack(mob, target) && mob.distanceToSqr(target) <= AGGRESSIVE_RANGE * AGGRESSIVE_RANGE
                 && insideCombatArea(target, owner, aggressionDistanceSq)
                 && mob.getSensing().canSee(target) && SoulAdapters.get(target).isHostile(target, owner))
             .stream().min(java.util.Comparator.comparingDouble(mob::distanceToSqr)).ifPresent(mob::setTarget);
     }
     private static final class HoldPositionGoal extends Goal {
-        private final MobEntity mob;
-        HoldPositionGoal(MobEntity mob) { this.mob = mob; setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); }
+        private final Mob mob;
+        HoldPositionGoal(Mob mob) { this.mob = mob; setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); }
         public boolean canUse() { return mode(mob) == Mode.WAIT; }
         public void start() { mob.getNavigation().stop(); mob.setTarget(null); }
         public void tick() { mob.getNavigation().stop(); }
     }
     private static final class FollowOwnerGoal extends Goal {
-        private final MobEntity mob;
-        private ServerPlayerEntity player;
+        private final Mob mob;
+        private ServerPlayer player;
         private int ticksUntilRepath;
         private final boolean returningOnly;
-        FollowOwnerGoal(MobEntity mob, boolean returningOnly) {
+        FollowOwnerGoal(Mob mob, boolean returningOnly) {
             this.mob = mob; this.returningOnly = returningOnly;
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
@@ -300,7 +300,7 @@ public final class CompanionBrain {
         public void tick() {
             if (returningOnly) mob.setTarget(null);
             BlockPos destination = mode(mob) == Mode.GUARD
-                ? BlockPos.of(mob.getPersistentData().getLong("scp_guard")) : player.blockPosition();
+                ? BlockPos.of(dev.soulcatcherplus.SoulData.of(mob).getLong("scp_guard")) : player.blockPosition();
             // Goals can tick only on odd mob ticks, so a global % 10 check can miss every update.
             if (--ticksUntilRepath <= 0) {
                 ticksUntilRepath = 10;

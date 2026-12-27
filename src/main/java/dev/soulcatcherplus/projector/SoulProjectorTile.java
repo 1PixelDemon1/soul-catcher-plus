@@ -4,44 +4,47 @@ package dev.soulcatcherplus.projector;
 import dev.soulcatcherplus.data.SoulEntry;
 import dev.soulcatcherplus.data.SoulSnapshots;
 import dev.soulcatcherplus.item.SoulScroll;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.MobEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.ISidedInventory;
-import net.minecraft.inventory.container.Container;
-import net.minecraft.inventory.container.INamedContainerProvider;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.network.NetworkManager;
-import net.minecraft.network.play.server.SUpdateTileEntityPacket;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.Direction;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.text.TranslationTextComponent;
-import net.minecraft.world.server.ServerWorld;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.WorldlyContainer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.nbt.CompoundTag;
+import net.fabricmc.fabric.api.block.entity.BlockEntityClientSerializable;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TranslatableComponent;
+import net.minecraft.server.level.ServerLevel;
 
 /** Real scroll storage; the filtered display payload never contains the captured mob's full snapshot. */
-public final class SoulProjectorTile extends TileEntity implements ISidedInventory, INamedContainerProvider {
+public final class SoulProjectorTile extends BlockEntity implements WorldlyContainer,
+        net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory, BlockEntityClientSerializable {
+    @Override public void writeScreenOpeningData(net.minecraft.server.level.ServerPlayer player, net.minecraft.network.FriendlyByteBuf data) {
+        data.writeBlockPos(worldPosition);
+    }
+
     private static final int[] NO_SLOTS = {};
     private ItemStack scroll = ItemStack.EMPTY;
-    private CompoundNBT projection = new CompoundNBT();
+    private CompoundTag projection = new CompoundTag();
     private ProjectorSettings settings = ProjectorSettings.DEFAULT;
     // A detached client-side visual is held by its tile, never by a global world-retaining cache.
-    private MobEntity display;
+    private Mob display;
     private boolean displayFailed, dismantling;
 
     public SoulProjectorTile() { super(SoulProjectors.TILE.get()); }
     public ProjectorSettings settings() { return settings; }
     public void setSettings(ProjectorSettings value) {
-        if (level instanceof ServerWorld && value.valid() && !value.equals(settings)) { settings = value; changed(); }
+        if (level instanceof ServerLevel && value.valid() && !value.equals(settings)) { settings = value; changed(); }
     }
-    @Override public ITextComponent getDisplayName() { return new TranslationTextComponent(getBlockState().getBlock().getDescriptionId()); }
-    @Override public Container createMenu(int id, PlayerInventory inventory, PlayerEntity player) {
+    @Override public Component getDisplayName() { return new TranslatableComponent(getBlockState().getBlock().getDescriptionId()); }
+    @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
         return new SoulProjectorContainer(id, inventory, this);
     }
     @Override public int getContainerSize() { return 1; }
@@ -71,7 +74,7 @@ public final class SoulProjectorTile extends TileEntity implements ISidedInvento
     @Override public int[] getSlotsForFace(Direction side) { return NO_SLOTS; }
     @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, Direction side) { return false; }
     @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) { return false; }
-    @Override public boolean stillValid(PlayerEntity player) {
+    @Override public boolean stillValid(Player player) {
         return !dismantling && !isRemoved() && level != null && player.level == level
             && player.distanceToSqr(worldPosition.getX() + .5, worldPosition.getY() + .5, worldPosition.getZ() + .5) <= 64
             && level.hasChunkAt(worldPosition) && level.getBlockEntity(worldPosition) == this;
@@ -80,19 +83,19 @@ public final class SoulProjectorTile extends TileEntity implements ISidedInvento
         dismantling = true;
         ItemStack removed = scroll;
         scroll = ItemStack.EMPTY;
-        projection = new CompoundNBT();
+        projection = new CompoundTag();
         Block.popResource(level, worldPosition, removed);
     }
     private void refreshProjection() {
-        projection = new CompoundNBT();
-        if (level instanceof ServerWorld world && scroll.getItem() instanceof SoulScroll item) {
+        projection = new CompoundTag();
+        if (level instanceof ServerLevel world && scroll.getItem() instanceof SoulScroll item) {
             SoulEntry entry = item.readSoul(scroll, world);
             if (entry != null) {
                 try {
                     projection.putString("Type", entry.entityType);
                     projection.put("Appearance", SoulSnapshots.preview(entry));
                 } catch (RuntimeException | java.io.IOException error) {
-                    projection = new CompoundNBT();
+                    projection = new CompoundTag();
                     org.apache.logging.log4j.LogManager.getLogger().warn("Unable to prepare soul projection", error);
                 }
             }
@@ -101,13 +104,13 @@ public final class SoulProjectorTile extends TileEntity implements ISidedInvento
         displayFailed = false;
     }
     /** Created on the client only, never added to a level and never AI-ticked. */
-    public MobEntity displayEntity() {
+    public Mob displayEntity() {
         if (level == null || !level.isClientSide || projection.isEmpty() || displayFailed) return null;
         if (display != null && display.level == level) return display;
         try {
             ResourceLocation id = ResourceLocation.tryParse(projection.getString("Type"));
-            var type = id == null || !ForgeRegistries.ENTITIES.containsKey(id) ? null : ForgeRegistries.ENTITIES.getValue(id);
-            MobEntity mob = SoulSnapshots.createPreview(type, level, SoulSnapshots.sanitize(projection.getCompound("Appearance")));
+            var type = id == null || !net.minecraft.core.Registry.ENTITY_TYPE.containsKey(id) ? null : net.minecraft.core.Registry.ENTITY_TYPE.getOptional(id).orElse(null);
+            Mob mob = SoulSnapshots.createPreview(type, level, SoulSnapshots.sanitize(projection.getCompound("Appearance")));
             if (mob == null) { displayFailed = true; return null; }
             mob.setNoAi(true);
             mob.setHealth(mob.getMaxHealth());
@@ -123,33 +126,36 @@ public final class SoulProjectorTile extends TileEntity implements ISidedInvento
     public void markDisplayFailed() { displayFailed = true; }
     private void changed() {
         setChanged();
-        if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        if (level instanceof ServerLevel) sync();
     }
-    @Override public CompoundNBT save(CompoundNBT tag) {
+    @Override public CompoundTag save(CompoundTag tag) {
         super.save(tag);
-        tag.put("Scroll", scroll.save(new CompoundNBT()));
+        tag.put("Scroll", scroll.save(new CompoundTag()));
         tag.put("Projection", projection.copy()); tag.put("Settings", settings.save());
         return tag;
     }
-    @Override public void load(BlockState state, CompoundNBT tag) {
+    @Override public void load(BlockState state, CompoundTag tag) {
         super.load(state, tag);
-        scroll = ItemStack.of(tag.getCompound("Scroll"));
-        if (!(scroll.getItem() instanceof SoulScroll)) scroll = ItemStack.EMPTY;
+        if (level == null || !level.isClientSide) {
+            scroll = ItemStack.of(tag.getCompound("Scroll"));
+            if (!(scroll.getItem() instanceof SoulScroll)) scroll = ItemStack.EMPTY;
+        }
         readVisuals(tag);
     }
-    @Override public CompoundNBT getUpdateTag() {
-        CompoundNBT tag = super.save(new CompoundNBT());
+
+    @Override public CompoundTag toClientTag(CompoundTag tag) {
         tag.put("Projection", projection.copy()); tag.put("Settings", settings.save());
         return tag;
     }
-    @Override public SUpdateTileEntityPacket getUpdatePacket() { return new SUpdateTileEntityPacket(worldPosition, 0, getUpdateTag()); }
-    @Override public void handleUpdateTag(BlockState state, CompoundNBT tag) { readVisuals(tag); }
-    @Override public void onDataPacket(NetworkManager network, SUpdateTileEntityPacket packet) { readVisuals(packet.getTag()); }
-    private void readVisuals(CompoundNBT tag) {
-        CompoundNBT incoming = SoulEntry.migrateWyrm(tag.getCompound("Projection"));
+
+    @Override public void fromClientTag(CompoundTag tag) {
+        readVisuals(tag);
+    }
+
+    private void readVisuals(CompoundTag tag) {
+        CompoundTag incoming = SoulEntry.migrateWyrm(tag.getCompound("Projection"));
         if (!incoming.equals(projection)) { display = null; displayFailed = false; }
         projection = incoming.copy();
         settings = ProjectorSettings.load(tag.getCompound("Settings"));
     }
-    @Override public AxisAlignedBB getRenderBoundingBox() { return new AxisAlignedBB(worldPosition).inflate(8).expandTowards(0, settings.heightBlocks(), 0); }
 }

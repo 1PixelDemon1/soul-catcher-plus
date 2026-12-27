@@ -12,36 +12,33 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.soulcatcherplus.item.SoulScroll;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.command.CommandSource;
-import net.minecraft.command.Commands;
-import net.minecraft.command.ISuggestionProvider;
-import net.minecraft.command.arguments.EntityArgument;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.MobEntity;
-import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.text.TranslationTextComponent;
-import net.minecraftforge.items.ItemHandlerHelper;
-import net.minecraftforge.items.wrapper.PlayerMainInvWrapper;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.chat.TranslatableComponent;
 
 /** Operator-only scroll grants from the live registry, including installed mods. */
 public final class SoulScrollCommand {
     private static final org.apache.logging.log4j.Logger LOGGER = org.apache.logging.log4j.LogManager.getLogger();
     private static final DynamicCommandExceptionType UNKNOWN = new DynamicCommandExceptionType(id ->
-        new TranslationTextComponent("command.soulcatcherplus.scroll.unknown", id));
+        new TranslatableComponent("command.soulcatcherplus.scroll.unknown", id));
     private static final DynamicCommandExceptionType UNSUPPORTED = new DynamicCommandExceptionType(id ->
-        new TranslationTextComponent("command.soulcatcherplus.scroll.unsupported", id));
+        new TranslatableComponent("command.soulcatcherplus.scroll.unsupported", id));
     private static final DynamicCommandExceptionType CREATE_FAILED = new DynamicCommandExceptionType(id ->
-        new TranslationTextComponent("command.soulcatcherplus.scroll.create_failed", id));
+        new TranslatableComponent("command.soulcatcherplus.scroll.create_failed", id));
     private static final SimpleCommandExceptionType USAGE = new SimpleCommandExceptionType(
-        new TranslationTextComponent("command.soulcatcherplus.scroll.usage"));
+        new TranslatableComponent("command.soulcatcherplus.scroll.usage"));
     private static final SimpleCommandExceptionType FULL = new SimpleCommandExceptionType(
-        new TranslationTextComponent("command.soulcatcherplus.scroll.full"));
+        new TranslatableComponent("command.soulcatcherplus.scroll.full"));
 
-    public static LiteralArgumentBuilder<CommandSource> branch() {
+    public static LiteralArgumentBuilder<CommandSourceStack> branch() {
         // A built-in greedy argument accepts both namespace:mob and namespace@mob.
         // Parse the optional player with vanilla's selector argument; no custom wire type is needed.
         return Commands.literal("scroll").requires(source -> source.hasPermission(2))
@@ -55,45 +52,43 @@ public final class SoulScrollCommand {
         return reader.getString().substring(start, reader.getCursor());
     }
 
-    private static CompletableFuture<Suggestions> suggest(CommandContext<CommandSource> context, SuggestionsBuilder builder) {
+    private static CompletableFuture<Suggestions> suggest(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
         StringReader reader = new StringReader(builder.getRemaining());
         String type = readType(reader);
         if (reader.canRead()) {
             reader.skipWhitespace();
             return EntityArgument.player().listSuggestions(context, builder.createOffset(builder.getStart() + reader.getCursor()));
         }
-        if (type.indexOf('@') >= 0) return ISuggestionProvider.suggest(ForgeRegistries.ENTITIES.getKeys().stream()
+        if (type.indexOf('@') >= 0) return SharedSuggestionProvider.suggest(net.minecraft.core.Registry.ENTITY_TYPE.keySet().stream()
             .map(id -> id.toString().replace(':', '@')), builder);
-        return ISuggestionProvider.suggestResource(ForgeRegistries.ENTITIES.getKeys(), builder);
+        return SharedSuggestionProvider.suggestResource(net.minecraft.core.Registry.ENTITY_TYPE.keySet(), builder);
     }
 
-    private static int give(CommandContext<CommandSource> context) throws CommandSyntaxException {
+    private static int give(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         StringReader reader = new StringReader(StringArgumentType.getString(context, "soul"));
         String requested = readType(reader);
         ResourceLocation id = ResourceLocation.tryParse(requested.replace('@', ':'));
-        if (id == null || !ForgeRegistries.ENTITIES.containsKey(id)) throw UNKNOWN.create(requested);
+        if (id == null || !net.minecraft.core.Registry.ENTITY_TYPE.containsKey(id)) throw UNKNOWN.create(requested);
         reader.skipWhitespace();
-        ServerPlayerEntity player = reader.canRead() ? EntityArgument.player().parse(reader).findSinglePlayer(context.getSource())
+        ServerPlayer player = reader.canRead() ? EntityArgument.player().parse(reader).findSinglePlayer(context.getSource())
             : context.getSource().getPlayerOrException();
         reader.skipWhitespace();
         if (reader.canRead()) throw USAGE.createWithContext(reader);
-        EntityType<?> type = ForgeRegistries.ENTITIES.getValue(id);
+        EntityType<?> type = net.minecraft.core.Registry.ENTITY_TYPE.getOptional(id).orElse(null);
         ItemStack scroll = create(type, player, id);
         // Simulate and insert through the inventory wrapper: creative add() can silently delete overflow.
-        PlayerMainInvWrapper inventory = new PlayerMainInvWrapper(player.inventory);
-        if (!ItemHandlerHelper.insertItemStacked(inventory, scroll, true).isEmpty()) throw FULL.create();
-        if (!ItemHandlerHelper.insertItemStacked(inventory, scroll, false).isEmpty()) throw FULL.create();
+        if (player.inventory.getFreeSlot() < 0 || !player.inventory.add(scroll)) throw FULL.create();
         player.inventoryMenu.broadcastChanges();
-        context.getSource().sendSuccess(new TranslationTextComponent("command.soulcatcherplus.scroll.given",
+        context.getSource().sendSuccess(new TranslatableComponent("command.soulcatcherplus.scroll.given",
             type.getDescription(), player.getDisplayName()), true);
         return 1;
     }
 
-    private static ItemStack create(EntityType<?> type, ServerPlayerEntity player, ResourceLocation id) throws CommandSyntaxException {
+    private static ItemStack create(EntityType<?> type, ServerPlayer player, ResourceLocation id) throws CommandSyntaxException {
         Entity sample = null;
         try {
             sample = type.create(player.getLevel());
-            if (!(sample instanceof MobEntity mob)) throw UNSUPPORTED.create(id);
+            if (!(sample instanceof Mob mob)) throw UNSUPPORTED.create(id);
             return SoulScroll.forType(type, mob.getMaxHealth());
         } catch (RuntimeException error) {
             LOGGER.warn("Unable to create soul scroll for {}", id, error);

@@ -1,39 +1,39 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.client;
 
-import com.mojang.blaze3d.matrix.MatrixStack;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.soulcatcherplus.network.SoulNetwork;
 import dev.soulcatcherplus.projector.ProjectorSettings;
 import dev.soulcatcherplus.projector.SoulProjectorContainer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.client.gui.screen.inventory.ContainerScreen;
-import net.minecraft.client.gui.widget.AbstractSlider;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.gui.widget.button.Button;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.text.StringTextComponent;
-import net.minecraft.util.text.TranslationTextComponent;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextComponent;
+import net.minecraft.network.chat.TranslatableComponent;
 import org.lwjgl.glfw.GLFW;
 
 /** Local edits commit on release; a normal container mirror provides the authoritative settings. */
-public final class SoulProjectorScreen extends ContainerScreen<SoulProjectorContainer> {
+public final class SoulProjectorScreen extends AbstractContainerScreen<SoulProjectorContainer> {
     private ProjectorSettings local = ProjectorSettings.DEFAULT, requested;
     private final List<SettingSlider> sliders = new ArrayList<>();
-    private TextFieldWidget hex;
+    private EditBox hex;
     private Button rotate;
     private boolean updating, dirty;
     private int ticks, sentAt;
 
-    public SoulProjectorScreen(SoulProjectorContainer menu, PlayerInventory inventory, ITextComponent title) {
+    public SoulProjectorScreen(SoulProjectorContainer menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         imageWidth = 300; imageHeight = 232;
         inventoryLabelX = 69; inventoryLabelY = SoulProjectorContainer.INVENTORY_Y - 12;
     }
-    private static ITextComponent text(String key, Object... args) {
-        return new TranslationTextComponent("screen.soulcatcherplus.projector_" + key, args);
+    private static Component text(String key, Object... args) {
+        return new TranslatableComponent("screen.soulcatcherplus.projector_" + key, args);
     }
     @Override protected void init() {
         super.init();
@@ -43,7 +43,7 @@ public final class SoulProjectorScreen extends ContainerScreen<SoulProjectorCont
             SettingSlider slider = new SettingSlider(setting, leftPos + 90, topPos + 26 + sliders.size() * 20);
             sliders.add(addButton(slider));
         }
-        hex = addButton(new TextFieldWidget(font, leftPos + 124, topPos + 109, 86, 16, text("color")));
+        hex = addButton(new EditBox(font, leftPos + 124, topPos + 109, 86, 16, text("color")));
         hex.setMaxLength(7);
         hex.setFilter(value -> value.matches("#?[0-9a-fA-F]{0,6}"));
         hex.setResponder(value -> {
@@ -60,9 +60,9 @@ public final class SoulProjectorScreen extends ContainerScreen<SoulProjectorCont
         int[] colors = {0x59D9FF, 0x66E68C, 0xB47CFF, 0xFFFFFF};
         for (int index = 0; index < colors.length; index++) {
             final int color = colors[index];
-            addButton(new Button(leftPos + 17 + index * 15, topPos + 111, 12, 12, StringTextComponent.EMPTY,
+            addButton(new Button(leftPos + 17 + index * 15, topPos + 111, 12, 12, TextComponent.EMPTY,
                     button -> setColor(color)) {
-                @Override public void renderButton(MatrixStack pose, int mouseX, int mouseY, float partialTick) {
+                @Override public void renderButton(PoseStack pose, int mouseX, int mouseY, float partialTick) {
                     fill(pose, x, y, x + width, y + height, isHovered() ? 0xFFFFFFFF : 0xFF53656A);
                     fill(pose, x + 1, y + 1, x + width - 1, y + height - 1, 0xFF000000 | color);
                 }
@@ -84,7 +84,7 @@ public final class SoulProjectorScreen extends ContainerScreen<SoulProjectorCont
     }
     private void commit() {
         if (!dirty || minecraft == null || minecraft.getConnection() == null) return;
-        SoulNetwork.CHANNEL.sendToServer(new SoulNetwork.ProjectorUpdate(menu.containerId, local));
+        SoulNetwork.Client.send(new SoulNetwork.ProjectorUpdate(menu.containerId, local));
         requested = local; sentAt = ticks; dirty = false;
     }
     @Override public void tick() {
@@ -97,10 +97,10 @@ public final class SoulProjectorScreen extends ContainerScreen<SoulProjectorCont
         }
         if (!dirty && !isDragging() && !hex.isFocused() && !remote.equals(local)) { local = remote; refresh(); }
     }
-    @Override public void render(MatrixStack pose, int mouseX, int mouseY, float partialTick) {
+    @Override public void render(PoseStack pose, int mouseX, int mouseY, float partialTick) {
         renderBackground(pose); super.render(pose, mouseX, mouseY, partialTick); renderTooltip(pose, mouseX, mouseY);
     }
-    @Override protected void renderBg(MatrixStack pose, float partialTick, int mouseX, int mouseY) {
+    @Override protected void renderBg(PoseStack pose, float partialTick, int mouseX, int mouseY) {
         fill(pose, leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFF35515A);
         fill(pose, leftPos+1, topPos+1, leftPos+imageWidth-1, topPos+imageHeight-1, 0xFF101E27);
         fill(pose, leftPos+16, topPos+24, leftPos+284, topPos+25, 0xFF35515A);
@@ -108,13 +108,13 @@ public final class SoulProjectorScreen extends ContainerScreen<SoulProjectorCont
         fill(pose, leftPos+215, topPos+108, leftPos+233, topPos+126, 0xFF53656A);
         fill(pose, leftPos+216, topPos+109, leftPos+232, topPos+125, 0xFF000000 | local.color());
     }
-    private void slot(MatrixStack pose, int x, int y) {
+    private void slot(PoseStack pose, int x, int y) {
         fill(pose, leftPos+x-1, topPos+y-1, leftPos+x+17, topPos+y+17, 0xFF53656A);
         fill(pose, leftPos+x, topPos+y, leftPos+x+16, topPos+y+16, 0xFF08141C);
     }
-    @Override protected void renderLabels(MatrixStack pose, int mouseX, int mouseY) {
+    @Override protected void renderLabels(PoseStack pose, int mouseX, int mouseY) {
         font.draw(pose, title, (imageWidth-font.width(title))/2f, 10, 0xA9DED9);
-        ITextComponent scroll = text("scroll");
+        Component scroll = text("scroll");
         font.draw(pose, scroll, 48-font.width(scroll)/2f, 33, 0x8DA6A6);
         font.draw(pose, text("color"), 90, 113, 0x8DA6A6);
         font.draw(pose, inventory.getDisplayName(), inventoryLabelX, inventoryLabelY, 0x8DA6A6);
@@ -162,9 +162,9 @@ public final class SoulProjectorScreen extends ContainerScreen<SoulProjectorCont
         }
     }
 
-    private final class SettingSlider extends AbstractSlider {
+    private final class SettingSlider extends AbstractSliderButton {
         private final Setting kind;
-        SettingSlider(Setting kind, int x, int y) { super(x, y, 194, 20, StringTextComponent.EMPTY, 0); this.kind = kind; refreshValue(); }
+        SettingSlider(Setting kind, int x, int y) { super(x, y, 194, 20, TextComponent.EMPTY, 0); this.kind = kind; refreshValue(); }
         void refreshValue() {
             value = (kind.read(local) - kind.min) / (double)(kind.max - kind.min);
             updateMessage();

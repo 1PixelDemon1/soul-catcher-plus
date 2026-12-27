@@ -3,12 +3,12 @@ package dev.soulcatcherplus.mixin;
 
 import dev.soulcatcherplus.companion.CompanionBrain;
 import dev.soulcatcherplus.event.VanillaBossEvents;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.boss.WitherEntity;
-import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.vector.Vector3d;
-import net.minecraft.world.server.ServerBossInfo;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.server.level.ServerBossEvent;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -16,22 +16,22 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(value = WitherEntity.class, remap = false)
+@Mixin(value = WitherBoss.class)
 public abstract class CompanionWitherMixin {
     @Shadow(remap = true) @Final private int[] nextHeadUpdate;
     @Shadow(remap = true) @Final private int[] idleHeadUpdates;
     @Shadow(remap = true) private int destroyBlocksTick;
-    @Shadow(remap = true) @Final private ServerBossInfo bossEvent;
+    @Shadow(remap = true) @Final private ServerBossEvent bossEvent;
     @Shadow(remap = true)
     private void performRangedAttack(int head, LivingEntity target) { throw new AssertionError(); }
 
-    @Inject(method = {"customServerAiStep", "func_70619_bc"}, at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = {"customServerAiStep"}, at = @At("HEAD"), cancellable = true)
     private void soulcatcherplus$orderedHeads(CallbackInfo callback) {
-        WitherEntity wither = (WitherEntity)(Object)this;
+        WitherBoss wither = (WitherBoss)(Object)this;
         if (!VanillaBossEvents.isSoulBoss(wither)) return;
         wither.setInvulnerableTicks(0);
         destroyBlocksTick = 0;
-        ServerPlayerEntity owner = wither.getServer().getPlayerList().getPlayer(CompanionBrain.owner(wither));
+        ServerPlayer owner = wither.getServer().getPlayerList().getPlayer(CompanionBrain.owner(wither));
         boolean pylon = dev.soulcatcherplus.pylon.PylonSouls.isPylon(wither);
         LivingEntity target = wither.getTarget();
         if (owner == null && !pylon || CompanionBrain.mode(wither) == CompanionBrain.Mode.WAIT
@@ -50,18 +50,18 @@ public abstract class CompanionWitherMixin {
         }
         if (target == null) {
             wither.getNavigation().stop();
-            if (owner == null && !pylon || CompanionBrain.mode(wither) == CompanionBrain.Mode.WAIT) wither.setDeltaMovement(Vector3d.ZERO);
+            if (owner == null && !pylon || CompanionBrain.mode(wither) == CompanionBrain.Mode.WAIT) wither.setDeltaMovement(Vec3.ZERO);
             else {
-                Vector3d destination = CompanionBrain.mode(wither) == CompanionBrain.Mode.GUARD
-                    ? Vector3d.atCenterOf(BlockPos.of(wither.getPersistentData().getLong("scp_guard"))).add(0, 3, 0)
+                Vec3 destination = CompanionBrain.mode(wither) == CompanionBrain.Mode.GUARD
+                    ? Vec3.atCenterOf(BlockPos.of(dev.soulcatcherplus.SoulData.of(wither).getLong("scp_guard"))).add(0, 3, 0)
                     : owner.position().subtract(owner.getLookAngle().multiply(1, 0, 1).normalize().scale(5)).add(0, 3, 0);
                 if (pylon) {
                     double angle = wither.tickCount * .012 + (wither.getUUID().hashCode() & 255);
                     destination = destination.add(Math.cos(angle) * 5, Math.sin(angle * .7) * .4, Math.sin(angle) * 5);
                 }
                 if (CompanionBrain.isReturning(wither)) destination = owner.position().add(0, 2, 0);
-                Vector3d offset = destination.subtract(wither.position());
-                Vector3d desired = offset.lengthSqr() < 1 ? Vector3d.ZERO : offset.normalize().scale(Math.min(0.6, offset.length() * 0.16));
+                Vec3 offset = destination.subtract(wither.position());
+                Vec3 desired = offset.lengthSqr() < 1 ? Vec3.ZERO : offset.normalize().scale(Math.min(0.6, offset.length() * 0.16));
                 wither.setDeltaMovement(wither.getDeltaMovement().scale(0.7).add(desired.scale(0.3)));
             }
         }

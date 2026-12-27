@@ -1,21 +1,21 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.client;
 
-import com.mojang.blaze3d.matrix.MatrixStack;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.soulcatcherplus.SoulCatcherPlus;
 import dev.soulcatcherplus.client.model.SoulCageModel;
 import dev.soulcatcherplus.client.model.SoulCageModel.Material;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.IRenderTypeBuffer;
-import net.minecraft.client.renderer.ItemRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.model.ItemCameraTransforms.TransformType;
-import net.minecraft.client.renderer.tileentity.ItemStackTileEntityRenderer;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.client.renderer.block.model.ItemTransforms.TransformType;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.resources.ResourceLocation;
 
 /** Hand-only renderer; the baked inventory sprite remains the default elsewhere. */
-public final class SoulCageItemRenderer extends ItemStackTileEntityRenderer {
+public final class SoulCageItemRenderer extends BlockEntityWithoutLevelRenderer {
     // Centre of the upper chain bar in the approved Blockbench geometry.
     private static final double GRIP_HEIGHT = 15.225 / 16;
     private static final ResourceLocation MATERIAL = new ResourceLocation(SoulCatcherPlus.ID,
@@ -35,8 +35,8 @@ public final class SoulCageItemRenderer extends ItemStackTileEntityRenderer {
         private static final SoulCageItemRenderer INSTANCE = new SoulCageItemRenderer();
     }
 
-    @Override public void renderByItem(ItemStack stack, TransformType transform, MatrixStack pose,
-            IRenderTypeBuffer buffers, int light, int overlay) {
+    @Override public void renderByItem(ItemStack stack, TransformType transform, PoseStack pose,
+            MultiBufferSource buffers, int light, int overlay) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null) return;
         float seconds = ((minecraft.level.getGameTime() % 80) + minecraft.getFrameTime()) / 20;
@@ -48,8 +48,8 @@ public final class SoulCageItemRenderer extends ItemStackTileEntityRenderer {
     }
 
     /** Render the same authored cage at its native origin, without any hand/camera transforms. */
-    public void renderFloating(ItemStack stack, float seconds, MatrixStack pose,
-            IRenderTypeBuffer buffers, int light, int overlay) {
+    public void renderFloating(ItemStack stack, float seconds, PoseStack pose,
+            MultiBufferSource buffers, int light, int overlay) {
         SoulCageModel model;
         if (stack.getItem() == SoulCatcherPlus.IRON_CAGE.get()) model = iron;
         else if (stack.getItem() == SoulCatcherPlus.DIAMOND_CAGE.get()) model = diamond;

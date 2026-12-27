@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.client.model;
 
-import com.mojang.blaze3d.matrix.MatrixStack;
-import com.mojang.blaze3d.vertex.IVertexBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.util.math.vector.Vector3f;
+import com.mojang.math.Vector3f;
 
 /** Native mesh for the approved cage. Coordinates and colors come from Blockbench. */
 public final class SoulCageModel {
@@ -19,8 +19,8 @@ public final class SoulCageModel {
         root = SoulCageGeometry.create(material);
     }
 
-    public void render(Surface surface, float seconds, MatrixStack pose,
-            IVertexBuilder buffer, int light, int overlay) {
+    public void render(Surface surface, float seconds, PoseStack pose,
+            VertexConsumer buffer, int light, int overlay) {
         root.render(surface, seconds, pose, buffer, light, overlay);
     }
 
@@ -56,8 +56,8 @@ public final class SoulCageModel {
                 new int[] {north, south, west, east, down, up}));
         }
 
-        void render(Surface surface, float seconds, MatrixStack pose,
-                IVertexBuilder buffer, int light, int overlay) {
+        void render(Surface surface, float seconds, PoseStack pose,
+                VertexConsumer buffer, int light, int overlay) {
             pose.pushPose();
             pose.translate(x / 16, y / 16, z / 16);
             if (name.equals("cage")) {
@@ -90,7 +90,7 @@ public final class SoulCageModel {
             this.colors = colors;
         }
 
-        void render(MatrixStack.Entry pose, IVertexBuilder buffer, int light, int overlay) {
+        void render(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay) {
             face(pose, buffer, light, overlay, colors[0], 0, 0, -1,
                 x0,y0,z0, x0,y1,z0, x1,y1,z0, x1,y0,z0);
             face(pose, buffer, light, overlay, colors[1], 0, 0, 1,
@@ -105,7 +105,7 @@ public final class SoulCageModel {
                 x0,y1,z0, x0,y1,z1, x1,y1,z1, x1,y1,z0);
         }
 
-        private static void face(MatrixStack.Entry pose, IVertexBuilder buffer, int light, int overlay,
+        private static void face(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay,
                 int rgba, float nx, float ny, float nz,
                 float ax, float ay, float az, float bx, float by, float bz,
                 float cx, float cy, float cz, float dx, float dy, float dz) {
@@ -115,7 +115,7 @@ public final class SoulCageModel {
             vertex(pose, buffer, light, overlay, rgba, nx,ny,nz, dx,dy,dz, 1,0);
         }
 
-        private static void vertex(MatrixStack.Entry pose, IVertexBuilder buffer, int light, int overlay,
+        private static void vertex(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay,
                 int rgba, float nx, float ny, float nz, float x, float y, float z, float u, float v) {
             buffer.vertex(pose.pose(), x, y, z)
                 .color((rgba >>> 24) & 255, (rgba >>> 16) & 255, (rgba >>> 8) & 255, rgba & 255)

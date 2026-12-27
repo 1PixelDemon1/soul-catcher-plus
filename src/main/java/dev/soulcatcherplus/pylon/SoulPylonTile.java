@@ -7,29 +7,33 @@ import dev.soulcatcherplus.flask.SoulFlaskTile;
 import dev.soulcatcherplus.item.SoulCage;
 import dev.soulcatcherplus.item.SoulScroll;
 import java.util.UUID;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.ISidedInventory;
-import net.minecraft.inventory.container.Container;
-import net.minecraft.inventory.container.INamedContainerProvider;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.network.NetworkManager;
-import net.minecraft.network.play.server.SUpdateTileEntityPacket;
-import net.minecraft.tileentity.ITickableTileEntity;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.text.TranslationTextComponent;
-import net.minecraft.util.Direction;
-import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.world.server.ServerWorld;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.WorldlyContainer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.nbt.CompoundTag;
+import net.fabricmc.fabric.api.block.entity.BlockEntityClientSerializable;
+import net.minecraft.world.level.block.entity.TickableBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TranslatableComponent;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.server.level.ServerLevel;
 
 /** Two real saved item stacks; the world ledger owns the active guardian reservation. */
-public final class SoulPylonTile extends TileEntity implements ITickableTileEntity, ISidedInventory, INamedContainerProvider {
+public final class SoulPylonTile extends BlockEntity implements TickableBlockEntity, WorldlyContainer,
+        net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory, BlockEntityClientSerializable {
+    @Override public void writeScreenOpeningData(net.minecraft.server.level.ServerPlayer player, net.minecraft.network.FriendlyByteBuf data) {
+        data.writeBlockPos(worldPosition);
+    }
+
     public static final int LINK_RANGE = 32;
     private static final int[] NO_AUTOMATION_SLOTS = {};
     private ItemStack cage = ItemStack.EMPTY, scroll = ItemStack.EMPTY;
@@ -63,7 +67,7 @@ public final class SoulPylonTile extends TileEntity implements ITickableTileEnti
             && bond.dimension.equals(level.dimension().location().toString());
     }
     boolean current(PylonBond bond) {
-        return !isRemoved() && matches(bond) && level instanceof ServerWorld world
+        return !isRemoved() && matches(bond) && level instanceof ServerLevel world
             && world.hasChunkAt(worldPosition) && world.getBlockEntity(worldPosition) == this
             && SoulLedger.get(world.getServer()).pylon(bond.soul.id) == bond;
     }
@@ -104,18 +108,18 @@ public final class SoulPylonTile extends TileEntity implements ITickableTileEnti
         }
     }
     private PylonBond currentBond() {
-        if (bondId == null || !(level instanceof ServerWorld world)) return null;
+        if (bondId == null || !(level instanceof ServerLevel world)) return null;
         PylonBond bond = SoulLedger.get(world.getServer()).pylon(bondId);
         return matches(bond) ? bond : null;
     }
 
-    public void open(ServerPlayerEntity player) {
+    public void open(ServerPlayer player) {
         if (!canEdit()) return;
         if (owner == null) setOwner(player.getUUID());
-        net.minecraftforge.fml.network.NetworkHooks.openGui(player, this, worldPosition);
+        player.openMenu(this);
     }
-    @Override public ITextComponent getDisplayName() { return new TranslationTextComponent("block.soulcatcherplus.soul_pylon"); }
-    @Override public Container createMenu(int id, PlayerInventory inventory, PlayerEntity player) {
+    @Override public Component getDisplayName() { return new TranslatableComponent("block.soulcatcherplus.soul_pylon"); }
+    @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
         return new SoulPylonContainer(id, inventory, this);
     }
     @Override public int getContainerSize() { return 2; }
@@ -130,7 +134,7 @@ public final class SoulPylonTile extends TileEntity implements ITickableTileEnti
     @Override public boolean canPlaceItem(int slot, ItemStack stack) {
         if (!canEdit()) return false;
         if (slot == 0) return stack.getItem() instanceof SoulCage;
-        if (slot != 1 || !(stack.getItem() instanceof SoulScroll soulScroll) || !(level instanceof ServerWorld world)) return false;
+        if (slot != 1 || !(stack.getItem() instanceof SoulScroll soulScroll) || !(level instanceof ServerLevel world)) return false;
         SoulEntry entry = soulScroll.readSoul(stack, world);
         return entry != null && PylonSouls.supportsGuard(entry, world);
     }
@@ -162,7 +166,7 @@ public final class SoulPylonTile extends TileEntity implements ITickableTileEnti
         scroll = ItemStack.EMPTY;
         contentsChanged();
     }
-    @Override public boolean stillValid(PlayerEntity player) {
+    @Override public boolean stillValid(Player player) {
         return !dismantling && !isRemoved() && level != null && player.level == level
             && player.distanceToSqr(worldPosition.getX() + .5, worldPosition.getY() + .5, worldPosition.getZ() + .5) <= 64
             && level.hasChunkAt(worldPosition) && level.getBlockEntity(worldPosition) == this;
@@ -176,7 +180,7 @@ public final class SoulPylonTile extends TileEntity implements ITickableTileEnti
     }
 
     private void bind() {
-        if (!loaded() || owner == null || currentBond() != null || !(level instanceof ServerWorld world)) return;
+        if (!loaded() || owner == null || currentBond() != null || !(level instanceof ServerLevel world)) return;
         SoulEntry entry = ((SoulScroll) scroll.getItem()).readSoul(scroll, world);
         if (entry == null || !PylonSouls.supportsGuard(entry, world)) return;
         bondId = entry.id;
@@ -186,7 +190,7 @@ public final class SoulPylonTile extends TileEntity implements ITickableTileEnti
     }
 
     @Override public void tick() {
-        if (!(level instanceof ServerWorld world)
+        if (!(level instanceof ServerLevel world)
                 || !canEdit() || Math.floorMod(world.getGameTime() + worldPosition.asLong(), 20) != 0) return;
         if (!loaded()) return;
         if (currentBond() == null) bind();
@@ -204,7 +208,7 @@ public final class SoulPylonTile extends TileEntity implements ITickableTileEnti
         PylonBond bond = currentBond();
         bondId = null;
         guardianId = -1;
-        if (bond != null) PylonSouls.dismiss((ServerWorld) level, bond);
+        if (bond != null) PylonSouls.dismiss((ServerLevel) level, bond);
     }
 
     public void breakPylon() {
@@ -220,22 +224,22 @@ public final class SoulPylonTile extends TileEntity implements ITickableTileEnti
 
     public void changed() {
         setChanged();
-        if (level != null && !level.isClientSide)
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        if (level instanceof ServerLevel) sync();
     }
 
-    @Override public CompoundNBT save(CompoundNBT tag) {
+    @Override public CompoundTag save(CompoundTag tag) {
         super.save(tag);
-        tag.put("Cage", cage.save(new CompoundNBT()));
-        tag.put("Scroll", scroll.save(new CompoundNBT()));
+        tag.put("Cage", cage.save(new CompoundTag()));
+        tag.put("Scroll", scroll.save(new CompoundTag()));
         tag.putBoolean("ChainHidden", chainHidden);
         if (owner != null) tag.putUUID("Owner", owner);
         if (bondId != null) tag.putUUID("Bond", bondId);
         return tag;
     }
 
-    @Override public void load(BlockState state, CompoundNBT tag) {
+    @Override public void load(BlockState state, CompoundTag tag) {
         super.load(state, tag);
+        if (level != null && level.isClientSide) { fromClientTag(tag); return; }
         cage = ItemStack.of(tag.getCompound("Cage"));
         scroll = ItemStack.of(tag.getCompound("Scroll"));
         chainHidden = tag.getBoolean("ChainHidden");
@@ -246,22 +250,18 @@ public final class SoulPylonTile extends TileEntity implements ITickableTileEnti
     }
 
     /** Rendering needs the cage and scroll item, never the scroll's full captured-mob snapshot. */
-    @Override public CompoundNBT getUpdateTag() {
-        CompoundNBT tag = super.save(new CompoundNBT());
-        tag.put("Cage", cage.save(new CompoundNBT()));
-        tag.put("Scroll", scroll.isEmpty() ? new CompoundNBT() : new ItemStack(scroll.getItem()).save(new CompoundNBT()));
+    @Override public CompoundTag toClientTag(CompoundTag tag) {
+        tag.put("Cage", cage.save(new CompoundTag()));
+        tag.put("Scroll", scroll.isEmpty() ? new CompoundTag() : new ItemStack(scroll.getItem()).save(new CompoundTag()));
         tag.putInt("Guardian", guardianId);
         tag.putBoolean("ChainHidden", chainHidden);
         return tag;
     }
-    @Override public SUpdateTileEntityPacket getUpdatePacket() { return new SUpdateTileEntityPacket(worldPosition, 0, getUpdateTag()); }
-    @Override public void handleUpdateTag(BlockState state, CompoundNBT tag) { readVisuals(tag); }
-    @Override public void onDataPacket(NetworkManager network, SUpdateTileEntityPacket packet) { readVisuals(packet.getTag()); }
-    private void readVisuals(CompoundNBT tag) {
+
+    @Override public void fromClientTag(CompoundTag tag) {
         cage = ItemStack.of(tag.getCompound("Cage"));
         scroll = ItemStack.of(tag.getCompound("Scroll"));
         guardianId = tag.getInt("Guardian");
         chainHidden = tag.getBoolean("ChainHidden");
     }
-    @Override public AxisAlignedBB getRenderBoundingBox() { return new AxisAlignedBB(worldPosition).inflate(LINK_RANGE); }
 }

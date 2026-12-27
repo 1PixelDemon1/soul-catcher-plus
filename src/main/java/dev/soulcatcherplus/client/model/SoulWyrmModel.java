@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.client.model;
 
-import com.mojang.blaze3d.matrix.MatrixStack;
-import com.mojang.blaze3d.vertex.IVertexBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.soulcatcherplus.client.model.SoulShamanModel.Material;
 import dev.soulcatcherplus.entity.SoulWyrmEntity;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.model.EntityModel;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 public final class SoulWyrmModel extends EntityModel<SoulWyrmEntity> {
     public static final float COIL_DIAMETER = 3.5f;
@@ -31,15 +31,15 @@ public final class SoulWyrmModel extends EntityModel<SoulWyrmEntity> {
     }
 
     @Override public void setupAnim(SoulWyrmEntity wyrm, float swing, float amount, float age, float yaw, float pitch) {
-        boolean inWorld = wyrm.isAddedToWorld();
-        Vector3d origin = inWorld ? wyrm.getPosition(partialTick) : Vector3d.ZERO;
+        boolean inWorld = (wyrm.level.getEntity(wyrm.getId()) == wyrm);
+        Vec3 origin = inWorld ? wyrm.getPosition(partialTick) : Vec3.ZERO;
         SoulWyrmEntity.Section[] sections = inWorld ? wyrm.sections(partialTick) : resting;
         // Undo the entity renderer's body yaw, then compensate for its X reflection.
-        float bodyYaw = MathHelper.rotLerp(partialTick, wyrm.yBodyRotO, wyrm.yBodyRot);
+        float bodyYaw = Mth.rotLerp(partialTick, wyrm.yBodyRotO, wyrm.yBodyRot);
         float inverseYaw = (bodyYaw - 180) * ((float) Math.PI / 180);
         for (int i = 0; i < sections.length; i++) {
-            Vector3d local = sections[i].position().subtract(origin).yRot(inverseYaw).scale(16);
-            Vector3d direction = sections[i].forward().yRot(inverseYaw);
+            Vec3 local = sections[i].position().subtract(origin).yRot(inverseYaw).scale(16);
+            Vec3 direction = sections[i].forward().yRot(inverseYaw);
             CuboidModelPart<Material> part = roots.get(i);
             part.place((float)-local.x, (float)local.y, (float)local.z);
             double horizontal = Math.sqrt(direction.x * direction.x + direction.z * direction.z);
@@ -49,12 +49,12 @@ public final class SoulWyrmModel extends EntityModel<SoulWyrmEntity> {
         }
     }
 
-    @Override public void renderToBuffer(MatrixStack pose, IVertexBuilder buffer, int light,
+    @Override public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light,
             int overlay, float red, float green, float blue, float alpha) {
         render(Material.CLOTH, pose, buffer, light, overlay, red, green, blue, alpha);
     }
 
-    public void render(Material material, MatrixStack pose, IVertexBuilder buffer, int light,
+    public void render(Material material, PoseStack pose, VertexConsumer buffer, int light,
             int overlay, float red, float green, float blue, float alpha) {
         pose.pushPose();
         pose.translate(0, 1.501, 0);

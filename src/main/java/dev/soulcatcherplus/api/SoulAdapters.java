@@ -3,9 +3,8 @@ package dev.soulcatcherplus.api;
 
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.entity.MobEntity;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Mob;
 
 /** Explicit adapters take priority over the standard goal-based implementation. */
 public final class SoulAdapters {
@@ -16,8 +15,8 @@ public final class SoulAdapters {
                 java.util.Objects.requireNonNull(adapter)) != null)
             throw new IllegalArgumentException("Duplicate soul adapter: " + entityType);
     }
-    public static SoulAdapter get(MobEntity mob) {
-        return get(ForgeRegistries.ENTITIES.getKey(mob.getType()));
+    public static SoulAdapter get(Mob mob) {
+        return get(net.minecraft.core.Registry.ENTITY_TYPE.getKey(mob.getType()));
     }
     public static SoulAdapter get(ResourceLocation entityType) { return ADAPTERS.getOrDefault(entityType, STANDARD); }
     private SoulAdapters() {}

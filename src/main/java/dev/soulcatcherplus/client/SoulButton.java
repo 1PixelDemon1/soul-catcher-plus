@@ -3,32 +3,32 @@ package dev.soulcatcherplus.client;
 
 import net.minecraft.client.Minecraft;
 import dev.soulcatcherplus.client.SoulGui;
-import net.minecraft.client.gui.widget.button.AbstractButton;
-import net.minecraft.util.text.ITextComponent;
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.network.chat.Component;
 
 final class SoulButton extends AbstractButton {
     enum Style { PRIMARY, SUBTLE, DANGER, CARD, FAVORITE, PALETTE }
     private final Runnable action;
     private final Style style;
-    private ITextComponent subtitle = new net.minecraft.util.text.StringTextComponent("");
-    private ITextComponent hint = new net.minecraft.util.text.StringTextComponent("");
+    private Component subtitle = new net.minecraft.network.chat.TextComponent("");
+    private Component hint = new net.minecraft.network.chat.TextComponent("");
     private boolean selected;
     private boolean lit;
     private boolean boss;
 
-    SoulButton(int x, int y, int width, int height, ITextComponent title, Style style, Runnable action) {
+    SoulButton(int x, int y, int width, int height, Component title, Style style, Runnable action) {
         super(x, y, width, height, title);
         this.style = style;
         this.action = action;
     }
-    SoulButton subtitle(ITextComponent value) { subtitle = value; return this; }
-    SoulButton hint(ITextComponent value) { hint = value; return this; }
+    SoulButton subtitle(Component value) { subtitle = value; return this; }
+    SoulButton hint(Component value) { hint = value; return this; }
     SoulButton selected(boolean value) { selected = value; return this; }
     SoulButton lit(boolean value) { lit = value; return this; }
     SoulButton boss(boolean value) { boss = value; return this; }
-    ITextComponent hint() { return hint; }
+    Component hint() { return hint; }
     @Override public void onPress() { action.run(); }
-    @Override public void renderButton(com.mojang.blaze3d.matrix.MatrixStack pose, int mouseX, int mouseY, float partialTick) {
+    @Override public void renderButton(com.mojang.blaze3d.vertex.PoseStack pose, int mouseX, int mouseY, float partialTick) {
         SoulGui g = new SoulGui(pose);
         var font = Minecraft.getInstance().font;
         boolean hover = isHovered() || isFocused();
@@ -54,7 +54,7 @@ final class SoulButton extends AbstractButton {
         } else if (style == Style.PALETTE) {
             SoulTheme.palette(g, x + width / 2, y + height / 2);
         } else {
-            g.drawCenteredString(font, new net.minecraft.util.text.StringTextComponent(fit(getMessage().getString(), width - 10)),
+            g.drawCenteredString(font, new net.minecraft.network.chat.TextComponent(fit(getMessage().getString(), width - 10)),
                 x + width / 2, y + (height - 8) / 2, color);
         }
         if (isFocused()) g.renderOutline(x + 2, y + 2, width - 4, height - 4, 0x6683DBC8);

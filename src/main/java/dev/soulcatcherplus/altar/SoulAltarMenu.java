@@ -4,35 +4,34 @@ package dev.soulcatcherplus.altar;
 import dev.soulcatcherplus.companion.SoulService;
 import dev.soulcatcherplus.item.SoulCage;
 import java.util.UUID;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.inventory.container.Container;
-import net.minecraft.inventory.container.Slot;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.BlockPos;
 
-public final class SoulAltarMenu extends Container {
+public final class SoulAltarMenu extends AbstractContainerMenu {
     public static final int CAGE_X = 176, PAPER_X = 219, RESULT_X = 271, INPUT_Y = 61;
     private static final int MAIN_START = 3, HOTBAR_START = 30, END = 39;
     private final SoulAltarTile altar;
     private final BlockPos pos;
-    private final Inventory contents;
+    private final SimpleContainer contents;
 
-    public SoulAltarMenu(int id, PlayerInventory player, PacketBuffer buffer) {
-        this(id, player, null, buffer.readBlockPos(), new Inventory(3));
+    public SoulAltarMenu(int id, Inventory player, FriendlyByteBuf buffer) {
+        this(id, player, null, buffer.readBlockPos(), new SimpleContainer(3));
     }
 
-    SoulAltarMenu(int id, PlayerInventory player, SoulAltarTile altar) {
+    SoulAltarMenu(int id, Inventory player, SoulAltarTile altar) {
         this(id, player, altar, altar.getBlockPos(), altar.contents());
     }
 
-    private SoulAltarMenu(int id, PlayerInventory player, SoulAltarTile altar, BlockPos pos, Inventory contents) {
+    private SoulAltarMenu(int id, Inventory player, SoulAltarTile altar, BlockPos pos, SimpleContainer contents) {
         super(SoulAltars.MENU.get(), id);
         this.altar = altar;
         this.pos = pos;
@@ -52,7 +51,7 @@ public final class SoulAltarMenu extends Container {
         for (int column = 0; column < 9; column++) addSlot(new Slot(player, column, 75 + column * 18, 209));
     }
 
-    @Override public boolean stillValid(PlayerEntity player) {
+    @Override public boolean stillValid(Player player) {
         if (altar != null) return altar.accessible(player);
         return player.level.hasChunkAt(pos) && player.level.getBlockState(pos).is(SoulAltars.BLOCK.get())
             && player.distanceToSqr(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5) <= 64;
@@ -63,16 +62,16 @@ public final class SoulAltarMenu extends Container {
     public boolean hasPaper() { return !contents.getItem(SoulAltarTile.PAPER).isEmpty(); }
     public boolean resultOccupied() { return !contents.getItem(SoulAltarTile.RESULT).isEmpty(); }
 
-    public void inscribe(ServerPlayerEntity player, UUID id) {
+    public void inscribe(ServerPlayer player, UUID id) {
         if (altar == null || !stillValid(player) || player.isSpectator()) return;
         var entry = SoulService.data(player).entries.get(id);
         if (entry == null) return;
         ResourceLocation type = ResourceLocation.tryParse(entry.entityType);
-        if (type == null || !ForgeRegistries.ENTITIES.containsKey(type)) return;
+        if (type == null || !net.minecraft.core.Registry.ENTITY_TYPE.containsKey(type)) return;
         if (altar.inscribe(entry)) broadcastChanges();
     }
 
-    @Override public ItemStack quickMoveStack(PlayerEntity player, int index) {
+    @Override public ItemStack quickMoveStack(Player player, int index) {
         if (index < 0 || index >= END || player.isSpectator() || !stillValid(player)) return ItemStack.EMPTY;
         Slot slot = getSlot(index);
         if (!slot.hasItem() || !slot.mayPickup(player)) return ItemStack.EMPTY;

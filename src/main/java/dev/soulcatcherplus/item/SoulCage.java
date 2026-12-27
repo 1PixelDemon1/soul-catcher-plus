@@ -3,11 +3,11 @@ package dev.soulcatcherplus.item;
 
 import dev.soulcatcherplus.enchantment.SoulEnchantments;
 import java.util.List;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.client.util.ITooltipFlag;
-import net.minecraft.world.World;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 
 /** Soul energy belongs to this non-stackable item, including when traded or upgraded. */
 public final class SoulCage extends Item {
@@ -47,13 +47,13 @@ public final class SoulCage extends Item {
         return amount == UNLIMITED ? "∞" : Integer.toString(amount);
     }
     @Override public boolean isFoil(ItemStack stack) { return isUnlimited(stack) || super.isFoil(stack); }
-    @Override public void appendHoverText(ItemStack stack, World level, List<ITextComponent> tooltip, ITooltipFlag flag) {
-        tooltip.add(new net.minecraft.util.text.TranslationTextComponent("item.soulcatcherplus.soul_cage.energy",
+    @Override public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(new net.minecraft.network.chat.TranslatableComponent("item.soulcatcherplus.soul_cage.energy",
             displayAmount(energy(stack)), displayAmount(capacity(stack))));
     }
     @Override public boolean isEnchantable(ItemStack stack) { return stack.getCount() == 1; }
     @Override public int getEnchantmentValue() { return 10; }
-    @Override public boolean showDurabilityBar(ItemStack stack) { return !isUnlimited(stack) && energy(stack) > 0; }
-    @Override public double getDurabilityForDisplay(ItemStack stack) { return 1.0 - (double)energy(stack) / capacity(stack); }
-    @Override public int getRGBDurabilityForDisplay(ItemStack stack) { return 0x26D9ED; }
+    public boolean showDurabilityBar(ItemStack stack) { return !isUnlimited(stack) && energy(stack) > 0; }
+    public double getDurabilityForDisplay(ItemStack stack) { return 1.0 - (double)energy(stack) / capacity(stack); }
+    public int getRGBDurabilityForDisplay(ItemStack stack) { return 0x26D9ED; }
 }

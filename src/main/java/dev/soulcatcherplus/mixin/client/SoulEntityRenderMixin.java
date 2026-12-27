@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.mixin.client;
 
-import com.mojang.blaze3d.matrix.MatrixStack;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.soulcatcherplus.client.SoulVisuals;
-import net.minecraft.client.renderer.IRenderTypeBuffer;
-import net.minecraft.client.renderer.entity.EntityRendererManager;
-import net.minecraft.entity.Entity;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -13,29 +13,22 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Wraps the native renderer once, including renderers outside LivingEntityRenderer. */
-@Mixin(value = EntityRendererManager.class, remap = false)
+@Mixin(value = EntityRenderDispatcher.class)
 public abstract class SoulEntityRenderMixin {
-    @Inject(method = {"render", "func_229084_a_"}, at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = {"render"}, at = @At("HEAD"), cancellable = true)
     private void soulcatcherplus$hideDepartingSoul(Entity entity, double x, double y, double z,
-            float yaw, float partialTick, MatrixStack pose, IRenderTypeBuffer buffers, int light,
+            float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light,
             CallbackInfo callback) {
         if (SoulVisuals.hideDepartingSoul(entity)) callback.cancel();
     }
 
     // Alternative dispatchers can omit this call. In that case the model uses its original buffers.
-    @ModifyArg(method = {"render", "func_229084_a_"}, at = @At(value = "INVOKE",
-        target = "Lnet/minecraft/client/renderer/entity/EntityRenderer;render(Lnet/minecraft/entity/Entity;FFLcom/mojang/blaze3d/matrix/MatrixStack;Lnet/minecraft/client/renderer/IRenderTypeBuffer;I)V"),
-        index = 4, remap = false, require = 0)
-    private IRenderTypeBuffer soulcatcherplus$officialBuffers(Entity entity, float yaw, float partialTick,
-            MatrixStack pose, IRenderTypeBuffer buffers, int light) {
+    @ModifyArg(method = {"render"}, at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/client/renderer/entity/EntityRenderer;render(Lnet/minecraft/world/entity/Entity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"),
+        index = 4, require = 0)
+    private MultiBufferSource soulcatcherplus$officialBuffers(Entity entity, float yaw, float partialTick,
+            PoseStack pose, MultiBufferSource buffers, int light) {
         return SoulVisuals.companionBuffers(entity, buffers);
     }
 
-    @ModifyArg(method = {"render", "func_229084_a_"}, at = @At(value = "INVOKE",
-        target = "Lnet/minecraft/client/renderer/entity/EntityRenderer;func_225623_a_(Lnet/minecraft/entity/Entity;FFLcom/mojang/blaze3d/matrix/MatrixStack;Lnet/minecraft/client/renderer/IRenderTypeBuffer;I)V"),
-        index = 4, remap = false, require = 0)
-    private IRenderTypeBuffer soulcatcherplus$srgBuffers(Entity entity, float yaw, float partialTick,
-            MatrixStack pose, IRenderTypeBuffer buffers, int light) {
-        return SoulVisuals.companionBuffers(entity, buffers);
-    }
 }

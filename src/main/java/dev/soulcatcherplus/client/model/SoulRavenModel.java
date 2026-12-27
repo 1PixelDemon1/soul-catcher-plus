@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.client.model;
 
-import com.mojang.blaze3d.matrix.MatrixStack;
-import com.mojang.blaze3d.vertex.IVertexBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.soulcatcherplus.entity.SoulRavenEntity;
 import java.util.Map;
-import net.minecraft.client.renderer.entity.model.EntityModel;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.util.Mth;
 
 public final class SoulRavenModel extends EntityModel<SoulRavenEntity> {
     public enum Material { BODY, EMISSIVE }
@@ -30,27 +30,27 @@ public final class SoulRavenModel extends EntityModel<SoulRavenEntity> {
 
     @Override public void setupAnim(SoulRavenEntity raven, float limbSwing, float limbAmount,
             float age, float headYaw, float headPitch) {
-        float flight = raven.getFlightBlend(MathHelper.clamp(age - raven.tickCount, 0.0f, 1.0f));
-        float flap = MathHelper.sin(age * ((float) Math.PI * 2.0f / WING_PERIOD));
+        float flight = raven.getFlightBlend(Mth.clamp(age - raven.tickCount, 0.0f, 1.0f));
+        float flap = Mth.sin(age * ((float) Math.PI * 2.0f / WING_PERIOD));
         float wingAngle = (68.5f + 43.5f * flap) * flight;
         leftWing.rz = wingAngle;
         rightWing.rz = -wingAngle;
         leftLeg.rx = rightLeg.rx = -75.0f * flight;
-        head.rx = -MathHelper.clamp(headPitch, -30.0f, 30.0f) - 6.0f * flight;
-        head.ry = MathHelper.clamp(headYaw, -55.0f, 55.0f);
+        head.rx = -Mth.clamp(headPitch, -30.0f, 30.0f) - 6.0f * flight;
+        head.ry = Mth.clamp(headYaw, -55.0f, 55.0f);
         // The longer hanging tail lifts behind the body when the wings open.
         tail.rx = -(flightTailAngle + 2.0f * flap) * flight
-            + (1.0f - flight) * (1.0f + MathHelper.sin(age * 0.105f));
+            + (1.0f - flight) * (1.0f + Mth.sin(age * 0.105f));
         body.offsetY = flight * (0.45f + 0.25f * flap)
-            + (1.0f - flight) * 0.04f * (1.0f + MathHelper.sin(age * 0.105f));
+            + (1.0f - flight) * 0.04f * (1.0f + Mth.sin(age * 0.105f));
     }
 
-    @Override public void renderToBuffer(MatrixStack pose, IVertexBuilder buffer, int light,
+    @Override public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light,
             int overlay, float red, float green, float blue, float alpha) {
         render(Material.BODY, pose, buffer, light, overlay, red, green, blue, alpha);
     }
 
-    public void render(Material material, MatrixStack pose, IVertexBuilder buffer, int light,
+    public void render(Material material, PoseStack pose, VertexConsumer buffer, int light,
             int overlay, float red, float green, float blue, float alpha) {
         pose.pushPose();
         pose.translate(0, 1.5, 0);

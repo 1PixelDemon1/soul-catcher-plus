@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.client;
 
-import com.mojang.blaze3d.matrix.MatrixStack;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.soulcatcherplus.config.SoulClientConfig;
 import dev.soulcatcherplus.network.SoulNetwork;
 import java.util.Locale;
 import java.util.UUID;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.gui.widget.Widget;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.text.TranslationTextComponent;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.util.Mth;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TranslatableComponent;
 import org.lwjgl.glfw.GLFW;
 
 /** Owner appearance editor: local live preview, published after saving on exit. */
@@ -23,7 +23,7 @@ final class SoulAppearanceScreen extends Screen {
     private UUID entry;
     private float hue, saturation, brightness, opacity;
     private float scale, originX, originY;
-    private TextFieldWidget hex;
+    private EditBox hex;
     private boolean updatingHex;
     private int ticks;
 
@@ -35,8 +35,8 @@ final class SoulAppearanceScreen extends Screen {
         loadColor(SoulClientConfig.color());
     }
 
-    private static ITextComponent text(String key, Object... args) {
-        return new TranslationTextComponent("screen.soulcatcherplus." + key, args);
+    private static Component text(String key, Object... args) {
+        return new TranslatableComponent("screen.soulcatcherplus." + key, args);
     }
     private int color() { return java.awt.Color.HSBtoRGB(hue % 1, saturation, brightness) & 0xFFFFFF; }
     private void loadColor(int color) {
@@ -67,7 +67,7 @@ final class SoulAppearanceScreen extends Screen {
         originY = (height - H * scale) / 2;
         addButton(new ColorControl(18, 46, 156, 110, Control.SATURATION));
         addButton(new ColorControl(184, 46, 14, 110, Control.HUE));
-        hex = addButton(new TextFieldWidget(font, 20, 179, 176, 12, text("appearance_hex")));
+        hex = addButton(new EditBox(font, 20, 179, 176, 12, text("appearance_hex")));
         hex.setBordered(false);
         hex.setTextColor(SoulTheme.LIGHT);
         hex.setMaxLength(7);
@@ -99,10 +99,10 @@ final class SoulAppearanceScreen extends Screen {
         hex.tick();
         preview.tick();
         preview.request(entry, ticks);
-        if (ticks % 20 == 0) SoulNetwork.CHANNEL.sendToServer(new SoulNetwork.Request(SoulNetwork.Action.REFRESH, null));
+        if (ticks % 20 == 0) SoulNetwork.Client.send(new SoulNetwork.Request(SoulNetwork.Action.REFRESH, null));
     }
 
-    @Override public void render(MatrixStack pose, int mouseX, int mouseY, float partialTick) {
+    @Override public void render(PoseStack pose, int mouseX, int mouseY, float partialTick) {
         SoulGui g = new SoulGui(pose);
         g.fillGradient(0, 0, width, height, 0xEB030810, 0xF2071019);
         pose.pushPose();
@@ -142,7 +142,7 @@ final class SoulAppearanceScreen extends Screen {
     private enum Control { SATURATION, HUE, OPACITY }
 
     /** Native focus/drag handling, with arrow-key adjustments for keyboard use. */
-    private final class ColorControl extends Widget {
+    private final class ColorControl extends AbstractWidget {
         private final Control control;
         ColorControl(int x, int y, int width, int height, Control control) {
             super(x, y, width, height, text(control == Control.OPACITY ? "appearance_opacity_control"
@@ -152,12 +152,12 @@ final class SoulAppearanceScreen extends Screen {
         @Override public void onClick(double mouseX, double mouseY) { move(mouseX, mouseY); }
         @Override protected void onDrag(double mouseX, double mouseY, double dx, double dy) { move(mouseX, mouseY); }
         private void move(double mouseX, double mouseY) {
-            float horizontal = MathHelper.clamp((float)(mouseX - x) / (width - 1), 0, 1);
-            float vertical = MathHelper.clamp((float)(mouseY - y) / (height - 1), 0, 1);
+            float horizontal = Mth.clamp((float)(mouseX - x) / (width - 1), 0, 1);
+            float vertical = Mth.clamp((float)(mouseY - y) / (height - 1), 0, 1);
             switch (control) {
                 case SATURATION -> { saturation = horizontal; brightness = 1 - vertical; }
                 case HUE -> hue = vertical;
-                case OPACITY -> opacity = MathHelper.lerp(horizontal, MIN_OPACITY, 1);
+                case OPACITY -> opacity = Mth.lerp(horizontal, MIN_OPACITY, 1);
             }
             changed();
         }
@@ -168,19 +168,19 @@ final class SoulAppearanceScreen extends Screen {
             switch (control) {
                 case SATURATION -> {
                     if (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT)
-                        saturation = MathHelper.clamp(saturation + step, 0, 1);
-                    else brightness = MathHelper.clamp(brightness + step, 0, 1);
+                        saturation = Mth.clamp(saturation + step, 0, 1);
+                    else brightness = Mth.clamp(brightness + step, 0, 1);
                 }
-                case HUE -> hue = MathHelper.clamp(hue + (key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN ? -step : step), 0, 1);
-                case OPACITY -> opacity = MathHelper.clamp(opacity + step, MIN_OPACITY, 1);
+                case HUE -> hue = Mth.clamp(hue + (key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN ? -step : step), 0, 1);
+                case OPACITY -> opacity = Mth.clamp(opacity + step, MIN_OPACITY, 1);
             }
             changed();
             return true;
         }
-        @Override public void renderButton(MatrixStack pose, int mouseX, int mouseY, float partialTick) {
+        @Override public void renderButton(PoseStack pose, int mouseX, int mouseY, float partialTick) {
             SoulGui g = new SoulGui(pose);
             if (control == Control.SATURATION) {
-                g.fill(x, y, x + width, y + height, 0xFF000000 | MathHelper.hsvToRgb(hue % 1, 1, 1));
+                g.fill(x, y, x + width, y + height, 0xFF000000 | Mth.hsvToRgb(hue % 1, 1, 1));
                 g.fillHorizontalGradient(x, y, x + width, y + height, 0xFFFFFFFF, 0x00FFFFFF);
                 g.fillGradient(x, y, x + width, y + height, 0, 0xFF000000);
                 int px = x + Math.round(saturation * (width - 1)), py = y + Math.round((1 - brightness) * (height - 1));
@@ -188,8 +188,8 @@ final class SoulAppearanceScreen extends Screen {
                 g.renderOutline(px - 2, py - 2, 5, 5, SoulTheme.LIGHT);
             } else if (control == Control.HUE) {
                 for (int i = 0; i < 6; i++) g.fillGradient(x, y + i * height / 6, x + width, y + (i + 1) * height / 6,
-                    0xFF000000 | MathHelper.hsvToRgb(i / 6f, 1, 1),
-                    0xFF000000 | MathHelper.hsvToRgb(((i + 1) / 6f) % 1, 1, 1));
+                    0xFF000000 | Mth.hsvToRgb(i / 6f, 1, 1),
+                    0xFF000000 | Mth.hsvToRgb(((i + 1) / 6f) % 1, 1, 1));
                 int py = y + Math.round(hue * (height - 1));
                 g.renderOutline(x - 2, py - 2, width + 4, 5, SoulTheme.LIGHT);
             } else {

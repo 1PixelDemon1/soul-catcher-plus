@@ -3,25 +3,25 @@ package dev.soulcatcherplus.item;
 
 import dev.soulcatcherplus.SoulCatcherPlus;
 import dev.soulcatcherplus.data.SummonRules;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.ActionResultType;
-import net.minecraft.util.Hand;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.client.util.ITooltipFlag;
-import net.minecraft.item.Item;
-import net.minecraft.item.Items;
-import net.minecraft.item.ItemTier;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.SwordItem;
-import net.minecraft.world.World;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.Tiers;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.level.Level;
 
 /** Inherits vanilla sword enchantment eligibility and material enchantability. */
 public final class SoulScythe extends SwordItem {
     private final ScytheTier scytheTier;
     public SoulScythe(ScytheTier tier) {
         super(tier.material, tier.damageModifier, tier.speedModifier,
-            tier.material == ItemTier.NETHERITE ? new Item.Properties().tab(SoulCatcherPlus.SOUL_TAB).fireResistant() : new Item.Properties().tab(SoulCatcherPlus.SOUL_TAB));
+            tier.material == Tiers.NETHERITE ? new Item.Properties().tab(SoulCatcherPlus.SOUL_TAB).fireResistant() : new Item.Properties().tab(SoulCatcherPlus.SOUL_TAB));
         this.scytheTier = tier;
     }
     public int summonLimit() { return scytheTier.summonLimit; }
@@ -30,15 +30,15 @@ public final class SoulScythe extends SwordItem {
         return scytheTier == ScytheTier.SUPREME ? ingredient.getItem() == Items.BONE : super.isValidRepairItem(stack, ingredient);
     }
     /** Main-hand scythes take precedence; another weapon does not revoke existing summons. */
-    public static SoulScythe heldBy(PlayerEntity player) {
+    public static SoulScythe heldBy(Player player) {
         if (player.getMainHandItem().getItem() instanceof SoulScythe scythe) return scythe;
         return player.getOffhandItem().getItem() instanceof SoulScythe scythe ? scythe : null;
     }
-    @Override public ActionResultType interactLivingEntity(ItemStack stack, PlayerEntity player, LivingEntity target, Hand hand) {
+    @Override public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
         return SoulMedium.interact(stack, player, target);
     }
-    @Override public void appendHoverText(ItemStack stack, World level, java.util.List<ITextComponent> tooltip, ITooltipFlag flag) {
-        tooltip.add(new net.minecraft.util.text.TranslationTextComponent("item.soulcatcherplus.scythe_limit",
+    @Override public void appendHoverText(ItemStack stack, Level level, java.util.List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(new net.minecraft.network.chat.TranslatableComponent("item.soulcatcherplus.scythe_limit",
             SummonRules.displayLimit(summonLimit())));
     }
 }

@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.client;
 
-import com.mojang.blaze3d.matrix.MatrixStack;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.soulcatcherplus.projector.SoulProjectorTile;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.IRenderTypeBuffer;
-import net.minecraft.client.renderer.tileentity.TileEntityRenderer;
-import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import dev.soulcatcherplus.client.model.SoulWyrmModel;
 import dev.soulcatcherplus.entity.SoulWyrmEntity;
-import net.minecraft.entity.MobEntity;
-import net.minecraft.util.math.vector.Vector3f;
+import net.minecraft.world.entity.Mob;
+import com.mojang.math.Vector3f;
 
 /** Renders one cached visual model; no world insertion, AI, interaction or soul reservation. */
-public final class SoulProjectorRenderer extends TileEntityRenderer<SoulProjectorTile> {
-    public SoulProjectorRenderer(TileEntityRendererDispatcher dispatcher) { super(dispatcher); }
-    @Override public void render(SoulProjectorTile tile, float partialTick, MatrixStack pose, IRenderTypeBuffer buffers, int light, int overlay) {
-        MobEntity mob = tile.displayEntity();
+public final class SoulProjectorRenderer extends BlockEntityRenderer<SoulProjectorTile> {
+    public SoulProjectorRenderer(BlockEntityRenderDispatcher dispatcher) { super(dispatcher); }
+    @Override public void render(SoulProjectorTile tile, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        Mob mob = tile.displayEntity();
         if (mob == null) return;
         var settings = tile.settings();
         SoulAppearances.project(mob, settings.appearance());
@@ -31,7 +31,7 @@ public final class SoulProjectorRenderer extends TileEntityRenderer<SoulProjecto
         float angle = settings.angle() + (settings.rotating() ? ((time % 240) + partialTick) * 1.5f : 0);
         var dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
         // A third-party mob renderer may throw with unbalanced pushes; isolate its matrix stack.
-        MatrixStack projectionPose = new MatrixStack();
+        PoseStack projectionPose = new PoseStack();
         projectionPose.last().pose().multiply(pose.last().pose());
         projectionPose.last().normal().load(pose.last().normal());
         try {

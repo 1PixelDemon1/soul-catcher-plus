@@ -1,34 +1,41 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.config;
 
-import net.minecraftforge.common.ForgeConfigSpec;
+import dev.soulcatcherplus.data.SoulAppearance;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.io.IOException;
+import com.google.gson.Gson;
+import net.fabricmc.loader.api.FabricLoader;
+
 
 /** Local owner preferences, published to the server after saving; previews remain local. */
 public final class SoulClientConfig {
     public static final int DEFAULT_COLOR = dev.soulcatcherplus.data.SoulAppearance.DEFAULT_COLOR;
     public static final float DEFAULT_OPACITY = dev.soulcatcherplus.data.SoulAppearance.DEFAULT_OPACITY;
     public static final double MIN_OPACITY = 0.1;
-    public static final ForgeConfigSpec SPEC;
-    private static final ForgeConfigSpec.IntValue COLOR;
-    private static final ForgeConfigSpec.DoubleValue OPACITY;
+    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("soulcatcherplus-client.json");
+    private static final Gson JSON = new Gson();
+    private static SoulAppearance saved = load();
     // The picker previews changes in memory and writes them once when closed.
     private static int previewColor = -1;
     private static float previewOpacity;
 
-    static {
-        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
-        builder.push("appearance");
-        COLOR = builder.comment("RGB tint of your summoned souls, shared with other players by the server. Stored as a decimal RGB integer.")
-            .defineInRange("color", DEFAULT_COLOR, 0, 0xFFFFFF);
-        OPACITY = builder.comment("Opacity of your summoned souls, shared with other players: 0.1 is the minimum, 1 is opaque.")
-            .defineInRange("opacity", 0.42, MIN_OPACITY, 1);
-        builder.pop();
-        SPEC = builder.build();
+    private static SoulAppearance load() {
+        if (Files.exists(FILE)) {
+            try {
+                SoulAppearance value = JSON.fromJson(new String(Files.readAllBytes(FILE), java.nio.charset.StandardCharsets.UTF_8), SoulAppearance.class);
+                if (value != null && value.valid()) return value;
+            } catch (IOException | com.google.gson.JsonParseException error) {
+                org.apache.logging.log4j.LogManager.getLogger().warn("Cannot read {}", FILE, error);
+            }
+        }
+        return SoulAppearance.DEFAULT;
     }
 
-    public static int color() { return previewColor < 0 ? COLOR.get() : previewColor; }
+    public static int color() { return previewColor < 0 ? saved.color() : previewColor; }
     public static float opacity() {
-        return Math.max((float) MIN_OPACITY, previewColor < 0 ? OPACITY.get().floatValue() : previewOpacity);
+        return Math.max((float) MIN_OPACITY, previewColor < 0 ? saved.opacity() : previewOpacity);
     }
     public static float red() { return color() == DEFAULT_COLOR ? 0.35f : (color() >> 16 & 255) / 255f; }
     public static float green() { return color() == DEFAULT_COLOR ? 0.85f : (color() >> 8 & 255) / 255f; }
@@ -37,7 +44,7 @@ public final class SoulClientConfig {
         return dev.soulcatcherplus.data.SoulAppearance.clamped(color(), opacity());
     }
     public static dev.soulcatcherplus.data.SoulAppearance savedAppearance() {
-        return dev.soulcatcherplus.data.SoulAppearance.clamped(COLOR.get(), OPACITY.get().floatValue());
+        return dev.soulcatcherplus.data.SoulAppearance.clamped(saved.color(), saved.opacity());
     }
 
     public static void preview(int color, float opacity) {
@@ -47,9 +54,12 @@ public final class SoulClientConfig {
 
     public static void savePreview() {
         if (previewColor < 0) return;
-        COLOR.set(previewColor);
-        OPACITY.set(Math.round(previewOpacity * 1000) / 1000.0);
-        SPEC.save();
+        saved = SoulAppearance.clamped(previewColor, Math.round(previewOpacity * 1000) / 1000f);
+        try {
+            Files.write(FILE, JSON.toJson(saved).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (IOException error) {
+            org.apache.logging.log4j.LogManager.getLogger().warn("Cannot save {}", FILE, error);
+        }
         previewColor = -1;
     }
 

@@ -9,58 +9,57 @@ import dev.soulcatcherplus.pylon.PylonSouls;
 import java.util.ArrayList;
 import java.util.Optional;
 import java.util.UUID;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.item.ItemEntity;
-import net.minecraft.entity.CreatureEntity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.MobEntity;
-import net.minecraft.entity.MoverType;
-import net.minecraft.entity.ai.attributes.AttributeModifierMap;
-import net.minecraft.entity.ai.attributes.Attributes;
-import net.minecraft.entity.ai.controller.FlyingMovementController;
-import net.minecraft.entity.ai.goal.LookAtGoal;
-import net.minecraft.entity.ai.goal.LookRandomlyGoal;
-import net.minecraft.entity.ai.goal.SwimGoal;
-import net.minecraft.entity.ai.goal.WaterAvoidingRandomFlyingGoal;
-import net.minecraft.entity.passive.IFlyingAnimal;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.util.ActionResultType;
-import net.minecraft.util.Hand;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.text.TranslationTextComponent;
-import net.minecraft.network.IPacket;
-import net.minecraft.network.datasync.DataParameter;
-import net.minecraft.network.datasync.DataSerializers;
-import net.minecraft.network.datasync.EntityDataManager;
-import net.minecraft.pathfinding.FlyingPathNavigator;
-import net.minecraft.pathfinding.PathNavigator;
-import net.minecraft.pathfinding.PathNodeType;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.vector.Vector3d;
-import net.minecraft.util.DamageSource;
-import net.minecraft.world.World;
-import net.minecraftforge.fml.network.NetworkHooks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.FlyingMoveControl;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal;
+import net.minecraft.world.entity.animal.FlyingAnimal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TranslatableComponent;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.level.Level;
 
 /** Passive legendary collector. Raw /summon birds remain unowned preview entities. */
-public final class SoulRavenEntity extends CreatureEntity implements IFlyingAnimal {
+public final class SoulRavenEntity extends PathfinderMob implements FlyingAnimal {
     private static final int CARGO_LIMIT = 8;
-    private static final DataParameter<Boolean> PERCHED = EntityDataManager.defineId(SoulRavenEntity.class, DataSerializers.BOOLEAN);
-    private static final DataParameter<Boolean> ALTERNATE = EntityDataManager.defineId(SoulRavenEntity.class, DataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> PERCHED = SynchedEntityData.defineId(SoulRavenEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> ALTERNATE = SynchedEntityData.defineId(SoulRavenEntity.class, EntityDataSerializers.BOOLEAN);
     private static final ForgottenForm FORM = ForgottenForm.LONG_TAILED_TIT;
-    private static final DataParameter<Optional<UUID>> SOUL_OWNER = EntityDataManager.defineId(SoulRavenEntity.class, DataSerializers.OPTIONAL_UUID);
+    private static final EntityDataAccessor<Optional<UUID>> SOUL_OWNER = SynchedEntityData.defineId(SoulRavenEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     private float flightBlend;
     private float previousFlightBlend;
 
-    public SoulRavenEntity(EntityType<? extends SoulRavenEntity> type, World world) {
+    public SoulRavenEntity(EntityType<? extends SoulRavenEntity> type, Level world) {
         super(type, world);
-        moveControl = new FlyingMovementController(this, 10, false) {
+        moveControl = new FlyingMoveControl(this, 10, false) {
             @Override public void tick() {
                 if (isPerched()) {
-                    operation = Action.WAIT;
+                    operation = Operation.WAIT;
                     setNoGravity(true);
                     setSpeed(0);
                     setYya(0);
@@ -70,17 +69,17 @@ public final class SoulRavenEntity extends CreatureEntity implements IFlyingAnim
                 super.tick();
             }
         };
-        setPathfindingMalus(PathNodeType.DANGER_FIRE, -1.0f);
-        setPathfindingMalus(PathNodeType.DAMAGE_FIRE, -1.0f);
+        setPathfindingMalus(BlockPathTypes.DANGER_FIRE, -1.0f);
+        setPathfindingMalus(BlockPathTypes.DAMAGE_FIRE, -1.0f);
         setPersistenceRequired();
     }
 
-    public static AttributeModifierMap createAttributes() {
-        return MobEntity.createMobAttributes()
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes()
             .add(Attributes.MAX_HEALTH, 4.0)
             .add(Attributes.MOVEMENT_SPEED, 0.2)
             .add(Attributes.FLYING_SPEED, 0.45)
-            .add(Attributes.FOLLOW_RANGE, 20.0).build();
+            .add(Attributes.FOLLOW_RANGE, 20.0);
     }
 
     @Override protected void defineSynchedData() {
@@ -92,24 +91,24 @@ public final class SoulRavenEntity extends CreatureEntity implements IFlyingAnim
 
     public boolean isLongTailedTit() { return entityData.get(ALTERNATE); }
 
-    @Override public void readAdditionalSaveData(CompoundNBT tag) {
+    @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         entityData.set(ALTERNATE, FORM.isSavedIn(tag));
     }
 
-    @Override public void addAdditionalSaveData(CompoundNBT tag) {
+    @Override public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if (isLongTailedTit()) FORM.save(tag);
     }
 
-    @Override protected ITextComponent getTypeName() {
-        return isLongTailedTit() ? new TranslationTextComponent(FORM.nameKey()) : super.getTypeName();
+    @Override protected Component getTypeName() {
+        return isLongTailedTit() ? new TranslatableComponent(FORM.nameKey()) : super.getTypeName();
     }
 
-    @Override protected ActionResultType mobInteract(PlayerEntity player, Hand hand) {
+    @Override protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (isPerched()) return super.mobInteract(player, hand);
-        ActionResultType result = FORM.interact(this, player, hand);
-        return result == ActionResultType.PASS ? super.mobInteract(player, hand) : result;
+        InteractionResult result = FORM.interact(this, player, hand);
+        return result == InteractionResult.PASS ? super.mobInteract(player, hand) : result;
     }
 
     public void configureSoul() {
@@ -123,19 +122,19 @@ public final class SoulRavenEntity extends CreatureEntity implements IFlyingAnim
 
     public boolean isPerched() { return entityData.get(PERCHED); }
 
-    public PlayerEntity perchOwner() {
+    public Player perchOwner() {
         return entityData.get(SOUL_OWNER).map(level::getPlayerByUUID).orElse(null);
     }
 
     /** Shared server/client attachment point; the renderer also interpolates it between ticks. */
-    public static Vector3d shoulderPosition(PlayerEntity player, float partialTick) {
-        float yaw = MathHelper.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
+    public static Vec3 shoulderPosition(Player player, float partialTick) {
+        float yaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
         return player.getPosition(partialTick).add(shoulderOffset(player, yaw));
     }
 
-    public static Vector3d shoulderOffset(PlayerEntity player, float bodyYaw) {
+    public static Vec3 shoulderOffset(Player player, float bodyYaw) {
         double yaw = Math.toRadians(bodyYaw);
-        return new Vector3d(Math.cos(yaw) * 0.42, player.isCrouching() ? 1.12 : 1.38, Math.sin(yaw) * 0.42);
+        return new Vec3(Math.cos(yaw) * 0.42, player.isCrouching() ? 1.12 : 1.38, Math.sin(yaw) * 0.42);
     }
 
     public void setPerched(boolean perched) {
@@ -145,21 +144,21 @@ public final class SoulRavenEntity extends CreatureEntity implements IFlyingAnim
         if (changed || perched) setNoGravity(perched);
         if (perched) {
             navigation.stop();
-            setDeltaMovement(Vector3d.ZERO);
+            setDeltaMovement(Vec3.ZERO);
             xRot = 0;
         }
     }
 
-    @Override public void travel(Vector3d input) {
+    @Override public void travel(Vec3 input) {
         // A perch is stationary. Discard residual flight thrust and velocity on both sides.
         if (isPerched()) {
-            setDeltaMovement(Vector3d.ZERO);
+            setDeltaMovement(Vec3.ZERO);
             return;
         }
         super.travel(input);
     }
 
-    @Override public void move(MoverType type, Vector3d movement) {
+    @Override public void move(MoverType type, Vec3 movement) {
         boolean previousNoPhysics = noPhysics;
         if (CompanionBrain.isSoul(this)) {
             noPhysics = true;
@@ -172,7 +171,7 @@ public final class SoulRavenEntity extends CreatureEntity implements IFlyingAnim
         }
     }
 
-    @Override public void onSyncedDataUpdated(DataParameter<?> parameter) {
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> parameter) {
         super.onSyncedDataUpdated(parameter);
         if (PERCHED.equals(parameter)) noPhysics = isPerched();
     }
@@ -205,7 +204,7 @@ public final class SoulRavenEntity extends CreatureEntity implements IFlyingAnim
         if (cargo.getVehicle() != this) return false;
         cargo.stopRiding();
         if (cargo.isAlive() && cargo.getVehicle() == this) return false; // A Forge integration may reject dismounting.
-        cargo.setDeltaMovement(Vector3d.ZERO);
+        cargo.setDeltaMovement(Vec3.ZERO);
         return true;
     }
 
@@ -238,7 +237,7 @@ public final class SoulRavenEntity extends CreatureEntity implements IFlyingAnim
         super.die(source);
     }
 
-    @Override public void remove(boolean keepData) {
+    @Override public void remove() {
         // Chunk unload preserves native Passengers NBT; death, recall and stale souls release it.
         if (!SoulSpawnContext.unloading(this) && !releaseCargo()) {
             // If another mod refuses dismounting, keep the real cargo's vehicle until retry.
@@ -248,18 +247,18 @@ public final class SoulRavenEntity extends CreatureEntity implements IFlyingAnim
             }
             return;
         }
-        super.remove(keepData);
+        super.remove();
     }
 
     @Override protected void registerGoals() {
-        goalSelector.addGoal(0, new SwimGoal(this));
+        goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new WaterAvoidingRandomFlyingGoal(this, 1.0));
-        goalSelector.addGoal(2, new LookAtGoal(this, PlayerEntity.class, 6.0f));
-        goalSelector.addGoal(3, new LookRandomlyGoal(this));
+        goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, 6.0f));
+        goalSelector.addGoal(3, new RandomLookAroundGoal(this));
     }
 
-    @Override protected PathNavigator createNavigation(World world) {
-        FlyingPathNavigator navigator = new FlyingPathNavigator(this, world);
+    @Override protected PathNavigation createNavigation(Level world) {
+        FlyingPathNavigation navigator = new FlyingPathNavigation(this, world);
         navigator.setCanOpenDoors(false);
         navigator.setCanFloat(true);
         navigator.setCanPassDoors(true);
@@ -269,11 +268,11 @@ public final class SoulRavenEntity extends CreatureEntity implements IFlyingAnim
     @Override public void tick() {
         super.tick();
         if (isPerched()) {
-            PlayerEntity owner = perchOwner();
+            Player owner = perchOwner();
             if (owner != null) {
-                Vector3d shoulder = shoulderPosition(owner, 1);
+                Vec3 shoulder = shoulderPosition(owner, 1);
                 setPos(shoulder.x, shoulder.y, shoulder.z);
-                setDeltaMovement(Vector3d.ZERO);
+                setDeltaMovement(Vec3.ZERO);
                 yRot = yBodyRot = owner.yBodyRot;
                 yHeadRot = owner.yHeadRot;
                 xRot = 0;
@@ -282,12 +281,12 @@ public final class SoulRavenEntity extends CreatureEntity implements IFlyingAnim
         if (level.isClientSide) {
             previousFlightBlend = flightBlend;
             float target = isPerched() || isOnGround() ? 0.0f : 1.0f;
-            flightBlend += MathHelper.clamp(target - flightBlend, -0.15f, 0.15f);
+            flightBlend += Mth.clamp(target - flightBlend, -0.15f, 0.15f);
         }
     }
 
     public float getFlightBlend(float partialTick) {
-        return MathHelper.lerp(partialTick, previousFlightBlend, flightBlend);
+        return Mth.lerp(partialTick, previousFlightBlend, flightBlend);
     }
 
     @Override public boolean causeFallDamage(float distance, float multiplier) { return false; }
@@ -297,7 +296,4 @@ public final class SoulRavenEntity extends CreatureEntity implements IFlyingAnim
         fallDistance = 0.0f;
     }
 
-    @Override public IPacket<?> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
-    }
 }

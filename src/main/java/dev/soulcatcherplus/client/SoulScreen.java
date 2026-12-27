@@ -9,13 +9,12 @@ import dev.soulcatcherplus.data.SoulBalance;
 import dev.soulcatcherplus.network.SoulNetwork;
 import java.util.*;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.widget.AbstractSlider;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.ConfirmScreen;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.ConfirmScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 
 /** Species archive, detached 3D model, captured-form selector and companion orders. */
 public final class SoulScreen extends Screen {
@@ -32,7 +31,7 @@ public final class SoulScreen extends Screen {
     private List<SoulGroup> filteredGroups = com.google.common.collect.ImmutableList.of();
     private final SoulSearch search = new SoulSearch();
     private String query = "", normalizedQuery = "";
-    private TextFieldWidget searchBox;
+    private EditBox searchBox;
     private UUID selected;
     private int ticks;
     private double scrollAmount, scrollGrabOffset;
@@ -82,15 +81,15 @@ public final class SoulScreen extends Screen {
         // New species or favorite ordering change the layout; ordinary refreshes do not.
         if (searchBox != null && !before.equals(filteredGroups.stream().map(SoulGroup::entityType).collect(com.google.common.collect.ImmutableList.toImmutableList()))) rebuildCards();
     }
-    private static ITextComponent text(String key, Object... args) {
-        return new net.minecraft.util.text.TranslationTextComponent("screen.soulcatcherplus." + key, args);
+    private static Component text(String key, Object... args) {
+        return new net.minecraft.network.chat.TranslatableComponent("screen.soulcatcherplus." + key, args);
     }
     private SoulNetwork.Row row() { return state.rows().stream().filter(r -> r.id().equals(selected)).findFirst().orElse(null); }
     private SoulGroup group() {
         return groups.stream().filter(g -> g.forms().stream().anyMatch(r -> r.id().equals(selected))).findFirst().orElse(null);
     }
     private String name(SoulGroup group) {
-        var type = ForgeRegistries.ENTITIES.getValue(new ResourceLocation(group.entityType()));
+        var type = net.minecraft.core.Registry.ENTITY_TYPE.getOptional(new ResourceLocation(group.entityType())).orElse(null);
         return type == null ? group.forms().get(0).name() : type.getDescription().getString();
     }
     private void filterGroups() {
@@ -116,7 +115,7 @@ public final class SoulScreen extends Screen {
     private int firstCard() { return (scrollOffset() + CARD_STEP - CARD_HEIGHT) / CARD_STEP; }
     private int endCard() { return Math.min(filteredGroups.size(), (scrollOffset() + LIST_BOTTOM - LIST_TOP + CARD_STEP - 1) / CARD_STEP); }
     private void scrollTo(double amount) {
-        scrollAmount = net.minecraft.util.math.MathHelper.clamp(amount, 0, maxScroll());
+        scrollAmount = net.minecraft.util.Mth.clamp(amount, 0, maxScroll());
         if (cards.size() != endCard() - firstCard() || (!cards.isEmpty() && cards.get(0).index() != firstCard())) rebuildCards();
         else positionCards();
     }
@@ -149,7 +148,7 @@ public final class SoulScreen extends Screen {
     }
     private void send(SoulNetwork.Action action) { send(action, selected); }
     private void send(SoulNetwork.Action action, UUID entry) {
-        SoulNetwork.CHANNEL.sendToServer(new SoulNetwork.Request(action, entry));
+        SoulNetwork.Client.send(new SoulNetwork.Request(action, entry));
     }
     private void select(SoulNetwork.Row row) {
         selected = row.id();
@@ -176,7 +175,7 @@ public final class SoulScreen extends Screen {
         if (group != null && group.forms().size() > 1)
             select(group.forms().get(Math.floorMod(group.forms().indexOf(row()) + direction, group.forms().size())));
     }
-    private SoulButton button(int x, int y, int width, int height, ITextComponent label, SoulButton.Style style, Runnable action) {
+    private SoulButton button(int x, int y, int width, int height, Component label, SoulButton.Style style, Runnable action) {
         SoulButton button = new SoulButton(x, y, width, height, label, style, action);
         controls.add(button);
         return addButton(button);
@@ -214,16 +213,16 @@ public final class SoulScreen extends Screen {
         scale = Math.max(0.25f, Math.min(1.5f, Math.min((width - 12f) / W, (height - 12f) / H)));
         originX = (width - W * scale) / 2;
         originY = (height - H * scale) / 2;
-        button(592, 19, 16, 20, new net.minecraft.util.text.StringTextComponent("×"), SoulButton.Style.SUBTLE, this::onClose).hint(text("close"));
-        searchBox = addButton(new TextFieldWidget(font, 30, 92, 132, 12, text("search")));
+        button(592, 19, 16, 20, new net.minecraft.network.chat.TextComponent("×"), SoulButton.Style.SUBTLE, this::onClose).hint(text("close"));
+        searchBox = addButton(new EditBox(font, 30, 92, 132, 12, text("search")));
         searchBox.setBordered(false);
         searchBox.setTextColor(SoulTheme.LIGHT);
         searchBox.setMaxLength(80);
         searchBox.setValue(query);
         searchBox.setResponder(this::searchChanged);
-        previousForm = button(198, 245, 24, 22, new net.minecraft.util.text.StringTextComponent("‹"), SoulButton.Style.SUBTLE,
+        previousForm = button(198, 245, 24, 22, new net.minecraft.network.chat.TextComponent("‹"), SoulButton.Style.SUBTLE,
             () -> changeForm(-1)).hint(text("previous_form"));
-        nextForm = button(390, 245, 24, 22, new net.minecraft.util.text.StringTextComponent("›"), SoulButton.Style.SUBTLE,
+        nextForm = button(390, 245, 24, 22, new net.minecraft.network.chat.TextComponent("›"), SoulButton.Style.SUBTLE,
             () -> changeForm(1)).hint(text("next_form"));
         forget = button(234, 276, 144, 18, text("forget"), SoulButton.Style.DANGER, this::confirmForget)
             .hint(text("forget_hint"));
@@ -270,15 +269,15 @@ public final class SoulScreen extends Screen {
             controls.remove(card.favorite());
         }
         cards.clear();
-        scrollAmount = net.minecraft.util.math.MathHelper.clamp(scrollAmount, 0, maxScroll());
+        scrollAmount = net.minecraft.util.Mth.clamp(scrollAmount, 0, maxScroll());
         if (maxScroll() == 0) scrolling = false;
         for (int i = firstCard(); i < endCard(); i++) {
             SoulGroup group = filteredGroups.get(i);
             int y = LIST_TOP + i * CARD_STEP - scrollOffset();
-            SoulButton body = archiveButton(LIST_LEFT, y, 108, new net.minecraft.util.text.StringTextComponent(name(group)), SoulButton.Style.CARD,
+            SoulButton body = archiveButton(LIST_LEFT, y, 108, new net.minecraft.network.chat.TextComponent(name(group)), SoulButton.Style.CARD,
                 () -> select(group)).subtitle(text("forms_short", group.forms().size())).selected(group.equals(group()))
                 .lit(group.active() != null).boss(group.boss()).hint(text("choose_soul"));
-            ITextComponent favoriteHint = text(group.favorite() ? "remove_favorite" : "add_favorite");
+            Component favoriteHint = text(group.favorite() ? "remove_favorite" : "add_favorite");
             SoulButton favorite = archiveButton(136, y, 20, favoriteHint, SoulButton.Style.FAVORITE,
                 () -> send(SoulNetwork.Action.TOGGLE_FAVORITE, group.forms().get(0).id()))
                 .selected(group.favorite()).hint(favoriteHint);
@@ -286,12 +285,12 @@ public final class SoulScreen extends Screen {
         }
     }
     /** Card widgets take part in focus/input, but are rendered separately inside the viewport. */
-    private SoulButton archiveButton(int x, int y, int width, ITextComponent label, SoulButton.Style style, Runnable action) {
+    private SoulButton archiveButton(int x, int y, int width, Component label, SoulButton.Style style, Runnable action) {
         SoulButton button = new SoulButton(x, y, width, CARD_HEIGHT, label, style, action);
         controls.add(button);
         return addWidget(button);
     }
-    private boolean cardWidget(net.minecraft.client.gui.IGuiEventListener widget) {
+    private boolean cardWidget(net.minecraft.client.gui.components.events.GuiEventListener widget) {
         return cards.stream().anyMatch(card -> card.body() == widget || card.favorite() == widget);
     }
     private void renderCards(SoulGui g, double mouseX, double mouseY, float partialTick) {
@@ -312,7 +311,7 @@ public final class SoulScreen extends Screen {
             g.fill(SCROLL_LEFT + 2, top + 3, SCROLL_RIGHT - 2, top + thumbHeight() - 3, SoulTheme.MUTED);
         }
     }
-    private ITextComponent summonHint() {
+    private Component summonHint() {
         var row = row();
         var group = group();
         if (row == null || group == null) return text("empty_short");
@@ -378,12 +377,12 @@ public final class SoulScreen extends Screen {
             if (species == null) continue;
             card.body().selected(species.equals(group)).lit(species.active() != null).boss(species.boss())
                 .subtitle(text("forms_short", species.forms().size()));
-            ITextComponent favoriteHint = text(species.favorite() ? "remove_favorite" : "add_favorite");
+            Component favoriteHint = text(species.favorite() ? "remove_favorite" : "add_favorite");
             card.favorite().selected(species.favorite()).hint(favoriteHint).setMessage(favoriteHint);
         }
     }
 
-    private void removeWidget(net.minecraft.client.gui.widget.Widget widget) {
+    private void removeWidget(net.minecraft.client.gui.components.AbstractWidget widget) {
         buttons.remove(widget);
         children.remove(widget);
     }
@@ -394,7 +393,7 @@ public final class SoulScreen extends Screen {
         preview.request(selected, ticks);
         if (ticks % 20 == 0) send(SoulNetwork.Action.REFRESH);
     }
-    @Override public void render(com.mojang.blaze3d.matrix.MatrixStack pose, int mouseX, int mouseY, float partialTick) {
+    @Override public void render(com.mojang.blaze3d.vertex.PoseStack pose, int mouseX, int mouseY, float partialTick) {
         SoulGui g = new SoulGui(pose);
         g.fillGradient(0, 0, width, height, 0xEB030810, 0xF2071019);
         g.pose().pushPose();
@@ -428,7 +427,7 @@ public final class SoulScreen extends Screen {
         renderCards(g, localX(mouseX), localY(mouseY), partialTick);
         if (searchBox.getValue().isEmpty() && !searchBox.isFocused())
             g.drawString(font, text("search_hint"), 32, 94, SoulTheme.MUTED, false);
-        ITextComponent hint = null;
+        Component hint = null;
         for (SoulButton button : controls) if ((button.isHovered() || button.isFocused()) && !button.hint().getString().isEmpty()) hint = button.hint();
         if (!searchBox.isFocused() && localX(mouseX) >= 26 && localX(mouseX) < 166
                 && localY(mouseY) >= 88 && localY(mouseY) < 106) hint = text("search_help");
@@ -436,7 +435,7 @@ public final class SoulScreen extends Screen {
         // Footer space now holds teleport; native tooltips also stay inside the actual screen bounds.
         if (hint != null) renderTooltip(pose, font.split(hint, Math.max(40, Math.min(240, width - 24))), mouseX, mouseY);
     }
-    private void metric(SoulGui g, int x, int width, ITextComponent label, String value, int accent) {
+    private void metric(SoulGui g, int x, int width, Component label, String value, int accent) {
         g.fill(x, 14, x + width, 46, 0xFF0B1720);
         g.fill(x, 18, x + 1, 42, accent);
         g.drawString(font, label, x + 10, 18, SoulTheme.MUTED, false);
@@ -447,7 +446,7 @@ public final class SoulScreen extends Screen {
         var row = row();
         String name = group == null ? text("unbound").getString()
             : row != null && row.localizedFormName() ? row.displayName() : name(group);
-        g.drawCenteredString(font, new net.minecraft.util.text.StringTextComponent(fit(name, 222)), 306, 72,
+        g.drawCenteredString(font, new net.minecraft.network.chat.TextComponent(fit(name, 222)), 306, 72,
             group != null && group.boss() ? SoulTheme.BOSS_PURPLE : SoulTheme.LIGHT);
         g.fillGradient(PX, PY, PX + PW, PY + PH, 0xFF122C36, 0xFF0A161F);
         for (int i = 0; i < 13; i++) {
@@ -479,7 +478,7 @@ public final class SoulScreen extends Screen {
     private void renderDetails(SoulGui g) {
         var row = row();
         var group = group();
-        ITextComponent status = text("empty_short");
+        Component status = text("empty_short");
         int color = SoulTheme.MUTED;
         if (row != null && group != null) {
             if (group.active() != null) {
@@ -577,7 +576,7 @@ public final class SoulScreen extends Screen {
         aggressionDistance.commit();
     }
 
-    private final class SoulDistanceSlider extends AbstractSlider {
+    private final class SoulDistanceSlider extends AbstractSliderButton {
         private final boolean aggression;
         private UUID entry;
         private boolean dirty;
@@ -585,7 +584,7 @@ public final class SoulScreen extends Screen {
         private int setting, defaultAggression = SoulEntry.DEFAULT_AGGRESSION_DISTANCE;
 
         SoulDistanceSlider(boolean aggression, int y) {
-            super(448, y, 96, 16, net.minecraft.util.text.StringTextComponent.EMPTY, 0);
+            super(448, y, 96, 16, net.minecraft.network.chat.TextComponent.EMPTY, 0);
             this.aggression = aggression;
         }
 
@@ -631,7 +630,7 @@ public final class SoulScreen extends Screen {
         }
         void commit() {
             if (!dirty || entry == null || minecraft.getConnection() == null) return;
-            SoulNetwork.CHANNEL.sendToServer(new SoulNetwork.SoulDistanceRequest(entry, aggression, setting));
+            SoulNetwork.Client.send(new SoulNetwork.SoulDistanceRequest(entry, aggression, setting));
             dirty = false;
             pendingUntil = ticks + 40;
         }

@@ -1,21 +1,21 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.client.model;
 
-import com.mojang.blaze3d.matrix.MatrixStack;
-import com.mojang.blaze3d.vertex.IVertexBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.util.math.vector.Matrix3f;
-import net.minecraft.util.math.vector.Matrix4f;
-import net.minecraft.util.math.vector.Vector3f;
+import com.mojang.math.Matrix3f;
+import com.mojang.math.Matrix4f;
+import com.mojang.math.Vector3f;
 
 /** Small shared renderer for authored Y-up cuboids with explicit per-face UVs. */
 class CuboidModelPart<M> {
     private static final Matrix4f REFLECT_Y = Matrix4f.createScaleMatrix(1, -1, 1);
     private static final Matrix3f REFLECT_NORMAL_Y = Matrix3f.createScaleMatrix(1, -1, 1);
 
-    static void reflectY(MatrixStack pose) {
-        // In 1.16.5 MatrixStack.scale(1, -1, 1) feeds -1 to fastInvCubeRoot,
+    static void reflectY(PoseStack pose) {
+        // In 1.16.5 PoseStack.scale(1, -1, 1) feeds -1 to fastInvCubeRoot,
         // blowing up normals. A reflection preserves length and is its own inverse transpose.
         pose.last().pose().multiply(REFLECT_Y);
         pose.last().normal().mul(REFLECT_NORMAL_Y);
@@ -52,7 +52,7 @@ class CuboidModelPart<M> {
         offsetZ = z - this.z;
     }
 
-    void render(M material, MatrixStack pose, IVertexBuilder buffer, int light, int overlay,
+    void render(M material, PoseStack pose, VertexConsumer buffer, int light, int overlay,
             float red, float green, float blue, float alpha) {
         pose.pushPose();
         pose.translate((x + offsetX) / 16, (y + offsetY) / 16, (z + offsetZ) / 16);
@@ -103,7 +103,7 @@ class CuboidModelPart<M> {
                 xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2], coords[i][0], coords[i][1], nx, ny, nz});
         }
 
-        void render(MatrixStack.Entry pose, IVertexBuilder buffer, int light, int overlay,
+        void render(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay,
                 float red, float green, float blue, float alpha) {
             for (float[] v : vertices) buffer.vertex(pose.pose(), v[0], v[1], v[2])
                 .color(red, green, blue, alpha).uv(v[3], v[4]).overlayCoords(overlay).uv2(light)

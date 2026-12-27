@@ -1,33 +1,33 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.client;
 
-import com.mojang.blaze3d.matrix.MatrixStack;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.soulcatcherplus.SoulCatcherPlus;
 import dev.soulcatcherplus.flask.SoulFlasks;
 import dev.soulcatcherplus.flask.SoulFlaskTile;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.IRenderTypeBuffer;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.tileentity.TileEntityRenderer;
-import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
-import net.minecraft.client.renderer.texture.AtlasTexture;
-import net.minecraft.client.renderer.model.BakedQuad;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.vector.Vector3f;
-import net.minecraft.util.math.vector.Matrix4f;
-import net.minecraft.state.properties.BlockStateProperties;
-import net.minecraft.block.BlockState;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import com.mojang.math.Vector3f;
+import com.mojang.math.Matrix4f;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.BlockState;
 
-public final class SoulFlaskRenderer extends TileEntityRenderer<SoulFlaskTile> {
+public final class SoulFlaskRenderer extends BlockEntityRenderer<SoulFlaskTile> {
     static final ResourceLocation CONTENTS = new ResourceLocation(SoulCatcherPlus.ID, "block/soul_flask_contents");
     static final ResourceLocation INDICATOR = new ResourceLocation(SoulCatcherPlus.ID, "block/soul_flask_indicator");
     private static final int MARKS = 5;
 
-    public SoulFlaskRenderer(TileEntityRendererDispatcher dispatcher) { super(dispatcher); }
+    public SoulFlaskRenderer(BlockEntityRenderDispatcher dispatcher) { super(dispatcher); }
 
-    @Override public void render(SoulFlaskTile flask, float partialTick, MatrixStack pose,
-            IRenderTypeBuffer buffers, int light, int overlay) {
+    @Override public void render(SoulFlaskTile flask, float partialTick, PoseStack pose,
+            MultiBufferSource buffers, int light, int overlay) {
         if (flask.stored() == 0 || flask.getLevel() == null) return;
         float fill = (float) flask.stored() / SoulFlaskTile.CAPACITY;
         BlockState state = flask.getBlockState();
@@ -47,7 +47,7 @@ public final class SoulFlaskRenderer extends TileEntityRenderer<SoulFlaskTile> {
         float litMarks = fill * MARKS;
         for (int i = 0; i < litMarks; i++) {
             pose.pushPose();
-            pose.last().pose().multiply(Matrix4f.createScaleMatrix(1, MathHelper.clamp(litMarks - i, .08f, 1), 1));
+            pose.last().pose().multiply(Matrix4f.createScaleMatrix(1, Mth.clamp(litMarks - i, .08f, 1), 1));
             drawIndicator(state, pose, buffers, overlay);
             pose.popPose();
             pose.translate(0, 1.625 / 16, 0);
@@ -55,10 +55,10 @@ public final class SoulFlaskRenderer extends TileEntityRenderer<SoulFlaskTile> {
         pose.popPose();
     }
 
-    private static void drawLiquid(BlockState state, MatrixStack pose, IRenderTypeBuffer buffers,
+    private static void drawLiquid(BlockState state, PoseStack pose, MultiBufferSource buffers,
             int light, int overlay, float fill) {
-        var model = Minecraft.getInstance().getModelManager().getModel(CONTENTS);
-        var vertices = buffers.getBuffer(RenderType.entityTranslucentCull(AtlasTexture.LOCATION_BLOCKS));
+        var model = net.fabricmc.fabric.api.client.model.BakedModelManagerHelper.getModel(Minecraft.getInstance().getModelManager(), CONTENTS);
+        var vertices = buffers.getBuffer(RenderType.entityTranslucentCull(TextureAtlas.LOCATION_BLOCKS));
         for (var quad : model.getQuads(state, null, new java.util.Random(42))) {
             if (quad.getDirection().getAxis().isHorizontal()) quad = cropSide(quad, fill);
             vertices.putBulkData(pose.last(), quad, 1, 1, 1, light, overlay);
@@ -68,18 +68,18 @@ public final class SoulFlaskRenderer extends TileEntityRenderer<SoulFlaskTile> {
     private static BakedQuad cropSide(BakedQuad quad, float fill) {
         // BLOCK vertex format: XYZ, color, U, V, light, normal. Keep the shared model untouched.
         int[] data = quad.getVertices().clone();
-        float top = quad.getSprite().getV0();
+        float top = quad.sprite.getV0();
         for (int i = 5; i < data.length; i += data.length / 4) {
             float v = Float.intBitsToFloat(data[i]);
-            data[i] = Float.floatToRawIntBits(MathHelper.lerp(fill, top, v));
+            data[i] = Float.floatToRawIntBits(Mth.lerp(fill, top, v));
         }
-        return new BakedQuad(data, quad.getTintIndex(), quad.getDirection(), quad.getSprite(), quad.isShade());
+        return new BakedQuad(data, quad.getTintIndex(), quad.getDirection(), quad.sprite, quad.isShade());
     }
 
-    private static void drawIndicator(BlockState state, MatrixStack pose, IRenderTypeBuffer buffers, int overlay) {
+    private static void drawIndicator(BlockState state, PoseStack pose, MultiBufferSource buffers, int overlay) {
         var minecraft = Minecraft.getInstance();
-        var vertices = buffers.getBuffer(RenderType.entityTranslucentCull(AtlasTexture.LOCATION_BLOCKS));
+        var vertices = buffers.getBuffer(RenderType.entityTranslucentCull(TextureAtlas.LOCATION_BLOCKS));
         minecraft.getBlockRenderer().getModelRenderer().renderModel(pose.last(), vertices, state,
-            minecraft.getModelManager().getModel(INDICATOR), 1, 1, 1, 0xF000F0, overlay);
+            net.fabricmc.fabric.api.client.model.BakedModelManagerHelper.getModel(minecraft.getModelManager(), INDICATOR), 1, 1, 1, 0xF000F0, overlay);
     }
 }
