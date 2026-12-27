@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.event;
 
+import dev.soulcatcherplus.SoulRegistry;
 import dev.soulcatcherplus.SoulCatcherPlus;
 import dev.soulcatcherplus.companion.CompanionBrain;
 import net.minecraft.world.entity.AreaEffectCloud;
@@ -13,21 +14,17 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.effect.InstantaneousMobEffect;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
 
 public final class SoulDragonBreathEffect extends InstantaneousMobEffect {
-    public static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, SoulCatcherPlus.ID);
-    public static final RegistryObject<MobEffect> BREATH = EFFECTS.register("soul_dragon_breath", SoulDragonBreathEffect::new);
+    public static final SoulRegistry.Entry<MobEffect> BREATH = SoulRegistry.register(net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT, "soul_dragon_breath", SoulDragonBreathEffect::new);
 
     private SoulDragonBreathEffect() {
         super(MobEffectCategory.HARMFUL, MobEffects.INSTANT_DAMAGE.value().getColor());
     }
 
     public static Mob activeCaster(AreaEffectCloud cloud) {
-        if (!(cloud.level() instanceof ServerLevel world) || !dev.soulcatcherplus.data.SoulNbt.hasUuid(cloud.getPersistentData(), VanillaBossEvents.BREATH_ROOT)) return null;
-        Entity source = world.getEntity(dev.soulcatcherplus.data.SoulNbt.uuid(cloud.getPersistentData(), VanillaBossEvents.BREATH_ROOT));
+        if (!(cloud.level() instanceof ServerLevel world) || !dev.soulcatcherplus.data.SoulNbt.hasUuid(dev.soulcatcherplus.SoulData.of(cloud), VanillaBossEvents.BREATH_ROOT)) return null;
+        Entity source = world.getEntity(dev.soulcatcherplus.data.SoulNbt.uuid(dev.soulcatcherplus.SoulData.of(cloud), VanillaBossEvents.BREATH_ROOT));
         if (source instanceof Mob mob && mob.isAlive() && VanillaBossEvents.isSoulBoss(mob)
                 && CompanionBrain.activeEntry(mob) != null) return mob;
         return null;
@@ -41,4 +38,7 @@ public final class SoulDragonBreathEffect extends InstantaneousMobEffect {
         int damage = (int)(factor * (6 << amplifier) + 0.5);
         target.hurtServer(level, caster.damageSources().indirectMagic(cloud, caster), damage);
     }
+
+    // Trigger static registry entries during mod initialization.
+    public static void register() {}
 }

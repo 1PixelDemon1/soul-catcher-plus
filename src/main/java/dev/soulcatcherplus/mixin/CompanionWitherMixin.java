@@ -62,7 +62,7 @@ public abstract class CompanionWitherMixin extends Monster {
             if ((owner == null && !pylon) || CompanionBrain.mode(wither) == CompanionBrain.Mode.WAIT) wither.setDeltaMovement(Vec3.ZERO);
             else {
                 Vec3 destination = CompanionBrain.mode(wither) == CompanionBrain.Mode.GUARD
-                    ? Vec3.atCenterOf(BlockPos.of(wither.getPersistentData().getLongOr("scp_guard", 0L))).add(0, 3, 0)
+                    ? Vec3.atCenterOf(BlockPos.of(dev.soulcatcherplus.SoulData.of(wither).getLongOr("scp_guard", 0L))).add(0, 3, 0)
                     : WitherSoulMoveControl.followPosition(wither, owner, CompanionBrain.isReturning(wither));
                 if (pylon) {
                     double angle = wither.tickCount * .012 + (wither.getUUID().hashCode() & 255);

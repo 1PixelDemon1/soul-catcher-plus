@@ -1,34 +1,29 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.flask;
 
+import dev.soulcatcherplus.SoulRegistry;
 import dev.soulcatcherplus.SoulCatcherPlus;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraftforge.eventbus.api.bus.BusGroup;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
 
 public final class SoulFlasks {
-    private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, SoulCatcherPlus.ID);
-    private static final DeferredRegister<BlockEntityType<?>> TILES = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, SoulCatcherPlus.ID);
-    public static final RegistryObject<Block> BLOCK = BLOCKS.register("soul_flask", () -> new SoulFlaskBlock(BLOCKS.key("soul_flask")));
-    public static final RegistryObject<Item> ITEM = SoulCatcherPlus.ITEMS.register("soul_flask",
-        () -> new BlockItem(BLOCK.get(), new Item.Properties().useBlockDescriptionPrefix().setId(SoulCatcherPlus.ITEMS.key("soul_flask")).stacksTo(1)) {
+    public static final SoulRegistry.Entry<Block> BLOCK = SoulRegistry.register(net.minecraft.core.registries.BuiltInRegistries.BLOCK, "soul_flask", () -> new SoulFlaskBlock(dev.soulcatcherplus.SoulRegistry.key(net.minecraft.core.registries.Registries.BLOCK, "soul_flask")));
+    public static final SoulRegistry.Entry<Item> ITEM = SoulRegistry.register(net.minecraft.core.registries.BuiltInRegistries.ITEM, "soul_flask",
+        () -> new BlockItem(BLOCK.get(), new Item.Properties().useBlockDescriptionPrefix().setId(dev.soulcatcherplus.SoulRegistry.key(net.minecraft.core.registries.Registries.ITEM, "soul_flask")).stacksTo(1)) {
             @Override public void appendHoverText(net.minecraft.world.item.ItemStack stack, Item.TooltipContext context,
                     net.minecraft.world.item.component.TooltipDisplay display,
                     java.util.function.Consumer<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
                 tooltip.accept(SoulFlaskBlock.amount(SoulFlaskTile.itemEnergy(stack)));
             }
         });
-    public static final RegistryObject<BlockEntityType<SoulFlaskTile>> TILE = TILES.register("soul_flask",
-        () -> new BlockEntityType<>(SoulFlaskTile::new, java.util.Set.of(BLOCK.get())));
+    public static final SoulRegistry.Entry<BlockEntityType<SoulFlaskTile>> TILE = SoulRegistry.register(net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE, "soul_flask",
+        () -> net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(SoulFlaskTile::new, BLOCK.get()).build());
 
-    public static void register(BusGroup bus) {
-        BLOCKS.register(bus);
-        TILES.register(bus);
-    }
+
     private SoulFlasks() {}
+
+    // Trigger static registry entries during mod initialization.
+    public static void register() {}
 }

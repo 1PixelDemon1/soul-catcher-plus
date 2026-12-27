@@ -15,7 +15,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.core.BlockPos;
-import net.minecraftforge.registries.ForgeRegistries;
 
 public final class SoulAltarMenu extends AbstractContainerMenu {
     public static final int CAGE_X = 176, PAPER_X = 219, RESULT_X = 271, INPUT_Y = 61;
@@ -24,8 +23,8 @@ public final class SoulAltarMenu extends AbstractContainerMenu {
     private final BlockPos pos;
     private final SimpleContainer contents;
 
-    public SoulAltarMenu(int id, Inventory player, FriendlyByteBuf buffer) {
-        this(id, player, null, buffer.readBlockPos(), new SimpleContainer(3));
+    public SoulAltarMenu(int id, Inventory player, net.minecraft.core.BlockPos openingPos) {
+        this(id, player, null, openingPos, new SimpleContainer(3));
     }
 
     SoulAltarMenu(int id, Inventory player, SoulAltarTile altar) {
@@ -68,7 +67,7 @@ public final class SoulAltarMenu extends AbstractContainerMenu {
         var entry = SoulService.data(player).entries.get(id);
         if (entry == null) return;
         Identifier type = Identifier.tryParse(entry.entityType);
-        if (type == null || !ForgeRegistries.ENTITY_TYPES.containsKey(type)) return;
+        if (type == null || !net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.containsKey(type)) return;
         if (altar.inscribe(entry)) broadcastChanges();
     }
 

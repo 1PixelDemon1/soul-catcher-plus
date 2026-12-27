@@ -22,7 +22,7 @@ public abstract class CompanionDragonBreathMixin {
     @Inject(method = "tick", at = @At("HEAD"), cancellable = true, remap = false)
     private void soulcatcherplus$validateBreath(CallbackInfo callback) {
         AreaEffectCloud cloud = (AreaEffectCloud)(Object)this;
-        if (cloud.level().isClientSide() || !dev.soulcatcherplus.data.SoulNbt.hasUuid(cloud.getPersistentData(), VanillaBossEvents.BREATH_ROOT)) return;
+        if (cloud.level().isClientSide() || !dev.soulcatcherplus.data.SoulNbt.hasUuid(dev.soulcatcherplus.SoulData.of(cloud), VanillaBossEvents.BREATH_ROOT)) return;
         if (SoulDragonBreathEffect.activeCaster(cloud) == null) {
             cloud.discard();
             callback.cancel();
@@ -32,7 +32,7 @@ public abstract class CompanionDragonBreathMixin {
         boolean changed = false;
         for (MobEffectInstance effect : potionContents.getAllEffects()) {
             if (effect.getEffect().equals(MobEffects.INSTANT_DAMAGE)) {
-                replacement.add(new MobEffectInstance(SoulDragonBreathEffect.BREATH.getHolder().orElseThrow(), effect.getDuration(),
+                replacement.add(new MobEffectInstance(net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.wrapAsHolder(SoulDragonBreathEffect.BREATH.get()), effect.getDuration(),
                     effect.getAmplifier(), effect.isAmbient(), effect.isVisible(), effect.showIcon()));
                 changed = true;
             } else replacement.add(effect);

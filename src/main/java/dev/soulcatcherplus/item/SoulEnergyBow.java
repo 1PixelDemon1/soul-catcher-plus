@@ -14,7 +14,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.event.ForgeEventFactory;
 
 public final class SoulEnergyBow extends BowItem {
     public static final int COST = 5;
@@ -27,8 +26,6 @@ public final class SoulEnergyBow extends BowItem {
     @Override public InteractionResult use(Level world, Player player, InteractionHand hand) {
         ItemStack bow = player.getItemInHand(hand);
         boolean hasEnergy = SoulCages.canSpend(player, COST);
-        InteractionResult event = ForgeEventFactory.onArrowNock(bow, world, player, hand, hasEnergy);
-        if (event != null) return event;
         if (!hasEnergy) return InteractionResult.FAIL;
         player.startUsingItem(hand);
         return InteractionResult.CONSUME;
@@ -37,8 +34,7 @@ public final class SoulEnergyBow extends BowItem {
     @Override public boolean releaseUsing(ItemStack bow, Level world, LivingEntity user, int timeLeft) {
         if (world.isClientSide()) return true;
         if (!(user instanceof ServerPlayer player)) return false;
-        int charge = ForgeEventFactory.onArrowLoose(bow, world, player, getUseDuration(bow, user) - timeLeft,
-            SoulCages.canSpend(player, COST));
+        int charge = getUseDuration(bow, user) - timeLeft;
         if (charge < 0) return false;
         float power = getPowerForTime(charge);
         if (power < .1f || !SoulCages.canSpend(player, COST)) return false;

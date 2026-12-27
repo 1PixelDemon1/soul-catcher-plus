@@ -59,7 +59,7 @@ public final class SoulAltarScreen extends AbstractContainerScreen<SoulAltarMenu
             filter();
         });
         inscribe = addRenderableWidget(Button.builder(text("write"), button -> {
-            if (ready()) SoulNetwork.sendToServer(new SoulNetwork.AltarInscribe(menu.containerId, selected.id()));
+            if (ready()) net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new SoulNetwork.AltarInscribe(menu.containerId, selected.id()));
         }).bounds(leftPos + 170, topPos + 110, 126, 18).build());
         inscribe.active = ready();
     }

@@ -21,8 +21,8 @@ public final class SoulFurnaceMenu extends AbstractContainerMenu {
     private final BlockPos position;
     private static final int INVENTORY = 3, HOTBAR = 30, END = 39;
 
-    public SoulFurnaceMenu(int id, Inventory player, FriendlyByteBuf buffer) {
-        this(id, player, new SimpleContainer(3), new SimpleContainerData(1), buffer.readBlockPos());
+    public SoulFurnaceMenu(int id, Inventory player, net.minecraft.core.BlockPos openingPos) {
+        this(id, player, new SimpleContainer(3), new SimpleContainerData(1), openingPos);
     }
     SoulFurnaceMenu(int id, Inventory player, SoulFurnaceTile furnace) {
         this(id, player, furnace, new ContainerData() {

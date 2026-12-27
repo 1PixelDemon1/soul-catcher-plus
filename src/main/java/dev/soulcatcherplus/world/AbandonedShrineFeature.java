@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.world;
 
+import dev.soulcatcherplus.SoulRegistry;
 import dev.soulcatcherplus.SoulCatcherPlus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -15,7 +16,6 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraftforge.registries.DeferredRegister;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
@@ -23,9 +23,7 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 
 public final class AbandonedShrineFeature implements Feature {
     private static final MapCodec<AbandonedShrineFeature> CODEC = MapCodec.unit(new AbandonedShrineFeature());
-    public static final DeferredRegister<MapCodec<? extends Feature>> FEATURES =
-        DeferredRegister.create(Registries.FEATURE_TYPE, SoulCatcherPlus.ID);
-    static { FEATURES.register("abandoned_soul_shrine", () -> CODEC); }
+    static { SoulRegistry.register(net.minecraft.core.registries.BuiltInRegistries.FEATURE_TYPE, "abandoned_soul_shrine", () -> CODEC); }
     private static final TagKey<Biome> SHRINE_BIOMES = TagKey.create(Registries.BIOME,
         Identifier.fromNamespaceAndPath(SoulCatcherPlus.ID, "has_abandoned_soul_shrine"));
 
@@ -96,5 +94,14 @@ public final class AbandonedShrineFeature implements Feature {
             case 'f' -> Blocks.SOUL_CAMPFIRE.defaultBlockState();
             default -> null;
         };
+    }
+
+    // Trigger static registry entries during mod initialization.
+    public static void register() {
+        net.fabricmc.fabric.api.biome.v1.BiomeModifications.addFeature(
+            net.fabricmc.fabric.api.biome.v1.BiomeSelectors.tag(SHRINE_BIOMES),
+            net.minecraft.world.level.levelgen.GenerationStep.Decoration.SURFACE_STRUCTURES,
+            net.minecraft.resources.ResourceKey.create(Registries.PLACED_FEATURE,
+                Identifier.fromNamespaceAndPath(SoulCatcherPlus.ID, "abandoned_soul_shrine")));
     }
 }

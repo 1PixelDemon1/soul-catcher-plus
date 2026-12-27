@@ -4,6 +4,14 @@
   "package": "dev.soulcatcherplus.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "SoulTrackingMixin",
+    "SoulExplosionMixin",
+    "SoulDropMixin",
+    "SoulProjectileMixin",
+    "SoulPickupMixin",
+    "SoulMobMixin",
+    "SoulLivingMixin",
+    "SoulDataMixin",
     "CompanionBossBarMixin",
     "SoulSpawnContextMixin",
     "RavenDeliveredItemMixin",
@@ -26,6 +34,10 @@
     "CompanionPiglinBruteMixin"
   ],
   "client": [
+    "client.SoulPhaseOverlayMixin",
+    "client.SoulSoundMixin",
+    "client.SoulMouseMixin",
+    "client.SoulKeyboardMixin",
     "client.SoulEntityRenderMixin",
     "client.WitherHeadInterpolationMixin",
     "client.WitherHeadRendererMixin",

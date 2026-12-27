@@ -53,7 +53,7 @@ public final class ClientPackets {
         if (client.level == null || !SoulAppearances.receive(state.owner(), state.appearance(), source)) return;
         Entity entity = client.level.getEntity(state.entityId());
         if (entity != null && entity.getUUID().equals(state.entityUuid()))
-            dev.soulcatcherplus.data.SoulNbt.putUuid(entity.getPersistentData(), CompanionBrain.OWNER, state.owner());
+            dev.soulcatcherplus.data.SoulNbt.putUuid(dev.soulcatcherplus.SoulData.of(entity), CompanionBrain.OWNER, state.owner());
     }
     public static void showSacrificeTotem() {
         var player = Minecraft.getInstance().player;

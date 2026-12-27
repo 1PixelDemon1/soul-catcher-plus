@@ -13,13 +13,8 @@ import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 /** Main-client-thread cache, keyed by owner rather than the player viewing the soul. */
-@Mod.EventBusSubscriber(modid = SoulCatcherPlus.ID, value = Dist.CLIENT)
 public final class SoulAppearances {
     private static final Map<UUID, SoulAppearance> OWNERS = new HashMap<>();
     private static ClientPacketListener connection;
@@ -56,14 +51,14 @@ public final class SoulAppearances {
         if (client.player != null && owner.equals(client.player.getUUID())) return SoulClientConfig.appearance();
         return OWNERS.getOrDefault(owner, SoulAppearance.DEFAULT);
     }
-    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent.Post event) {
+    public static void tick() {
         ensureSession();
         Minecraft client = Minecraft.getInstance();
         if (connection == null || client.level == null || client.player == null) return;
         ticks++;
         SoulAppearance current = SoulClientConfig.savedAppearance();
         if (ticks < nextPublishAt || current.equals(lastPublished)) return;
-        SoulNetwork.sendToServer(new SoulNetwork.AppearanceRequest(current));
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new SoulNetwork.AppearanceRequest(current));
         // The server's owner update acknowledges the commit. Until then, retry at most once a second;
         // a lagged packet rejected by the server limiter must not lose the player's last edit.
         nextPublishAt = ticks + 20;

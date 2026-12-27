@@ -68,6 +68,7 @@ public final class SoulFlaskTile extends BlockEntity {
     }
     @Override protected void loadAdditional(ValueInput tag) {
         super.loadAdditional(tag);
+        if (level != null && level.isClientSide()) { readEnergy(tag); return; }
         readEnergy(tag);
     }
     private void readEnergy(ValueInput tag) { stored = Mth.clamp(tag.getIntOr(ENERGY, 0), 0, CAPACITY); }
@@ -80,8 +81,4 @@ public final class SoulFlaskTile extends BlockEntity {
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
     }
-    @Override public void onDataPacket(net.minecraft.network.Connection network, ValueInput tag, HolderLookup.Provider holders) {
-        readEnergy(tag);
-    }
-    @Override public void handleUpdateTag(ValueInput tag, HolderLookup.Provider holders) { readEnergy(tag); }
 }

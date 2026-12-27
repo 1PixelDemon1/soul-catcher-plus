@@ -10,7 +10,6 @@ import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Mob;
-import net.minecraftforge.registries.ForgeRegistries;
 
 /** Detached visual entities: never inserted into a level and never AI-ticked. */
 final class SoulPreview {
@@ -31,13 +30,13 @@ final class SoulPreview {
         if (entry.equals(requested) && tick - requestTick < 40) return;
         requested = entry;
         requestTick = tick;
-        SoulNetwork.sendToServer(new SoulNetwork.PreviewRequest(entry));
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new SoulNetwork.PreviewRequest(entry));
     }
     void receive(SoulNetwork.Preview packet) {
         var client = Minecraft.getInstance();
         if (client.level == null) return;
         try {
-            var type = ForgeRegistries.ENTITY_TYPES.getValue(Identifier.parse(packet.entityType()));
+            var type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.parse(packet.entityType())).orElse(null);
             Mob mob = dev.soulcatcherplus.data.SoulSnapshots.createPreview(type, client.level, packet.appearance());
             if (mob == null) {
                 failed.add(packet.entry()); return;
@@ -45,7 +44,7 @@ final class SoulPreview {
             dev.soulcatcherplus.api.client.SoulPreviews.mark(mob);
             // A detached preview never joins a level or runs entity ticks. The marker
             // lets it use the exact same dispatcher tint/provider as a summoned soul.
-            if (spectral) dev.soulcatcherplus.data.SoulNbt.putUuid(mob.getPersistentData(), dev.soulcatcherplus.companion.CompanionBrain.OWNER, new UUID(0, 0));
+            if (spectral) dev.soulcatcherplus.data.SoulNbt.putUuid(dev.soulcatcherplus.SoulData.of(mob), dev.soulcatcherplus.companion.CompanionBrain.OWNER, new UUID(0, 0));
             mob.setNoAi(true);
             mob.setHealth(mob.getMaxHealth());
             mob.setPos(0, 0, 0);

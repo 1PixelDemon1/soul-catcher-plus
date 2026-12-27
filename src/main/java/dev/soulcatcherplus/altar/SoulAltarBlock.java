@@ -56,7 +56,7 @@ public final class SoulAltarBlock extends Block implements EntityBlock {
     @Override protected InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hit) {
         if (player.isSecondaryUseActive()) return InteractionResult.PASS;
         if (player instanceof ServerPlayer server && world.getBlockEntity(pos) instanceof SoulAltarTile altar) {
-            server.openMenu(altar, pos);
+            server.openMenu(altar);
             if (server.containerMenu instanceof SoulAltarMenu) SoulNetwork.sendAltarCollection(server);
         }
         return InteractionResult.SUCCESS;

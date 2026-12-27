@@ -25,8 +25,8 @@ public final class SoulProjectorContainer extends AbstractContainerMenu {
     private ProjectorSettings pending;
     private long lastFlushTick = Long.MIN_VALUE;
 
-    public SoulProjectorContainer(int id, Inventory player, FriendlyByteBuf buffer) {
-        this(id, player, new SimpleContainer(1), new SimpleContainerData(SETTING_COUNT), buffer.readBlockPos());
+    public SoulProjectorContainer(int id, Inventory player, net.minecraft.core.BlockPos openingPos) {
+        this(id, player, new SimpleContainer(1), new SimpleContainerData(SETTING_COUNT), openingPos);
     }
     public SoulProjectorContainer(int id, Inventory player, SoulProjectorTile tile) {
         this(id, player, tile, new ContainerData() {

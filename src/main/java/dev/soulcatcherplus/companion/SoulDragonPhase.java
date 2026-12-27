@@ -37,7 +37,7 @@ public final class SoulDragonPhase extends AbstractDragonPhaseInstance {
             target = null;
         }
         Vec3 anchor = mode == CompanionBrain.Mode.GUARD
-            ? Vec3.atCenterOf(BlockPos.of(dragon.getPersistentData().getLongOr("scp_guard", 0L))) : owner.position();
+            ? Vec3.atCenterOf(BlockPos.of(dev.soulcatcherplus.SoulData.of(dragon).getLongOr("scp_guard", 0L))) : owner.position();
         double angle = dragon.tickCount * 0.02 + (dragon.getUUID().hashCode() & 255);
         Vec3 orbit = new Vec3(Math.cos(angle) * ORBIT_RADIUS, ORBIT_HEIGHT, Math.sin(angle) * ORBIT_RADIUS);
         if (!pylon && CompanionBrain.isReturning(dragon)) destination = owner.position().add(0, 2, 0);

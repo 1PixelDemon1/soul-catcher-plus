@@ -29,7 +29,7 @@ public final class SoulProjectorBlock extends Block implements EntityBlock {
     @Override protected InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hit) {
         if (player.isSecondaryUseActive()) return InteractionResult.PASS;
         if (player instanceof ServerPlayer server && world.getBlockEntity(pos) instanceof SoulProjectorTile tile)
-            server.openMenu(tile, pos);
+            server.openMenu(tile);
         return InteractionResult.SUCCESS;
     }
 

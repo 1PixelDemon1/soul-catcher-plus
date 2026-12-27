@@ -6,13 +6,8 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
-import net.minecraftforge.eventbus.api.listener.Priority;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 /** Keeps creative inventory overflow from deleting real loot carried by a raven. */
-@Mod.EventBusSubscriber(modid = SoulCatcherPlus.ID)
 public final class RavenItemDelivery {
     /** Version-matched native pickup restriction, distinct from the throwing entity. */
     public interface PickupTarget { java.util.UUID soulcatcherplus$pickupTarget(); }
@@ -21,8 +16,8 @@ public final class RavenItemDelivery {
 
     private RavenItemDelivery() {}
 
-    public static void protect(ItemEntity item) { item.getPersistentData().putBoolean(PROTECTED_LOOT, true); }
-    public static boolean isProtected(ItemEntity item) { return item.getPersistentData().getBooleanOr(PROTECTED_LOOT, false); }
+    public static void protect(ItemEntity item) { dev.soulcatcherplus.SoulData.of(item).putBoolean(PROTECTED_LOOT, true); }
+    public static boolean isProtected(ItemEntity item) { return dev.soulcatcherplus.SoulData.of(item).getBooleanOr(PROTECTED_LOOT, false); }
 
     public static void deliver(ItemEntity item, ServerPlayer owner) {
         protect(item);
@@ -31,14 +26,9 @@ public final class RavenItemDelivery {
         item.playerTouch(owner);
     }
 
-    @SubscribeEvent(priority = Priority.LOWEST)
-    public static boolean guardCreativeOverflow(EntityItemPickupEvent event) {
-        if (event.getEntity().level().isClientSide() || !event.getEntity().getAbilities().instabuild
-                || !isProtected(event.getItem())) return false;
-        // Native creative add() destroys even the remainder of a partially inserted stack.
-        // This must also guard later automatic collisions with loot left at the player's feet.
-        if (!fitsWholeStack(event.getEntity().getInventory(), event.getItem().getItem())) return true;
-            return false;
+    public static boolean guardCreativeOverflow(net.minecraft.world.entity.player.Player player, ItemEntity item) {
+        return !player.level().isClientSide() && player.getAbilities().instabuild && isProtected(item)
+            && !fitsWholeStack(player.getInventory(), item.getItem());
     }
 
     private static boolean fitsWholeStack(Inventory inventory, ItemStack incoming) {

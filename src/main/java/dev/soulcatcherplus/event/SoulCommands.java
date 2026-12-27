@@ -6,15 +6,11 @@ import dev.soulcatcherplus.SoulCatcherPlus;
 import dev.soulcatcherplus.companion.SoulCages;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.event.RegisterCommandsEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 /** Development/admin resource grant; ordinary gameplay earns energy from victories. */
-@Mod.EventBusSubscriber(modid = SoulCatcherPlus.ID)
 public final class SoulCommands {
-    @SubscribeEvent public static void register(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("soulcatcher").then(SoulScrollCommand.branch())
+    public static void register(com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("soulcatcher").then(SoulScrollCommand.branch())
             .then(Commands.literal("energy").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.argument("amount", IntegerArgumentType.integer(0, 1000000))
                     .executes(context -> {

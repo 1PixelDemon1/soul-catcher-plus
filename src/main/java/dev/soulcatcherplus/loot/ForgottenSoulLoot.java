@@ -1,34 +1,40 @@
 // SPDX-License-Identifier: MIT
 package dev.soulcatcherplus.loot;
 
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.soulcatcherplus.SoulCatcherPlus;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import net.minecraft.world.item.ItemStack;
+import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.loot.LootContext;
-import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
-import net.minecraftforge.common.loot.IGlobalLootModifier;
-import net.minecraftforge.common.loot.LootModifier;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 
-/** Additive single roll, restricted to root chest loot tables. */
-public final class ForgottenSoulLoot extends LootModifier {
-    public static final DeferredRegister<MapCodec<? extends IGlobalLootModifier>> SERIALIZERS = DeferredRegister.create(ForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, SoulCatcherPlus.ID);
-    public static final RegistryObject<MapCodec<ForgottenSoulLoot>> FORGOTTEN_SOULS = SERIALIZERS.register("forgotten_souls", () -> RecordCodecBuilder.mapCodec(instance -> codecStart(instance).and(Codec.floatRange(0,1).fieldOf("chance").forGetter(value -> value.chance)).apply(instance,ForgottenSoulLoot::new)));
-    private final float chance;
-    private ForgottenSoulLoot(LootItemCondition[] conditions, float chance) { super(conditions); this.chance=chance; }
-    @Override protected ObjectArrayList<ItemStack> doApply(net.minecraft.world.level.storage.loot.LootTable table, ObjectArrayList<ItemStack> loot, LootContext context) {
-        if (context.getQueriedLootTableId().getPath().startsWith("chests/") && context.getRandom().nextFloat() < chance) {
-            boolean overworld = context.getLevel().dimension().equals(Level.OVERWORLD);
-            ItemStack scroll = SoulCatcherPlus.FORGOTTEN_SOUL_SCROLL.get().chestLoot(context.getRandom(), overworld);
-            if (!scroll.isEmpty()) loot.add(scroll);
-        }
-        return loot;
+public final class ForgottenSoulLoot {
+    private ForgottenSoulLoot() {}
+
+    public static void register() {
+        LootTableEvents.MODIFY.register((id, builder, source, registries) -> {
+            if (!id.identifier().getPath().startsWith("chests/")) return;
+            builder.withPool(LootPool.lootPool()
+                .when(LootItemRandomChanceCondition.randomChance(.02f))
+                .add(LootItem.lootTableItem(SoulCatcherPlus.FORGOTTEN_SOUL_SCROLL.get())
+                    .apply(() -> new ForgottenScrollFunction())));
+        });
     }
-    @Override public MapCodec<? extends IGlobalLootModifier> codec() { return FORGOTTEN_SOULS.get(); }
+
+    private static final class ForgottenScrollFunction implements net.minecraft.world.level.storage.loot.functions.LootItemFunction {
+        @Override public net.minecraft.world.item.ItemStack apply(net.minecraft.world.item.ItemStack stack,
+                net.minecraft.world.level.storage.loot.LootContext context) {
+            return SoulCatcherPlus.FORGOTTEN_SOUL_SCROLL.get().chestLoot(context.getRandom(),
+                context.getLevel().dimension().equals(Level.OVERWORLD));
+        }
+
+        @Override public com.mojang.serialization.MapCodec<ForgottenScrollFunction> codec() {
+            return TYPE;
+        }
+    }
+
+    private static final com.mojang.serialization.MapCodec<ForgottenScrollFunction> TYPE =
+        net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.LOOT_FUNCTION_TYPE,
+            net.minecraft.resources.Identifier.fromNamespaceAndPath(SoulCatcherPlus.ID, "forgotten_scroll"),
+            com.mojang.serialization.MapCodec.unit(new ForgottenScrollFunction()));
 }

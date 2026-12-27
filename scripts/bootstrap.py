@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Fetch the official Forge MDK wrapper and a project-local Java 25 toolchain."""
-import concurrent.futures
+"""Fetch a project-local Java 25 toolchain."""
 import hashlib
 import json
 from pathlib import Path
@@ -19,16 +18,6 @@ def download(url, path):
             output.write(chunk)
 
 
-def mdk():
-    archive = TOOLS / 'forge-mdk.zip'
-    download('https://maven.minecraftforge.net/net/minecraftforge/forge/26.3-66.1.0/forge-26.3-66.1.0-mdk.zip', archive)
-    with zipfile.ZipFile(archive) as source:
-        for name in source.namelist():
-            if name in ('gradlew', 'gradlew.bat') or name.startswith('gradle/wrapper/'):
-                source.extract(name, ROOT)
-    print('Official Forge wrapper installed', flush=True)
-
-
 def java():
     if list(TOOLS.glob('jdk-25*/bin/javac.exe')):
         return
@@ -44,6 +33,5 @@ def java():
     print('Project-local Java 25 installed (SHA-256 verified)', flush=True)
 
 
-with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-    for result in (pool.submit(mdk), pool.submit(java)):
-        result.result()
+if __name__ == "__main__":
+    java()

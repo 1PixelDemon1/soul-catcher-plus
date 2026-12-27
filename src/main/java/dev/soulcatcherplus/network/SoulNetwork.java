@@ -21,18 +21,14 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
-import net.minecraftforge.api.distmarker.Dist;
-import dev.soulcatcherplus.network.ClientDispatch;
-import net.minecraftforge.network.*;
-import net.minecraftforge.network.SimpleChannel;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.codec.StreamCodec;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 public final class SoulNetwork {
-    public static void sendToServer(Object message) { CHANNEL.send(message,PacketDistributor.SERVER.noArg()); }
-    private static <T> void registerMessage(int id, Class<T> type, java.util.function.BiConsumer<T,FriendlyByteBuf> encoder,
-            java.util.function.Function<FriendlyByteBuf,T> decoder, java.util.function.BiConsumer<T,net.minecraftforge.event.network.CustomPayloadEvent.Context> handler,
-            Optional<NetworkDirection> direction) {
-        CHANNEL.messageBuilder(type,id,direction.orElseThrow()).encoder(encoder).decoder(decoder).consumerNetworkThread(handler).add();
-    }
     private static final int VERSION = 26;
     // Even two 256-character UTF-8 strings per row keep a part below 64 KiB.
     public static final int STATE_ROWS_PER_PART = 32;
@@ -42,7 +38,6 @@ public final class SoulNetwork {
     private static final class UiRateLimit {
         long action, preview, refresh, wheelRefresh, appearance;
     }
-    public static final SimpleChannel CHANNEL = ChannelBuilder.named(Identifier.fromNamespaceAndPath(SoulCatcherPlus.ID,"main")).networkProtocolVersion(VERSION).simpleChannel();
     public record Row(UUID id, String entityType, String name, int cost, double maxHealth, boolean active,
             long cooldown, String command, SummonRules.Status status, boolean favorite, boolean localizedFormName,
             int followTeleportDistance, int aggressionDistance, int defaultAggressionDistance) {
@@ -82,7 +77,9 @@ public final class SoulNetwork {
                 b.writeVarInt(row.aggressionDistance); b.writeVarInt(row.defaultAggressionDistance); }
         }
     }
-    public record StatePart(UUID snapshot, int offset, int total, State state) {
+    public record StatePart(UUID snapshot, int offset, int total, State state) implements CustomPacketPayload {
+        static final Type<StatePart> TYPE = id("state_part");
+        @Override public Type<StatePart> type() { return TYPE; }
         static StatePart read(FriendlyByteBuf b) {
             UUID snapshot = b.readUUID();
             int offset = b.readVarInt(), total = b.readVarInt();
@@ -97,14 +94,18 @@ public final class SoulNetwork {
         }
     }
     public enum Action { SELECT, SUMMON, RECALL, RECALL_ALL, FOLLOW, WAIT, GUARD, TOGGLE_MODE, TOGGLE_GROUP, REFRESH, OPEN, TOGGLE_FAVORITE, AGGRESSIVE, FORGET_FORM, TELEPORT }
-    public record Request(Action action, UUID entry) {
+    public record Request(Action action, UUID entry) implements CustomPacketPayload {
+        static final Type<Request> TYPE = id("request");
+        @Override public Type<Request> type() { return TYPE; }
         static Request read(FriendlyByteBuf b) {
             return new Request(b.readEnum(Action.class), b.readBoolean() ? b.readUUID() : null);
         }
         void write(FriendlyByteBuf b) { b.writeEnum(action); b.writeBoolean(entry != null); if (entry != null) b.writeUUID(entry); }
     }
     public enum WheelAction { OPEN, REFRESH, FOLLOW, WAIT, GUARD, RECALL, AGGRESSIVE, TELEPORT }
-    public record WheelRequest(WheelAction action, UUID entry, boolean group) {
+    public record WheelRequest(WheelAction action, UUID entry, boolean group) implements CustomPacketPayload {
+        static final Type<WheelRequest> TYPE = id("wheel_request");
+        @Override public Type<WheelRequest> type() { return TYPE; }
         public WheelRequest(WheelAction action, UUID entry) { this(action, entry, false); }
         static WheelRequest read(FriendlyByteBuf b) {
             return new WheelRequest(b.readEnum(WheelAction.class), b.readBoolean() ? b.readUUID() : null, b.readBoolean());
@@ -116,7 +117,9 @@ public final class SoulNetwork {
     }
     public record Companion(UUID entry, String name, boolean localizedName, float health, float maxHealth, String command, boolean loaded) {}
     /** Active-only snapshot: health is live server data; unloaded companions have explicitly unknown HP. */
-    public record WheelState(int energy, int cageCapacity, int cageSlot, List<Companion> companions) {
+    public record WheelState(int energy, int cageCapacity, int cageSlot, List<Companion> companions) implements CustomPacketPayload {
+        static final Type<WheelState> TYPE = id("wheel_state");
+        @Override public Type<WheelState> type() { return TYPE; }
         static WheelState read(FriendlyByteBuf b) {
             int energy = b.readVarInt(), cageCapacity = b.readVarInt(), cageSlot = b.readInt(), size = b.readVarInt();
             if (size < 0 || size > PlayerSouls.MAX_ENTRIES) throw new IllegalArgumentException("Invalid companion count");
@@ -134,7 +137,9 @@ public final class SoulNetwork {
             }
         }
     }
-    public record Ghost(int entityId, UUID entityUuid, UUID owner, SoulAppearance appearance) {
+    public record Ghost(int entityId, UUID entityUuid, UUID owner, SoulAppearance appearance) implements CustomPacketPayload {
+        static final Type<Ghost> TYPE = id("ghost");
+        @Override public Type<Ghost> type() { return TYPE; }
         static Ghost read(FriendlyByteBuf b) {
             return new Ghost(b.readVarInt(), b.readUUID(), b.readUUID(), new SoulAppearance(b.readInt(), b.readFloat()));
         }
@@ -144,17 +149,23 @@ public final class SoulNetwork {
         }
     }
     /** C2S carries no owner UUID: a client can change only its own saved preference. */
-    public record AppearanceRequest(SoulAppearance appearance) {
+    public record AppearanceRequest(SoulAppearance appearance) implements CustomPacketPayload {
+        static final Type<AppearanceRequest> TYPE = id("appearance_request");
+        @Override public Type<AppearanceRequest> type() { return TYPE; }
         static AppearanceRequest read(FriendlyByteBuf b) { return new AppearanceRequest(new SoulAppearance(b.readInt(), b.readFloat())); }
         void write(FriendlyByteBuf b) { b.writeInt(appearance.color()); b.writeFloat(appearance.opacity()); }
     }
-    public record AppearanceState(UUID owner, SoulAppearance appearance) {
+    public record AppearanceState(UUID owner, SoulAppearance appearance) implements CustomPacketPayload {
+        static final Type<AppearanceState> TYPE = id("appearance_state");
+        @Override public Type<AppearanceState> type() { return TYPE; }
         static AppearanceState read(FriendlyByteBuf b) {
             return new AppearanceState(b.readUUID(), new SoulAppearance(b.readInt(), b.readFloat()));
         }
         void write(FriendlyByteBuf b) { b.writeUUID(owner); b.writeInt(appearance.color()); b.writeFloat(appearance.opacity()); }
     }
-    public record ProjectorUpdate(int window, dev.soulcatcherplus.projector.ProjectorSettings settings) {
+    public record ProjectorUpdate(int window, dev.soulcatcherplus.projector.ProjectorSettings settings) implements CustomPacketPayload {
+        static final Type<ProjectorUpdate> TYPE = id("projector_update");
+        @Override public Type<ProjectorUpdate> type() { return TYPE; }
         static ProjectorUpdate read(FriendlyByteBuf b) {
             return new ProjectorUpdate(b.readVarInt(), new dev.soulcatcherplus.projector.ProjectorSettings(
                 b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readBoolean(), b.readUnsignedByte()));
@@ -165,15 +176,21 @@ public final class SoulNetwork {
             b.writeByte(settings.heightTenths());
         }
     }
-    public record AltarInscribe(int window, UUID entry) {
+    public record AltarInscribe(int window, UUID entry) implements CustomPacketPayload {
+        static final Type<AltarInscribe> TYPE = id("altar_inscribe");
+        @Override public Type<AltarInscribe> type() { return TYPE; }
         static AltarInscribe read(FriendlyByteBuf b) { return new AltarInscribe(b.readVarInt(), b.readUUID()); }
         void write(FriendlyByteBuf b) { b.writeVarInt(window); b.writeUUID(entry); }
     }
-    public record PreviewRequest(UUID entry) {
+    public record PreviewRequest(UUID entry) implements CustomPacketPayload {
+        static final Type<PreviewRequest> TYPE = id("preview_request");
+        @Override public Type<PreviewRequest> type() { return TYPE; }
         static PreviewRequest read(FriendlyByteBuf b) { return new PreviewRequest(b.readUUID()); }
         void write(FriendlyByteBuf b) { b.writeUUID(entry); }
     }
-    public record Preview(UUID entry, String entityType, CompoundTag appearance) {
+    public record Preview(UUID entry, String entityType, CompoundTag appearance) implements CustomPacketPayload {
+        static final Type<Preview> TYPE = id("preview");
+        @Override public Type<Preview> type() { return TYPE; }
         static Preview read(FriendlyByteBuf b) {
             UUID entry = b.readUUID();
             String type = b.readUtf(256);
@@ -184,7 +201,9 @@ public final class SoulNetwork {
     }
     /** Visual-only departure; includes a fallback envelope if the entity is already untracked. */
     public record Dissolve(int entityId, UUID entityUuid, Identifier dimension,
-            double x, double y, double z, float width, float height) {
+            double x, double y, double z, float width, float height) implements CustomPacketPayload {
+        static final Type<Dissolve> TYPE = id("dissolve");
+        @Override public Type<Dissolve> type() { return TYPE; }
         static Dissolve read(FriendlyByteBuf b) {
             return new Dissolve(b.readVarInt(), b.readUUID(), b.readIdentifier(),
                 b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readFloat());
@@ -194,121 +213,116 @@ public final class SoulNetwork {
             b.writeDouble(x); b.writeDouble(y); b.writeDouble(z); b.writeFloat(width); b.writeFloat(height);
         }
     }
-    public static void register() {
-        registerMessage(0, StatePart.class, StatePart::write, StatePart::read, SoulNetwork::state,
-            Optional.of(NetworkDirection.PLAY_TO_CLIENT));
-        registerMessage(1, Request.class, Request::write, Request::read, SoulNetwork::request,
-            Optional.of(NetworkDirection.PLAY_TO_SERVER));
-        registerMessage(2, Ghost.class, Ghost::write, Ghost::read, SoulNetwork::ghostPacket,
-            Optional.of(NetworkDirection.PLAY_TO_CLIENT));
-        registerMessage(3, PreviewRequest.class, PreviewRequest::write, PreviewRequest::read, SoulNetwork::previewRequest,
-            Optional.of(NetworkDirection.PLAY_TO_SERVER));
-        registerMessage(4, Preview.class, Preview::write, Preview::read, SoulNetwork::previewPacket,
-            Optional.of(NetworkDirection.PLAY_TO_CLIENT));
-        registerMessage(5, Dissolve.class, Dissolve::write, Dissolve::read, SoulNetwork::dissolvePacket,
-            Optional.of(NetworkDirection.PLAY_TO_CLIENT));
-        registerMessage(6, WheelRequest.class, WheelRequest::write, WheelRequest::read, SoulNetwork::wheelRequest,
-            Optional.of(NetworkDirection.PLAY_TO_SERVER));
-        registerMessage(7, WheelState.class, WheelState::write, WheelState::read, SoulNetwork::wheelState,
-            Optional.of(NetworkDirection.PLAY_TO_CLIENT));
-        registerMessage(8, AppearanceRequest.class, AppearanceRequest::write, AppearanceRequest::read, SoulNetwork::appearanceRequest,
-            Optional.of(NetworkDirection.PLAY_TO_SERVER));
-        registerMessage(9, AppearanceState.class, AppearanceState::write, AppearanceState::read, SoulNetwork::appearanceState,
-            Optional.of(NetworkDirection.PLAY_TO_CLIENT));
-        registerMessage(10, ProjectorUpdate.class, ProjectorUpdate::write, ProjectorUpdate::read, SoulNetwork::projectorUpdate,
-            Optional.of(NetworkDirection.PLAY_TO_SERVER));
-        registerMessage(11, AltarInscribe.class, AltarInscribe::write, AltarInscribe::read, SoulNetwork::altarInscribe,
-            Optional.of(NetworkDirection.PLAY_TO_SERVER));
-        registerMessage(12, TotemFlash.class, (packet, buffer) -> {}, buffer -> TotemFlash.SHOW,
-            (packet, context) -> {
-                context.enqueueWork(() -> ClientDispatch.unsafeRunWhenOn(Dist.CLIENT,
-                    () -> dev.soulcatcherplus.client.ClientPackets::showSacrificeTotem));
-                context.setPacketHandled(true);
-            }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
-        registerMessage(13, SoulDistanceRequest.class, SoulDistanceRequest::write,
-            SoulDistanceRequest::read, SoulNetwork::soulDistanceRequest, Optional.of(NetworkDirection.PLAY_TO_SERVER));
-        registerMessage(14, WyrmPhaseToggle.class, WyrmPhaseToggle::write,
-            WyrmPhaseToggle::read, SoulNetwork::wyrmPhaseToggle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
-        CHANNEL.build();
+    private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> id(String path) {
+        return new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(SoulCatcherPlus.ID, "v" + VERSION + "/" + path));
     }
-    public record WyrmPhaseToggle(int mountId) {
+
+    private static void send(Iterable<ServerPlayer> players, CustomPacketPayload packet) {
+        for (ServerPlayer player : players) ServerPlayNetworking.send(player, packet);
+    }
+
+    public static void register() {
+        PayloadTypeRegistry.clientboundPlay().register(StatePart.TYPE, StreamCodec.ofMember(StatePart::write, StatePart::read));
+        PayloadTypeRegistry.serverboundPlay().register(Request.TYPE, StreamCodec.ofMember(Request::write, Request::read));
+        ServerPlayNetworking.registerGlobalReceiver(Request.TYPE, (packet, context) -> request(packet, context.player()));
+        PayloadTypeRegistry.clientboundPlay().register(Ghost.TYPE, StreamCodec.ofMember(Ghost::write, Ghost::read));
+        PayloadTypeRegistry.serverboundPlay().register(PreviewRequest.TYPE, StreamCodec.ofMember(PreviewRequest::write, PreviewRequest::read));
+        ServerPlayNetworking.registerGlobalReceiver(PreviewRequest.TYPE, (packet, context) -> previewRequest(packet, context.player()));
+        PayloadTypeRegistry.clientboundPlay().register(Preview.TYPE, StreamCodec.ofMember(Preview::write, Preview::read));
+        PayloadTypeRegistry.clientboundPlay().register(Dissolve.TYPE, StreamCodec.ofMember(Dissolve::write, Dissolve::read));
+        PayloadTypeRegistry.serverboundPlay().register(WheelRequest.TYPE, StreamCodec.ofMember(WheelRequest::write, WheelRequest::read));
+        ServerPlayNetworking.registerGlobalReceiver(WheelRequest.TYPE, (packet, context) -> wheelRequest(packet, context.player()));
+        PayloadTypeRegistry.clientboundPlay().register(WheelState.TYPE, StreamCodec.ofMember(WheelState::write, WheelState::read));
+        PayloadTypeRegistry.serverboundPlay().register(AppearanceRequest.TYPE, StreamCodec.ofMember(AppearanceRequest::write, AppearanceRequest::read));
+        ServerPlayNetworking.registerGlobalReceiver(AppearanceRequest.TYPE, (packet, context) -> appearanceRequest(packet, context.player()));
+        PayloadTypeRegistry.clientboundPlay().register(AppearanceState.TYPE, StreamCodec.ofMember(AppearanceState::write, AppearanceState::read));
+        PayloadTypeRegistry.serverboundPlay().register(ProjectorUpdate.TYPE, StreamCodec.ofMember(ProjectorUpdate::write, ProjectorUpdate::read));
+        ServerPlayNetworking.registerGlobalReceiver(ProjectorUpdate.TYPE, (packet, context) -> projectorUpdate(packet, context.player()));
+        PayloadTypeRegistry.serverboundPlay().register(AltarInscribe.TYPE, StreamCodec.ofMember(AltarInscribe::write, AltarInscribe::read));
+        ServerPlayNetworking.registerGlobalReceiver(AltarInscribe.TYPE, (packet, context) -> altarInscribe(packet, context.player()));
+        PayloadTypeRegistry.clientboundPlay().register(TotemFlash.TYPE, StreamCodec.unit(TotemFlash.SHOW));
+        PayloadTypeRegistry.serverboundPlay().register(SoulDistanceRequest.TYPE, StreamCodec.ofMember(SoulDistanceRequest::write, SoulDistanceRequest::read));
+        ServerPlayNetworking.registerGlobalReceiver(SoulDistanceRequest.TYPE, (packet, context) -> soulDistanceRequest(packet, context.player()));
+        PayloadTypeRegistry.serverboundPlay().register(WyrmPhaseToggle.TYPE, StreamCodec.ofMember(WyrmPhaseToggle::write, WyrmPhaseToggle::read));
+        ServerPlayNetworking.registerGlobalReceiver(WyrmPhaseToggle.TYPE, (packet, context) -> wyrmPhaseToggle(packet, context.player()));
+    }
+
+    @net.fabricmc.api.Environment(net.fabricmc.api.EnvType.CLIENT)
+    public static final class Client {
+        public static void register() {
+            ClientPlayNetworking.registerGlobalReceiver(StatePart.TYPE, (packet, context) -> dev.soulcatcherplus.client.ClientPackets.statePart(packet));
+            ClientPlayNetworking.registerGlobalReceiver(Ghost.TYPE, (packet, context) -> dev.soulcatcherplus.client.ClientPackets.ghost(packet, context.player().connection.getConnection()));
+            ClientPlayNetworking.registerGlobalReceiver(Preview.TYPE, (packet, context) -> dev.soulcatcherplus.client.ClientPackets.preview(packet));
+            ClientPlayNetworking.registerGlobalReceiver(Dissolve.TYPE, (packet, context) -> dev.soulcatcherplus.client.ClientPackets.dissolve(packet));
+            ClientPlayNetworking.registerGlobalReceiver(WheelState.TYPE, (packet, context) -> dev.soulcatcherplus.client.ClientPackets.wheel(packet));
+            ClientPlayNetworking.registerGlobalReceiver(AppearanceState.TYPE, (packet, context) -> dev.soulcatcherplus.client.SoulAppearances.receive(packet.owner, packet.appearance, context.player().connection.getConnection()));
+            ClientPlayNetworking.registerGlobalReceiver(TotemFlash.TYPE, (packet, context) -> dev.soulcatcherplus.client.ClientPackets.showSacrificeTotem());
+        }
+    }
+    public record WyrmPhaseToggle(int mountId) implements CustomPacketPayload {
+        static final Type<WyrmPhaseToggle> TYPE = id("wyrm_phase_toggle");
+        @Override public Type<WyrmPhaseToggle> type() { return TYPE; }
         static WyrmPhaseToggle read(FriendlyByteBuf b) { return new WyrmPhaseToggle(b.readVarInt()); }
         void write(FriendlyByteBuf b) { b.writeVarInt(mountId); }
     }
-    private static void wyrmPhaseToggle(WyrmPhaseToggle packet, net.minecraftforge.event.network.CustomPayloadEvent.Context context) {
-        context.enqueueWork(() -> {
-            ServerPlayer player = context.getSender();
-            if (player == null || !player.isAlive() || player.isSpectator()) return;
-            if (player.getVehicle() instanceof SoulWyrmEntity wyrm && wyrm.getId() == packet.mountId())
-                wyrm.togglePhase(player);
-        });
-    }
-    public record SoulDistanceRequest(UUID entry, boolean aggression, int distance) {
+    private static void wyrmPhaseToggle(WyrmPhaseToggle packet, ServerPlayer player) {
+        if (player == null || !player.isAlive() || player.isSpectator()) return;
+        if (player.getVehicle() instanceof SoulWyrmEntity wyrm && wyrm.getId() == packet.mountId())
+            wyrm.togglePhase(player);
+}
+    public record SoulDistanceRequest(UUID entry, boolean aggression, int distance) implements CustomPacketPayload {
+        static final Type<SoulDistanceRequest> TYPE = id("soul_distance_request");
+        @Override public Type<SoulDistanceRequest> type() { return TYPE; }
         static SoulDistanceRequest read(FriendlyByteBuf b) { return new SoulDistanceRequest(b.readUUID(), b.readBoolean(), b.readVarInt()); }
         void write(FriendlyByteBuf b) { b.writeUUID(entry); b.writeBoolean(aggression); b.writeVarInt(distance); }
     }
-    private static void soulDistanceRequest(SoulDistanceRequest packet, net.minecraftforge.event.network.CustomPayloadEvent.Context context) {
-        context.enqueueWork(() -> {
-            ServerPlayer player = context.getSender();
+    private static void soulDistanceRequest(SoulDistanceRequest packet, ServerPlayer player) {
             if (player == null || !player.isAlive() || player.isSpectator()) return;
             SoulEntry entry = SoulService.data(player).entries.get(packet.entry);
             if (entry == null) return;
             boolean changed = packet.aggression ? entry.setAggressionDistance(packet.distance)
                 : entry.setFollowTeleportDistance(packet.distance);
             if (changed) SoulService.changed(player);
-        });
-        context.setPacketHandled(true);
-    }
+        }
     public static void sendAltarCollection(ServerPlayer player) { sendState(player, false); }
-    private enum TotemFlash { SHOW }
+    private enum TotemFlash implements CustomPacketPayload {
+        SHOW;
+        static final Type<TotemFlash> TYPE = id("totem_flash");
+        @Override public Type<TotemFlash> type() { return TYPE; }
+    }
 
     public static void showSacrificeTotem(ServerPlayer player) {
-        CHANNEL.send(TotemFlash.SHOW, PacketDistributor.PLAYER.with(player));
+        ServerPlayNetworking.send(player, TotemFlash.SHOW);
     }
 
-    private static void altarInscribe(AltarInscribe packet, net.minecraftforge.event.network.CustomPayloadEvent.Context context) {
-        context.enqueueWork(() -> {
-            if (context.getSender() != null
-                    && context.getSender().containerMenu instanceof dev.soulcatcherplus.altar.SoulAltarMenu menu
-                    && menu.containerId == packet.window()) menu.inscribe(context.getSender(), packet.entry());
-        });
-        context.setPacketHandled(true);
+    private static void altarInscribe(AltarInscribe packet, ServerPlayer player) {
+        if (player != null
+                && player.containerMenu instanceof dev.soulcatcherplus.altar.SoulAltarMenu menu
+                && menu.containerId == packet.window()) menu.inscribe(player, packet.entry());
     }
 
-    private static void projectorUpdate(ProjectorUpdate packet, net.minecraftforge.event.network.CustomPayloadEvent.Context context) {
-        context.enqueueWork(() -> {
-            if (context.getSender() != null
-                    && context.getSender().containerMenu instanceof dev.soulcatcherplus.projector.SoulProjectorContainer menu
-                    && menu.containerId == packet.window() && packet.settings().valid()) menu.queueSettings(packet.settings());
-        });
-        context.setPacketHandled(true);
+    private static void projectorUpdate(ProjectorUpdate packet, ServerPlayer player) {
+        if (player != null
+                && player.containerMenu instanceof dev.soulcatcherplus.projector.SoulProjectorContainer menu
+                && menu.containerId == packet.window() && packet.settings().valid()) menu.queueSettings(packet.settings());
     }
 
-    private static void appearanceRequest(AppearanceRequest packet, net.minecraftforge.event.network.CustomPayloadEvent.Context context) {
-        context.enqueueWork(() -> {
-            ServerPlayer player = context.getSender();
-            if (player == null || !packet.appearance.valid()) return;
-            UiRateLimit rate = UI_RATE_LIMITS.computeIfAbsent(player, ignored -> new UiRateLimit());
-            long now = System.nanoTime();
-            if (rate.appearance != 0 && now - rate.appearance < 0) return;
-            rate.appearance = now + 200_000_000L;
-            var data = SoulService.data(player);
-            if (packet.appearance.equals(data.appearance)) {
-                CHANNEL.send(new AppearanceState(player.getUUID(), data.appearance), PacketDistributor.PLAYER.with(player));
-                return;
-            }
-            data.appearance = packet.appearance;
-            SoulService.changed(player);
-            CHANNEL.send(new AppearanceState(player.getUUID(), data.appearance), PacketDistributor.ALL.noArg());
-        });
-        context.setPacketHandled(true);
+    private static void appearanceRequest(AppearanceRequest packet, ServerPlayer player) {
+        if (player == null || !packet.appearance.valid()) return;
+        UiRateLimit rate = UI_RATE_LIMITS.computeIfAbsent(player, ignored -> new UiRateLimit());
+        long now = System.nanoTime();
+        if (rate.appearance != 0 && now - rate.appearance < 0) return;
+        rate.appearance = now + 200_000_000L;
+        var data = SoulService.data(player);
+        if (packet.appearance.equals(data.appearance)) {
+            ServerPlayNetworking.send(player, new AppearanceState(player.getUUID(), data.appearance));
+            return;
+        }
+        data.appearance = packet.appearance;
+        SoulService.changed(player);
+        send(PlayerLookup.all(player.level().getServer()), new AppearanceState(player.getUUID(), data.appearance));
     }
 
-    private static void appearanceState(AppearanceState packet, net.minecraftforge.event.network.CustomPayloadEvent.Context context) {
-        context.enqueueWork(() -> ClientDispatch.unsafeRunWhenOn(Dist.CLIENT,
-            () -> () -> dev.soulcatcherplus.client.SoulAppearances.receive(packet.owner, packet.appearance, context.getConnection())));
-        context.setPacketHandled(true);
-    }
 
     public static void open(ServerPlayer player) {
         if (SoulService.holdsScythe(player)) sendState(player, true);
@@ -334,14 +348,14 @@ public final class SoulNetwork {
             State part = new State(openScreen, pool.energy(), pool.capacity(), pool.displaySlot(), availabilityContext.activeCount(), availabilityContext.limit(),
                 data.commandMode, data.commandGroup, data.summonOrder, data.selected,
                 com.google.common.collect.ImmutableList.copyOf(rows.subList(offset, Math.min(rows.size(), offset + STATE_ROWS_PER_PART))));
-            CHANNEL.send(new StatePart(snapshot, offset, rows.size(), part), PacketDistributor.PLAYER.with(player));
+            ServerPlayNetworking.send(player, new StatePart(snapshot, offset, rows.size(), part));
         }
     }
     public static void ghost(ServerPlayer player, Entity entity) {
-        CHANNEL.send(ghostPacketFor(entity), PacketDistributor.PLAYER.with(player));
+        ServerPlayNetworking.send(player, ghostPacketFor(entity));
     }
     public static void ghost(Entity entity) {
-        CHANNEL.send(ghostPacketFor(entity), PacketDistributor.TRACKING_ENTITY.with(entity));
+        send(PlayerLookup.tracking(entity), ghostPacketFor(entity));
     }
     private static Ghost ghostPacketFor(Entity entity) {
         UUID owner = CompanionBrain.owner(entity);
@@ -349,57 +363,48 @@ public final class SoulNetwork {
     }
 
     public static void dissolve(Mob mob) {
-        if (mob.level().isClientSide() || mob.getPersistentData().getBooleanOr("scp_dissolving", false)) return;
-        mob.getPersistentData().putBoolean("scp_dissolving", true);
+        if (mob.level().isClientSide() || dev.soulcatcherplus.SoulData.of(mob).getBooleanOr("scp_dissolving", false)) return;
+        dev.soulcatcherplus.SoulData.of(mob).putBoolean("scp_dissolving", true);
         // Send before the removal packet; clients retain a short-lived visual echo only.
-        CHANNEL.send(new Dissolve(mob.getId(), mob.getUUID(),
-            mob.level().dimension().identifier(), mob.getX(), mob.getY(), mob.getZ(), mob.getBbWidth(), mob.getBbHeight()), PacketDistributor.TRACKING_ENTITY.with(mob));
+        send(PlayerLookup.tracking(mob), new Dissolve(mob.getId(), mob.getUUID(),
+            mob.level().dimension().identifier(), mob.getX(), mob.getY(), mob.getZ(), mob.getBbWidth(), mob.getBbHeight()));
     }
-    private static void request(Request packet, net.minecraftforge.event.network.CustomPayloadEvent.Context context) {
-        context.enqueueWork(() -> {
-            ServerPlayer player = context.getSender();
-            if (player == null || !player.isAlive() || player.isSpectator()) return;
-            // Per-player throttle; packet state is never accepted as authority.
-            long now = System.nanoTime();
-            UiRateLimit rate = UI_RATE_LIMITS.computeIfAbsent(player, p -> new UiRateLimit());
-            if (packet.action == Action.REFRESH) {
-                if (rate.refresh == 0 || now - rate.refresh >= 0) {
-                    rate.refresh = now + 1_000_000_000L;
-                    sendState(player, false);
-                }
-                return;
+    private static void request(Request packet, ServerPlayer player) {
+        if (player == null || !player.isAlive() || player.isSpectator()) return;
+        // Per-player throttle; packet state is never accepted as authority.
+        long now = System.nanoTime();
+        UiRateLimit rate = UI_RATE_LIMITS.computeIfAbsent(player, p -> new UiRateLimit());
+        if (packet.action == Action.REFRESH) {
+            if (rate.refresh == 0 || now - rate.refresh >= 0) {
+                rate.refresh = now + 1_000_000_000L;
+                sendState(player, false);
             }
-            if (rate.action != 0 && now - rate.action < 0) return;
-            rate.action = now + 100_000_000L;
-            PlayerSouls data = SoulService.data(player);
-            if (packet.action != Action.TOGGLE_FAVORITE && packet.action != Action.FORGET_FORM
-                    && data.entries.containsKey(packet.entry)) data.selected = packet.entry;
-            switch (packet.action) {
-                case SELECT -> { if (data.entries.containsKey(packet.entry)) data.selected = packet.entry; }
-                case SUMMON -> { if (packet.entry != null) SoulService.summon(player, packet.entry); }
-                case RECALL -> { SoulEntry entry = data.entries.get(packet.entry); if (entry != null) SoulService.recall(player.level().getServer(), entry); }
-                case RECALL_ALL -> SoulService.recallAll(player);
-                case FOLLOW -> SoulService.command(player, CompanionBrain.Mode.FOLLOW);
-                case WAIT -> SoulService.command(player, CompanionBrain.Mode.WAIT);
-                case GUARD -> SoulService.command(player, CompanionBrain.Mode.GUARD);
-                case AGGRESSIVE -> SoulService.command(player, CompanionBrain.Mode.AGGRESSIVE);
-                case TELEPORT -> SoulService.teleport(player);
-                case TOGGLE_MODE -> data.commandMode = !data.commandMode;
-                case TOGGLE_GROUP -> data.commandGroup = !data.commandGroup;
-                case TOGGLE_FAVORITE -> data.toggleFavorite(packet.entry);
-                case FORGET_FORM -> SoulService.forgetForm(player, packet.entry);
-                case OPEN -> { open(player); return; }
-                case REFRESH -> { return; }
-            }
-            SoulService.changed(player);
-            sendState(player, false);
-        });
-        context.setPacketHandled(true);
-    }
-    private static void state(StatePart packet, net.minecraftforge.event.network.CustomPayloadEvent.Context context) {
-        context.enqueueWork(() -> ClientDispatch.unsafeRunWhenOn(Dist.CLIENT,
-            () -> () -> dev.soulcatcherplus.client.ClientPackets.statePart(packet)));
-        context.setPacketHandled(true);
+            return;
+        }
+        if (rate.action != 0 && now - rate.action < 0) return;
+        rate.action = now + 100_000_000L;
+        PlayerSouls data = SoulService.data(player);
+        if (packet.action != Action.TOGGLE_FAVORITE && packet.action != Action.FORGET_FORM
+                && data.entries.containsKey(packet.entry)) data.selected = packet.entry;
+        switch (packet.action) {
+            case SELECT -> { if (data.entries.containsKey(packet.entry)) data.selected = packet.entry; }
+            case SUMMON -> { if (packet.entry != null) SoulService.summon(player, packet.entry); }
+            case RECALL -> { SoulEntry entry = data.entries.get(packet.entry); if (entry != null) SoulService.recall(player.level().getServer(), entry); }
+            case RECALL_ALL -> SoulService.recallAll(player);
+            case FOLLOW -> SoulService.command(player, CompanionBrain.Mode.FOLLOW);
+            case WAIT -> SoulService.command(player, CompanionBrain.Mode.WAIT);
+            case GUARD -> SoulService.command(player, CompanionBrain.Mode.GUARD);
+            case AGGRESSIVE -> SoulService.command(player, CompanionBrain.Mode.AGGRESSIVE);
+            case TELEPORT -> SoulService.teleport(player);
+            case TOGGLE_MODE -> data.commandMode = !data.commandMode;
+            case TOGGLE_GROUP -> data.commandGroup = !data.commandGroup;
+            case TOGGLE_FAVORITE -> data.toggleFavorite(packet.entry);
+            case FORGET_FORM -> SoulService.forgetForm(player, packet.entry);
+            case OPEN -> { open(player); return; }
+            case REFRESH -> { return; }
+        }
+        SoulService.changed(player);
+        sendState(player, false);
     }
     private static void sendWheelState(ServerPlayer player) {
         PlayerSouls data = SoulService.data(player);
@@ -414,92 +419,64 @@ public final class SoulNetwork {
             return new Companion(entry.id, name, localizedName, loaded ? Math.max(0, mob.getHealth()) : 0,
                 loaded ? Math.max(1, mob.getMaxHealth()) : 0, loaded ? currentCommand(mob) : "", loaded);
         }).collect(com.google.common.collect.ImmutableList.toImmutableList());
-        CHANNEL.send(new WheelState(pool.energy(), pool.capacity(), pool.displaySlot(), companions), PacketDistributor.PLAYER.with(player));
+        ServerPlayNetworking.send(player, new WheelState(pool.energy(), pool.capacity(), pool.displaySlot(), companions));
     }
-    private static void wheelRequest(WheelRequest packet, net.minecraftforge.event.network.CustomPayloadEvent.Context context) {
-        context.enqueueWork(() -> {
-            ServerPlayer player = context.getSender();
-            if (player == null || !player.isAlive() || player.isSpectator()) return;
-            if (!SoulService.holdsScythe(player)) return;
-            long now = System.nanoTime();
-            UiRateLimit rate = UI_RATE_LIMITS.computeIfAbsent(player, p -> new UiRateLimit());
-            if (packet.action == WheelAction.OPEN || packet.action == WheelAction.REFRESH) {
-                if (rate.wheelRefresh != 0 && now - rate.wheelRefresh < 0) return;
-                rate.wheelRefresh = now + 250_000_000L;
+    private static void wheelRequest(WheelRequest packet, ServerPlayer player) {
+        if (player == null || !player.isAlive() || player.isSpectator()) return;
+        if (!SoulService.holdsScythe(player)) return;
+        long now = System.nanoTime();
+        UiRateLimit rate = UI_RATE_LIMITS.computeIfAbsent(player, p -> new UiRateLimit());
+        if (packet.action == WheelAction.OPEN || packet.action == WheelAction.REFRESH) {
+            if (rate.wheelRefresh != 0 && now - rate.wheelRefresh < 0) return;
+            rate.wheelRefresh = now + 250_000_000L;
+        } else {
+            if (rate.action != 0 && now - rate.action < 0) return;
+            rate.action = now + 100_000_000L;
+            SoulEntry entry = packet.group ? null : SoulService.data(player).entries.get(packet.entry);
+            if (!packet.group && (entry == null || entry.activeEntity == null)) return;
+            if (packet.action == WheelAction.RECALL) {
+                if (packet.group) SoulService.recallAll(player);
+                else SoulService.recall(player.level().getServer(), entry);
+            } else if (packet.action == WheelAction.TELEPORT) {
+                if (packet.group) SoulService.teleportAll(player);
+                else SoulService.teleportOne(player, entry.id);
             } else {
-                if (rate.action != 0 && now - rate.action < 0) return;
-                rate.action = now + 100_000_000L;
-                SoulEntry entry = packet.group ? null : SoulService.data(player).entries.get(packet.entry);
-                if (!packet.group && (entry == null || entry.activeEntity == null)) return;
-                if (packet.action == WheelAction.RECALL) {
-                    if (packet.group) SoulService.recallAll(player);
-                    else SoulService.recall(player.level().getServer(), entry);
-                } else if (packet.action == WheelAction.TELEPORT) {
-                    if (packet.group) SoulService.teleportAll(player);
-                    else SoulService.teleportOne(player, entry.id);
-                } else {
-                    CompanionBrain.Mode mode = switch (packet.action) {
-                        case FOLLOW -> CompanionBrain.Mode.FOLLOW;
-                        case WAIT -> CompanionBrain.Mode.WAIT;
-                        case GUARD -> CompanionBrain.Mode.GUARD;
-                        case AGGRESSIVE -> CompanionBrain.Mode.AGGRESSIVE;
-                        default -> null;
-                    };
-                    if (mode == null) return;
-                    if (packet.group) SoulService.commandAll(player, mode);
-                    else SoulService.commandOne(player, entry.id, mode);
-                }
+                CompanionBrain.Mode mode = switch (packet.action) {
+                    case FOLLOW -> CompanionBrain.Mode.FOLLOW;
+                    case WAIT -> CompanionBrain.Mode.WAIT;
+                    case GUARD -> CompanionBrain.Mode.GUARD;
+                    case AGGRESSIVE -> CompanionBrain.Mode.AGGRESSIVE;
+                    default -> null;
+                };
+                if (mode == null) return;
+                if (packet.group) SoulService.commandAll(player, mode);
+                else SoulService.commandOne(player, entry.id, mode);
             }
-            sendWheelState(player);
-        });
-        context.setPacketHandled(true);
+        }
+        sendWheelState(player);
     }
-    private static void wheelState(WheelState packet, net.minecraftforge.event.network.CustomPayloadEvent.Context context) {
-        context.enqueueWork(() -> ClientDispatch.unsafeRunWhenOn(Dist.CLIENT,
-            () -> () -> dev.soulcatcherplus.client.ClientPackets.wheel(packet)));
-        context.setPacketHandled(true);
-    }
-    private static void ghostPacket(Ghost packet, net.minecraftforge.event.network.CustomPayloadEvent.Context context) {
-        context.enqueueWork(() -> ClientDispatch.unsafeRunWhenOn(Dist.CLIENT,
-            () -> () -> dev.soulcatcherplus.client.ClientPackets.ghost(packet, context.getConnection())));
-        context.setPacketHandled(true);
-    }
-    private static void previewRequest(PreviewRequest packet, net.minecraftforge.event.network.CustomPayloadEvent.Context context) {
-        context.enqueueWork(() -> {
-            ServerPlayer player = context.getSender();
-            if (player == null || !player.isAlive() || player.isSpectator()) return;
-            long now = System.nanoTime();
-            UiRateLimit rate = UI_RATE_LIMITS.computeIfAbsent(player, p -> new UiRateLimit());
-            if (rate.preview != 0 && now - rate.preview < 0) return;
-            rate.preview = now + 100_000_000L;
-            SoulEntry entry = SoulService.data(player).entries.get(packet.entry);
-            if (entry == null) return;
-            CompoundTag appearance = new CompoundTag();
-            try {
-                CompoundTag visual = SoulAdapters.get(Identifier.parse(entry.entityType)).previewData(entry.snapshot());
-                // Never transmit identity, ownership, health, passengers, or the full server snapshot.
-                visual = SoulSnapshots.sanitize(visual);
-                visual.remove("ForgeData"); visual.remove("ForgeCaps");
-                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-                NbtIo.write(visual, new DataOutputStream(bytes));
-                if (bytes.size() <= MAX_PREVIEW_BYTES) appearance = visual;
-                else org.apache.logging.log4j.LogManager.getLogger().warn("Soul preview data too large for {}", entry.entityType);
-            } catch (RuntimeException | IOException error) {
-                org.apache.logging.log4j.LogManager.getLogger().warn("Unable to prepare soul preview for {}", entry.entityType, error);
-            }
-            CHANNEL.send(new Preview(entry.id, entry.entityType, appearance), PacketDistributor.PLAYER.with(player));
-        });
-        context.setPacketHandled(true);
-    }
-    private static void previewPacket(Preview packet, net.minecraftforge.event.network.CustomPayloadEvent.Context context) {
-        context.enqueueWork(() -> ClientDispatch.unsafeRunWhenOn(Dist.CLIENT,
-            () -> () -> dev.soulcatcherplus.client.ClientPackets.preview(packet)));
-        context.setPacketHandled(true);
-    }
-    private static void dissolvePacket(Dissolve packet, net.minecraftforge.event.network.CustomPayloadEvent.Context context) {
-        context.enqueueWork(() -> ClientDispatch.unsafeRunWhenOn(Dist.CLIENT,
-            () -> () -> dev.soulcatcherplus.client.ClientPackets.dissolve(packet)));
-        context.setPacketHandled(true);
+    private static void previewRequest(PreviewRequest packet, ServerPlayer player) {
+        if (player == null || !player.isAlive() || player.isSpectator()) return;
+        long now = System.nanoTime();
+        UiRateLimit rate = UI_RATE_LIMITS.computeIfAbsent(player, p -> new UiRateLimit());
+        if (rate.preview != 0 && now - rate.preview < 0) return;
+        rate.preview = now + 100_000_000L;
+        SoulEntry entry = SoulService.data(player).entries.get(packet.entry);
+        if (entry == null) return;
+        CompoundTag appearance = new CompoundTag();
+        try {
+            CompoundTag visual = SoulAdapters.get(Identifier.parse(entry.entityType)).previewData(entry.snapshot());
+            // Never transmit identity, ownership, health, passengers, or the full server snapshot.
+            visual = SoulSnapshots.sanitize(visual);
+            visual.remove("soulcatcherplus:data"); visual.remove("ForgeCaps");
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            NbtIo.write(visual, new DataOutputStream(bytes));
+            if (bytes.size() <= MAX_PREVIEW_BYTES) appearance = visual;
+            else org.apache.logging.log4j.LogManager.getLogger().warn("Soul preview data too large for {}", entry.entityType);
+        } catch (RuntimeException | IOException error) {
+            org.apache.logging.log4j.LogManager.getLogger().warn("Unable to prepare soul preview for {}", entry.entityType, error);
+        }
+        ServerPlayNetworking.send(player, new Preview(entry.id, entry.entityType, appearance));
     }
     private static String currentCommand(Mob mob) {
         return mob != null && SoulAdapters.get(mob).usesStandardBrain(mob)

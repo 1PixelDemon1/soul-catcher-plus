@@ -67,7 +67,7 @@ public final class SoulWyrmEntity extends PathfinderMob {
         });
     }
 
-    @Override public boolean canBeRiddenUnderFluidType(net.minecraftforge.fluids.FluidType fluid, Entity passenger) { return fluid == net.minecraftforge.common.ForgeMod.WATER_TYPE.get(); }
+    @Override public boolean dismountsUnderwater() { return false; }
     @Override public boolean canBreatheUnderwater() { return true; }
 
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {

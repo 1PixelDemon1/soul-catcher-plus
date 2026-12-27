@@ -9,14 +9,13 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.entity.Mob;
-import net.minecraftforge.registries.ForgeRegistries;
 
 public final class SoulProfiles extends SimpleJsonResourceReloadListener<JsonElement> {
     public record Profile(boolean enabled, int cost, int energy) {}
     private static Map<Identifier, Boolean> enabledTypes = com.google.common.collect.ImmutableMap.of();
     public SoulProfiles() { super(com.mojang.serialization.Codec.PASSTHROUGH.xmap(value -> value.convert(com.mojang.serialization.JsonOps.INSTANCE).getValue(), value -> new com.mojang.serialization.Dynamic<>(com.mojang.serialization.JsonOps.INSTANCE,value)), net.minecraft.resources.FileToIdConverter.json("soul_profiles")); }
     public static Profile get(Mob mob) {
-        Identifier type = ForgeRegistries.ENTITY_TYPES.getKey(mob.getType());
+        Identifier type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
         return new Profile(enabledTypes.getOrDefault(type, true),
             SoulBalance.summonCost(mob.getMaxHealth()), SoulBalance.victoryEnergy(mob.getMaxHealth()));
     }

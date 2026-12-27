@@ -17,8 +17,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.registries.ForgeRegistries;
 
 /** Block-bound roots reuse soul ownership, adapters, descendants and damage protection. */
 public final class PylonSouls {
@@ -26,12 +24,12 @@ public final class PylonSouls {
     public static final int GUARD_RADIUS = 16, RETURN_RADIUS = 24, RESPAWN_TICKS = 40;
     private static final org.apache.logging.log4j.Logger LOGGER = org.apache.logging.log4j.LogManager.getLogger();
 
-    public static boolean isPylon(Entity mob) { return mob.getPersistentData().getBooleanOr(PYLON, false); }
+    public static boolean isPylon(Entity mob) { return dev.soulcatcherplus.SoulData.of(mob).getBooleanOr(PYLON, false); }
 
     public static PylonBond bond(Mob mob) {
         if (!isPylon(mob) || !CompanionBrain.isSoul(mob) || mob.level().getServer() == null
-                || !dev.soulcatcherplus.data.SoulNbt.hasUuid(mob.getPersistentData(), CompanionBrain.ENTRY)) return null;
-        PylonBond bond = SoulLedger.get(mob.level().getServer()).pylon(dev.soulcatcherplus.data.SoulNbt.uuid(mob.getPersistentData(), CompanionBrain.ENTRY));
+                || !dev.soulcatcherplus.data.SoulNbt.hasUuid(dev.soulcatcherplus.SoulData.of(mob), CompanionBrain.ENTRY)) return null;
+        PylonBond bond = SoulLedger.get(mob.level().getServer()).pylon(dev.soulcatcherplus.data.SoulNbt.uuid(dev.soulcatcherplus.SoulData.of(mob), CompanionBrain.ENTRY));
         return bond != null && bond.owner.equals(CompanionBrain.owner(mob))
             && bond.dimension.equals(mob.level().dimension().identifier().toString()) ? bond : null;
     }
@@ -42,7 +40,7 @@ public final class PylonSouls {
 
     private static SoulEntry activeEntry(Mob mob, PylonBond bond) {
         if (bond == null) return null;
-        UUID root = SoulMinions.isMinion(mob) ? dev.soulcatcherplus.data.SoulNbt.uuid(mob.getPersistentData(), SoulMinions.ROOT) : mob.getUUID();
+        UUID root = SoulMinions.isMinion(mob) ? dev.soulcatcherplus.data.SoulNbt.uuid(dev.soulcatcherplus.SoulData.of(mob), SoulMinions.ROOT) : mob.getUUID();
         return root.equals(bond.soul.activeEntity) ? bond.soul : null;
     }
 
@@ -77,8 +75,8 @@ public final class PylonSouls {
             dismiss((ServerLevel) mob.level(), bond);
             return;
         }
-        mob.getPersistentData().putString(CompanionBrain.MODE, "GUARD");
-        mob.getPersistentData().putLong("scp_guard", bond.position.above().asLong());
+        dev.soulcatcherplus.SoulData.of(mob).putString(CompanionBrain.MODE, "GUARD");
+        dev.soulcatcherplus.SoulData.of(mob).putLong("scp_guard", bond.position.above().asLong());
         SoulBossBars.suppress(mob);
         if (!(mob instanceof SoulRavenEntity)) {
             if (mob.position().distanceToSqr(Vec3.atCenterOf(bond.position)) > RETURN_RADIUS * RETURN_RADIUS) {
@@ -109,7 +107,7 @@ public final class PylonSouls {
     public static boolean supportsGuard(SoulEntry entry, ServerLevel world) {
         Entity sample = null;
         try {
-            var type = ForgeRegistries.ENTITY_TYPES.getValue(Identifier.parse(entry.entityType));
+            var type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.parse(entry.entityType)).orElse(null);
             sample = type == null ? null : type.create(world, net.minecraft.world.entity.EntitySpawnReason.LOAD);
             return sample instanceof SoulRavenEntity || sample instanceof Mob mob && SoulAdapters.get(mob).usesStandardBrain(mob);
         } catch (RuntimeException error) {
@@ -131,7 +129,7 @@ public final class PylonSouls {
         boolean completed = false;
         ItemStack paymentCage = pylon.cage();
         try {
-            var type = ForgeRegistries.ENTITY_TYPES.getValue(Identifier.parse(bond.soul.entityType));
+            var type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.parse(bond.soul.entityType)).orElse(null);
             created = type == null ? null : type.create(world, net.minecraft.world.entity.EntitySpawnReason.LOAD);
             if (!(created instanceof Mob mob)) return false;
             dev.soulcatcherplus.data.SoulNbt.restore(mob, SoulSnapshots.sanitize(bond.soul.snapshot()));
@@ -141,11 +139,11 @@ public final class PylonSouls {
             mob.deathTime = 0;
             mob.setPersistenceRequired();
             mob.setCanPickUpLoot(false);
-            dev.soulcatcherplus.data.SoulNbt.putUuid(mob.getPersistentData(), CompanionBrain.OWNER, bond.owner);
-            dev.soulcatcherplus.data.SoulNbt.putUuid(mob.getPersistentData(), CompanionBrain.ENTRY, bond.soul.id);
-            mob.getPersistentData().putBoolean(PYLON, true);
-            mob.getPersistentData().putString(CompanionBrain.MODE, "GUARD");
-            mob.getPersistentData().putLong("scp_guard", bond.position.above().asLong());
+            dev.soulcatcherplus.data.SoulNbt.putUuid(dev.soulcatcherplus.SoulData.of(mob), CompanionBrain.OWNER, bond.owner);
+            dev.soulcatcherplus.data.SoulNbt.putUuid(dev.soulcatcherplus.SoulData.of(mob), CompanionBrain.ENTRY, bond.soul.id);
+            dev.soulcatcherplus.SoulData.of(mob).putBoolean(PYLON, true);
+            dev.soulcatcherplus.SoulData.of(mob).putString(CompanionBrain.MODE, "GUARD");
+            dev.soulcatcherplus.SoulData.of(mob).putLong("scp_guard", bond.position.above().asLong());
             // Preparation may itself create children; their ownership lookup must already be valid.
             planned = mob.getUUID();
             bond.soul.activeEntity = planned;
@@ -154,7 +152,7 @@ public final class PylonSouls {
             SoulAdapters.get(mob).prepareSummon(mob, owner);
             SoulAdapters.get(mob).configureCompanion(mob);
             SoulBossBars.suppress(mob);
-            if (!moveNear(mob, bond) || SoulEvent.Summon.BUS.post(new SoulEvent.Summon(owner, mob))) return false;
+            if (!moveNear(mob, bond) || SoulEvent.cancelled(new SoulEvent.Summon(owner, mob))) return false;
             // Callbacks may remove the block or change its contents. Revalidate before charging.
             if (!pylon.current(bond) || !pylon.loaded()
                     || !pylon.canAffordSummon(bond.soul.cost)) return false;

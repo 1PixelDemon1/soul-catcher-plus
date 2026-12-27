@@ -48,7 +48,7 @@ public final class SoulFurnaceBlock extends Block implements EntityBlock {
     @Override protected InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hit) {
         if (player.isSecondaryUseActive()) return InteractionResult.PASS;
         if (player instanceof ServerPlayer server && world.getBlockEntity(pos) instanceof SoulFurnaceTile furnace)
-            server.openMenu(furnace, pos);
+            server.openMenu(furnace);
         return InteractionResult.SUCCESS;
     }
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {

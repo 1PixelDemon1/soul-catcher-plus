@@ -47,7 +47,7 @@ public final class SoulMedium {
             if (CompanionBrain.isSoul(mob)) {
                 if (dev.soulcatcherplus.pylon.PylonSouls.isPylon(mob)) return InteractionResult.SUCCESS;
                 if (CompanionBrain.owner(mob).equals(server.getUUID())) {
-                    collection.selected = dev.soulcatcherplus.data.SoulNbt.uuid(mob.getPersistentData(), CompanionBrain.ENTRY);
+                    collection.selected = dev.soulcatcherplus.data.SoulNbt.uuid(dev.soulcatcherplus.SoulData.of(mob), CompanionBrain.ENTRY);
                     collection.commandGroup = false;
                     SoulService.changed(server);
                     SoulService.message(server, "selected", mob.getName());
@@ -78,7 +78,7 @@ public final class SoulMedium {
             SoulService.message(server, "unsupported");
             return false;
         }
-        CompoundTag data = mob.getPersistentData();
+        CompoundTag data = dev.soulcatcherplus.SoulData.of(mob);
         long now = server.level().getServer().overworld().getGameTime();
         if (SoulNbt.hasUuid(data, "scp_mark_owner") && data.getLongOr("scp_mark_until", 0L) >= now
                 && !SoulNbt.uuid(data, "scp_mark_owner").equals(server.getUUID())) {

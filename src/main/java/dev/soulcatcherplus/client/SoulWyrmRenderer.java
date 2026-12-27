@@ -18,7 +18,7 @@ public final class SoulWyrmRenderer extends SoulModelRenderer<SoulWyrmEntity> {
     @Override public void extractRenderState(SoulWyrmEntity entity, SoulModelState state, float partial) {
         super.extractRenderState(entity, state, partial);
         // Detached previews have no numeric ID and use the resting coil.
-        state.spine = entity.isAddedToLevel() ? entity.sections(partial) : null;
+        state.spine = entity.level().getEntity(entity.getId()) == entity ? entity.sections(partial) : null;
         state.origin = state.spine == null ? net.minecraft.world.phys.Vec3.ZERO : entity.getPosition(partial);
         state.heading = entity.getYRot();
         state.cavities = SoulWyrmVision.sampleFor(entity, partial);

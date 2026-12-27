@@ -21,8 +21,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.registries.ForgeRegistries;
 
 public final class SoulService {
     public static PlayerSouls data(ServerPlayer player) { return SoulLedger.get(player.level().getServer()).player(player.getUUID()); }
@@ -63,7 +61,7 @@ public final class SoulService {
             }
             return;
         }
-        EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(Identifier.parse(entry.entityType));
+        EntityType<?> type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.parse(entry.entityType)).orElse(null);
         if (type == null) { message(player, "missing_mod"); return; }
         Entity created = type.create(player.level(), net.minecraft.world.entity.EntitySpawnReason.LOAD);
         if (!(created instanceof Mob mob)) { message(player, "unsupported"); return; }
@@ -76,15 +74,15 @@ public final class SoulService {
             mob.setHealth(mob.getMaxHealth());
             for (var slot : net.minecraft.world.entity.EquipmentSlot.values()) mob.setDropChance(slot,0); mob.deathTime = 0;
             mob.setPersistenceRequired(); mob.setCanPickUpLoot(false);
-            dev.soulcatcherplus.data.SoulNbt.putUuid(mob.getPersistentData(), CompanionBrain.OWNER, player.getUUID());
-            dev.soulcatcherplus.data.SoulNbt.putUuid(mob.getPersistentData(), CompanionBrain.ENTRY, entry.id);
+            dev.soulcatcherplus.data.SoulNbt.putUuid(dev.soulcatcherplus.SoulData.of(mob), CompanionBrain.OWNER, player.getUUID());
+            dev.soulcatcherplus.data.SoulNbt.putUuid(dev.soulcatcherplus.SoulData.of(mob), CompanionBrain.ENTRY, entry.id);
             setOrder(player, mob, SoulAdapters.get(mob).usesStandardBrain(mob)
                 ? collection.summonOrder : CompanionBrain.Mode.FOLLOW);
             SoulAdapters.get(mob).prepareSummon(mob, player);
             SoulAdapters.get(mob).configureCompanion(mob);
             SoulBossBars.suppress(mob);
             if (!place(mob, player)) { message(player, "no_space"); return; }
-            if (SoulEvent.Summon.BUS.post(new SoulEvent.Summon(player, mob))) return;
+            if (SoulEvent.cancelled(new SoulEvent.Summon(player, mob))) return;
             SoulNames.update(mob, player);
             // Charge only after integrations approve, before join callbacks can use the companion.
             payment = SoulCages.trySpend(player, entry.cost);
@@ -135,8 +133,8 @@ public final class SoulService {
         for (ServerLevel level : server.getAllLevels()) {
             Entity entity = level.getEntity(active);
             if (!(entity instanceof Mob mob) || !CompanionBrain.isSoul(mob)
-                    || !dev.soulcatcherplus.data.SoulNbt.hasUuid(mob.getPersistentData(), CompanionBrain.ENTRY)
-                    || !entry.id.equals(dev.soulcatcherplus.data.SoulNbt.uuid(mob.getPersistentData(), CompanionBrain.ENTRY))) continue;
+                    || !dev.soulcatcherplus.data.SoulNbt.hasUuid(dev.soulcatcherplus.SoulData.of(mob), CompanionBrain.ENTRY)
+                    || !entry.id.equals(dev.soulcatcherplus.data.SoulNbt.uuid(dev.soulcatcherplus.SoulData.of(mob), CompanionBrain.ENTRY))) continue;
             UUID ownerId = CompanionBrain.owner(mob);
             PlayerSouls collection = ledger.player(ownerId);
             if (collection.entries.get(entry.id) != entry) continue;
@@ -260,7 +258,7 @@ public final class SoulService {
             Mob mob = activeMob(player, entry);
             if (mob == null || !moveCompanion(player, mob)) { failed++; continue; }
             if (CompanionBrain.mode(mob) == CompanionBrain.Mode.GUARD)
-                mob.getPersistentData().putLong("scp_guard", mob.blockPosition().asLong());
+                dev.soulcatcherplus.SoulData.of(mob).putLong("scp_guard", mob.blockPosition().asLong());
             moved++;
         }
         if (failed > 0) message(player, "teleport_partial", moved, failed);
@@ -271,8 +269,8 @@ public final class SoulService {
         Entity entity = entry.activeEntity == null ? null : player.level().getEntity(entry.activeEntity);
         if (!(entity instanceof Mob mob) || !mob.isAlive() || !CompanionBrain.isSoul(mob)
                 || !player.getUUID().equals(CompanionBrain.owner(mob))
-                || !dev.soulcatcherplus.data.SoulNbt.hasUuid(mob.getPersistentData(), CompanionBrain.ENTRY)
-                || !entry.id.equals(dev.soulcatcherplus.data.SoulNbt.uuid(mob.getPersistentData(), CompanionBrain.ENTRY))) return null;
+                || !dev.soulcatcherplus.data.SoulNbt.hasUuid(dev.soulcatcherplus.SoulData.of(mob), CompanionBrain.ENTRY)
+                || !entry.id.equals(dev.soulcatcherplus.data.SoulNbt.uuid(dev.soulcatcherplus.SoulData.of(mob), CompanionBrain.ENTRY))) return null;
         return mob;
     }
     private static boolean applyCommand(ServerPlayer player, SoulEntry entry, CompanionBrain.Mode mode) {
@@ -286,9 +284,9 @@ public final class SoulService {
         return true;
     }
     private static void setOrder(ServerPlayer player, Mob mob, CompanionBrain.Mode mode) {
-        mob.getPersistentData().putString(CompanionBrain.MODE, mode.name());
+        dev.soulcatcherplus.SoulData.of(mob).putString(CompanionBrain.MODE, mode.name());
         if (mode == CompanionBrain.Mode.GUARD)
-            mob.getPersistentData().putLong("scp_guard", player.blockPosition().asLong());
+            dev.soulcatcherplus.SoulData.of(mob).putLong("scp_guard", player.blockPosition().asLong());
     }
     public static void attack(ServerPlayer player, LivingEntity target) {
         PlayerSouls collection = data(player);
@@ -296,7 +294,7 @@ public final class SoulService {
             .filter(e -> e.activeEntity != null).forEach(e -> {
                 Entity entity = player.level().getEntity(e.activeEntity);
                 if (entity instanceof Mob mob && CompanionBrain.canAttack(mob, target)) {
-                    mob.getPersistentData().putString(CompanionBrain.MODE, "FOLLOW"); mob.setTarget(target);
+                    dev.soulcatcherplus.SoulData.of(mob).putString(CompanionBrain.MODE, "FOLLOW"); mob.setTarget(target);
                 }
             });
     }

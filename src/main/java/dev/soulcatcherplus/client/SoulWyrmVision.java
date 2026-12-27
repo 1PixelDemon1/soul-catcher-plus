@@ -15,12 +15,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
 import org.joml.Matrix4f;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 /** Highlights the boundaries of nearby air pockets using only already loaded client chunks. */
-@Mod.EventBusSubscriber(modid = SoulCatcherPlus.ID, value = Dist.CLIENT)
 public final class SoulWyrmVision {
     // A solid wall lies between the camera and the air pockets during phasing.
     private static final RenderType CAVITY = RenderType.create("soulcatcherplus_wyrm_cavity",
@@ -37,9 +33,7 @@ public final class SoulWyrmVision {
 
     record Face(BlockPos air, Direction wall, int alpha) {}
 
-    @SubscribeEvent public static boolean overlay(net.minecraftforge.client.event.RenderBlockScreenEffectEvent.BlockOverlayEvent event) {
-        return event.getPlayer().getVehicle() instanceof SoulWyrmEntity wyrm && wyrm.isPhasing();
-    }
+
 
     static List<Face> sampleFor(SoulWyrmEntity wyrm, float partial) {
         Minecraft client = Minecraft.getInstance();

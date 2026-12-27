@@ -1,88 +1,40 @@
-// This is a minimal setup of a Forge mod workspace.
-// For complex examples (including AccessTransformers, Jar-in-Jar, and Mixin), see our examples repository.
-// https://github.com/MinecraftForge/MDKExamples
-
 plugins {
-    id 'java'
-    id 'idea'
-    id 'eclipse'
-    id 'net.minecraftforge.gradle' version '[7.0.17,8)'
+    id 'net.fabricmc.fabric-loom' version '1.20.2'
 }
 
-version = mod_version
 group = mod_group_id
-base { archivesName = mod_id }
-layout.buildDirectory = layout.projectDirectory.dir('build/26.3')
+version = mod_version
 java.withSourcesJar()
-
-// Mojang ships Java 25 to end users in 26.1+, so your mod should target Java 25.
+base.archivesName = 'soulcatcherplus-fabric'
+layout.buildDirectory.set(layout.projectDirectory.dir("build/fabric/${minecraft_version}"))
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
-// Include generated resources
-sourceSets.main.resources { srcDir 'src/generated/resources' }
-
-minecraft {
+loom {
+    accessWidenerPath = file('src/main/resources/soulcatcherplus.accesswidener')
     runs {
-        configureEach {
-            workingDir = layout.projectDirectory.dir('run/26.3')
-
-            systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
-            args '--mixin', 'soulcatcherplus.mixins.json'
-            systemProperty 'forge.enabledGameTestNamespaces', mod_id
+        client {
+            runDir providers.gradleProperty('soulDevRunDir').getOrElse("run-client/fabric/${minecraft_version}")
+            // Offline UUIDs depend on the name. Keep the same soul owner across launches.
+            programArgs '--username', providers.gradleProperty('soulDevUsername').getOrElse('SoulTester')
         }
-
-        register('client') { workingDir = layout.projectDirectory.dir('run-client/26.3') }
-
-        register('server') {
-            args '--nogui'
-        }
-
-        register('gameTestServer')
-
-        register('data') {
-            workingDir = layout.projectDirectory.dir('run-data/26.3')
-
-            args '--mod', mod_id, '--all', '--output', layout.projectDirectory.dir('src/generated/resources'), '--existing', layout.projectDirectory.dir('src/main/resources')
-        }
+        server { runDir "run/fabric/${minecraft_version}" }
     }
 }
 
-repositories {
-    minecraft.mavenizer(it) // In Kotlin, it = this
-    maven fg.forgeMaven
-    maven fg.minecraftLibsMaven
-    mavenCentral()
-}
-
 dependencies {
-    implementation minecraft.dependency("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
-    annotationProcessor 'net.minecraftforge:eventbus-validator:7.0.6'
-    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
 }
 
 tasks.withType(JavaCompile).configureEach {
-    // Use the UTF-8 charset for Java compilation
-    // This is done by default in Java 18+, but this ensures it no matter the Java or Gradle version
     options.encoding = 'UTF-8'
+    options.release = 25
+    options.compilerArgs += ['-Xmaxerrs', '1000']
 }
 
-def releaseVersion = providers.gradleProperty('mod_version').get()
-tasks.named('processResources', ProcessResources).configure {
-    inputs.property 'mod_version', releaseVersion
-    filesMatching('META-INF/mods.toml') { expand mod_version: releaseVersion }
+processResources {
+    def artifactVersion = project.version.toString()
+    inputs.property 'version', artifactVersion
+    filesMatching('fabric.mod.json') { expand(version: artifactVersion) }
 }
-tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xmaxerrs', '1500'] }
-tasks.named('jar', Jar).configure {
-    manifest { attributes 'Implementation-Version': releaseVersion, 'MixinConfigs': 'soulcatcherplus.mixins.json' }
-}
-
-tasks.named('test') { useJUnitPlatform() }
-
-// ForgeGradle's merged development output is shared by these tasks. Resource
-// restoration must finish first, otherwise cached resources can erase classes.
-tasks.named('compileJava') {
-    dependsOn tasks.named('processResources')
-    outputs.cacheIf { false }
-}
-tasks.named('processResources') { outputs.cacheIf { false } }

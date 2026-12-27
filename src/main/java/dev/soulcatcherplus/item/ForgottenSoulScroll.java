@@ -11,7 +11,7 @@ import net.minecraft.ChatFormatting;
 
 /** One scroll family with a separate, explicit soul payload for each forgotten companion. */
 public final class ForgottenSoulScroll extends SoulScroll {
-    public ForgottenSoulScroll() { super(SoulCatcherPlus.SOUL_RAVEN, new Properties().setId(SoulCatcherPlus.ITEMS.key("forgotten_soul_scroll")).rarity(Rarity.RARE)); }
+    public ForgottenSoulScroll() { super(() -> SoulCatcherPlus.SOUL_RAVEN.get(), new Properties().setId(dev.soulcatcherplus.SoulRegistry.key(net.minecraft.core.registries.Registries.ITEM, "forgotten_soul_scroll")).rarity(Rarity.RARE)); }
 
     public static boolean isWyrm(ItemStack stack) {
         return hasStoredSoul(stack, SoulCatcherPlus.SOUL_WYRM.getId());

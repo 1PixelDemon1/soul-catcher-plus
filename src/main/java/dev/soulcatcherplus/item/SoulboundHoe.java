@@ -33,7 +33,7 @@ public final class SoulboundHoe extends Item {
             var pos = context.getClickedPos();
             var face = context.getClickedFace();
             ItemStack meal = new ItemStack(Items.BONE_MEAL);
-            applied = BoneMealItem.applyBonemeal(meal, player.level(), pos, player);
+            applied = BoneMealItem.growCrop(meal, player.level(), pos);
             if (!applied && player.level().getBlockState(pos).isFaceSturdy(player.level(), pos, face)) {
                 pos = pos.relative(face);
                 applied = BoneMealItem.growWaterPlant(meal, player.level(), pos, face);

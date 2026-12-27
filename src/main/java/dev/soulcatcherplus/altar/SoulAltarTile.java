@@ -27,7 +27,11 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 
-public final class SoulAltarTile extends BlockEntity implements MenuProvider {
+public final class SoulAltarTile extends BlockEntity implements net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider<net.minecraft.core.BlockPos> {
+    @Override public net.minecraft.core.BlockPos getScreenOpeningData(net.minecraft.server.level.ServerPlayer player) {
+        return getBlockPos();
+    }
+
     static final int CAGE = 0, PAPER = 1, RESULT = 2;
     private static final String[] SLOT_KEYS = {"Cage", "Paper", "Result"};
     private final SimpleContainer contents = new SimpleContainer(SLOT_KEYS.length) {
@@ -101,6 +105,7 @@ public final class SoulAltarTile extends BlockEntity implements MenuProvider {
 
     @Override protected void loadAdditional(ValueInput tag) {
         super.loadAdditional(tag);
+        if (level != null && level.isClientSide()) { readVisuals(tag); return; }
         for (int i = 0; i < SLOT_KEYS.length; i++) {
             // Loading must not fire inventory listeners while the chunk is being rebuilt.
             switchLoadedStack(i, tag.read(SLOT_KEYS[i], ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY));
@@ -129,13 +134,8 @@ public final class SoulAltarTile extends BlockEntity implements MenuProvider {
         return tag;
     }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
-    @Override public void onDataPacket(net.minecraft.network.Connection connection, ValueInput tag, HolderLookup.Provider holders) {
-        readVisuals(tag);
-    }
-    @Override public void handleUpdateTag(ValueInput tag, HolderLookup.Provider holders) { readVisuals(tag); }
     private void readVisuals(ValueInput tag) {
         cageVisual = tag.read("CageVisual", ItemStack.CODEC).orElse(ItemStack.EMPTY);
         trayVisual = tag.read("TrayVisual", ItemStack.CODEC).orElse(ItemStack.EMPTY);
     }
-    @Override public AABB getRenderBoundingBox() { return new AABB(getBlockPos()).expandTowards(0, .5, 0); }
 }

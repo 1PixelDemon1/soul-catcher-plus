@@ -26,7 +26,7 @@ public final class SoulSeal extends Item {
         if (player.level().isClientSide()) return InteractionResult.SUCCESS;
         if (!(player instanceof ServerPlayer owner)) return InteractionResult.FAIL;
         var data = SoulService.data(owner);
-        var tag = mob.getPersistentData();
+        var tag = dev.soulcatcherplus.SoulData.of(mob);
         var entry = SoulNbt.hasUuid(tag, CompanionBrain.ENTRY) ? data.entries.get(SoulNbt.uuid(tag, CompanionBrain.ENTRY)) : null;
         if (entry == null || SoulService.activeMob(owner, entry) != mob) {
             SoulService.message(owner, "seal_requires_companion");

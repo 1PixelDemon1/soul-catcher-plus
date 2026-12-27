@@ -98,7 +98,7 @@ final class SoulAppearanceScreen extends Screen {
         ticks++;
         preview.tick();
         preview.request(entry, ticks);
-        if (ticks % 20 == 0) SoulNetwork.sendToServer(new SoulNetwork.Request(SoulNetwork.Action.REFRESH, null));
+        if (ticks % 20 == 0) net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new SoulNetwork.Request(SoulNetwork.Action.REFRESH, null));
     }
 
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {

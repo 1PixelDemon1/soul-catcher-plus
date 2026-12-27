@@ -66,7 +66,7 @@ public final class SoulWheelScreen extends Screen {
         return state == null ? null : state.companions().stream().filter(c -> c.entry().equals(selected)).findFirst().orElse(null);
     }
     private void send(SoulNetwork.WheelAction action) {
-        SoulNetwork.sendToServer(new SoulNetwork.WheelRequest(action, selected, allSelected));
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new SoulNetwork.WheelRequest(action, selected, allSelected));
     }
     @Override public void tick() {
         if (!ClientControls.canUseMenus(minecraft) || minecraft.level != openedLevel) {

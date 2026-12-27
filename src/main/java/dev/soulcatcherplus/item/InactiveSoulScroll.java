@@ -25,7 +25,7 @@ public final class InactiveSoulScroll extends Item {
     private static final double VOID_DEPTH = 64;
 
     public InactiveSoulScroll() {
-        super(new Properties().setId(SoulCatcherPlus.ITEMS.key("inactive_soul_scroll")).stacksTo(1));
+        super(new Properties().setId(dev.soulcatcherplus.SoulRegistry.key(net.minecraft.core.registries.Registries.ITEM, "inactive_soul_scroll")).stacksTo(1));
     }
 
     @Override public Component getName(ItemStack stack) {
@@ -36,7 +36,7 @@ public final class InactiveSoulScroll extends Item {
         tooltip.accept(Component.translatable(getDescriptionId() + ".hint").withStyle(ChatFormatting.GRAY));
     }
 
-    @Override public boolean onEntityItemUpdate(ItemStack stack, ItemEntity item) {
+    public boolean onEntityItemUpdate(ItemStack stack, ItemEntity item) {
         if (!(item.level() instanceof ServerLevel world) || item.getY() >= world.getMinY() - VOID_DEPTH
                 || !world.dimension().equals(Level.END)
                 || !(item.getOwner() instanceof ServerPlayer player)

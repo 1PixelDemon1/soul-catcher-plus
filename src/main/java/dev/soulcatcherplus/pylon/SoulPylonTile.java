@@ -33,7 +33,11 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.server.level.ServerLevel;
 
 /** Two real saved item stacks; the world ledger owns the active guardian reservation. */
-public final class SoulPylonTile extends BlockEntity implements WorldlyContainer, MenuProvider {
+public final class SoulPylonTile extends BlockEntity implements WorldlyContainer, net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider<net.minecraft.core.BlockPos> {
+    @Override public net.minecraft.core.BlockPos getScreenOpeningData(net.minecraft.server.level.ServerPlayer player) {
+        return getBlockPos();
+    }
+
     public static final int LINK_RANGE = 32;
     private static final int[] NO_AUTOMATION_SLOTS = {};
     private ItemStack cage = ItemStack.EMPTY, scroll = ItemStack.EMPTY;
@@ -116,7 +120,7 @@ public final class SoulPylonTile extends BlockEntity implements WorldlyContainer
     public void open(ServerPlayer player) {
         if (!canEdit()) return;
         if (owner == null) setOwner(player.getUUID());
-        player.openMenu(this, getBlockPos());
+        player.openMenu(this);
     }
     @Override public Component getDisplayName() { return Component.translatable("block.soulcatcherplus.soul_pylon"); }
     @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
@@ -239,6 +243,7 @@ public final class SoulPylonTile extends BlockEntity implements WorldlyContainer
 
     @Override protected void loadAdditional(ValueInput tag) {
         super.loadAdditional(tag);
+        if (level != null && level.isClientSide()) { readVisuals(tag); return; }
         chainHidden = tag.getBooleanOr("ChainHidden", false);
         cage = tag.read("Cage", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
         scroll = tag.read("Scroll", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
@@ -261,15 +266,10 @@ public final class SoulPylonTile extends BlockEntity implements WorldlyContainer
         return tag;
     }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
-    @Override public void onDataPacket(net.minecraft.network.Connection connection, ValueInput tag, HolderLookup.Provider holders) {
-        readVisuals(tag);
-    }
-    @Override public void handleUpdateTag(ValueInput tag, HolderLookup.Provider holders) { readVisuals(tag); }
     private void readVisuals(ValueInput tag) {
         cage = tag.read("Cage", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
         scroll = tag.read("Scroll", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
         guardianId = tag.getIntOr("Guardian", 0);
         chainHidden = tag.getBooleanOr("ChainHidden", false);
     }
-    @Override public AABB getRenderBoundingBox() { return new AABB(getBlockPos()).inflate(LINK_RANGE); }
 }

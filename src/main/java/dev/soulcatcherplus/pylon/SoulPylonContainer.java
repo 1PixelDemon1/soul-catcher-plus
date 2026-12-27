@@ -23,8 +23,8 @@ public final class SoulPylonContainer extends AbstractContainerMenu {
     private final Container contents;
     private final ContainerLevelAccess access;
 
-    public SoulPylonContainer(int id, Inventory player, FriendlyByteBuf buffer) {
-        this(id, player, new SimpleContainer(2), ContainerLevelAccess.create(player.player.level(), buffer.readBlockPos()));
+    public SoulPylonContainer(int id, Inventory player, net.minecraft.core.BlockPos openingPos) {
+        this(id, player, new SimpleContainer(2), ContainerLevelAccess.create(player.player.level(), openingPos));
     }
     public SoulPylonContainer(int id, Inventory player, SoulPylonTile pylon) {
         this(id, player, pylon, ContainerLevelAccess.create(player.player.level(), pylon.getBlockPos()));

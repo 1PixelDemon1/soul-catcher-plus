@@ -37,25 +37,25 @@ public final class CompanionBrain {
             catch (IllegalArgumentException e) { return FOLLOW; }
         }
     }
-    public static boolean isSoul(Entity entity) { return dev.soulcatcherplus.data.SoulNbt.hasUuid(entity.getPersistentData(), OWNER); }
-    public static UUID owner(Entity entity) { return dev.soulcatcherplus.data.SoulNbt.uuid(entity.getPersistentData(), OWNER); }
+    public static boolean isSoul(Entity entity) { return dev.soulcatcherplus.data.SoulNbt.hasUuid(dev.soulcatcherplus.SoulData.of(entity), OWNER); }
+    public static UUID owner(Entity entity) { return dev.soulcatcherplus.data.SoulNbt.uuid(dev.soulcatcherplus.SoulData.of(entity), OWNER); }
     /** Roots own the active UUID; minions validate their separately persisted root UUID. */
     public static SoulEntry activeEntry(Mob mob) {
-        if (!isSoul(mob) || mob.level().getServer() == null || !dev.soulcatcherplus.data.SoulNbt.hasUuid(mob.getPersistentData(), ENTRY)) return null;
+        if (!isSoul(mob) || mob.level().getServer() == null || !dev.soulcatcherplus.data.SoulNbt.hasUuid(dev.soulcatcherplus.SoulData.of(mob), ENTRY)) return null;
         if (dev.soulcatcherplus.pylon.PylonSouls.isPylon(mob)) return dev.soulcatcherplus.pylon.PylonSouls.activeEntry(mob);
-        SoulEntry entry = SoulLedger.get(mob.level().getServer()).player(owner(mob)).entries.get(dev.soulcatcherplus.data.SoulNbt.uuid(mob.getPersistentData(), ENTRY));
-        UUID root = SoulMinions.isMinion(mob) ? dev.soulcatcherplus.data.SoulNbt.uuid(mob.getPersistentData(), SoulMinions.ROOT) : mob.getUUID();
+        SoulEntry entry = SoulLedger.get(mob.level().getServer()).player(owner(mob)).entries.get(dev.soulcatcherplus.data.SoulNbt.uuid(dev.soulcatcherplus.SoulData.of(mob), ENTRY));
+        UUID root = SoulMinions.isMinion(mob) ? dev.soulcatcherplus.data.SoulNbt.uuid(dev.soulcatcherplus.SoulData.of(mob), SoulMinions.ROOT) : mob.getUUID();
         return entry != null && root.equals(entry.activeEntity) ? entry : null;
     }
     public static Mode mode(Mob mob) {
-        return Mode.fromName(mob.getPersistentData().getStringOr(MODE, ""));
+        return Mode.fromName(dev.soulcatcherplus.SoulData.of(mob).getStringOr(MODE, ""));
     }
     public static boolean holdsFlightPosition(Mob mob) {
         if (!mob.isAlive() || !(mob.isNoGravity()
                 || mob.getMoveControl() instanceof net.minecraft.world.entity.ai.control.FlyingMoveControl || mob.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.FlyingPathNavigation
                 || mob instanceof net.minecraft.world.entity.ambient.Bat || mob instanceof net.minecraft.world.entity.monster.Blaze || mob instanceof net.minecraft.world.entity.monster.Vex
                 || mob instanceof net.minecraft.world.entity.boss.wither.WitherBoss || mob instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon)) return false;
-        return isSoul(mob) && Mode.WAIT.name().equals(mob.getPersistentData().getStringOr(MODE, ""));
+        return isSoul(mob) && Mode.WAIT.name().equals(dev.soulcatcherplus.SoulData.of(mob).getStringOr(MODE, ""));
     }
     public static boolean allied(Mob mob, Entity other) {
         UUID owner = owner(mob);
@@ -76,7 +76,7 @@ public final class CompanionBrain {
     }
     /** A multipart hit belongs to the entity that owns the hitbox. */
     public static Entity resolveTarget(Entity target) {
-        return target instanceof net.minecraftforge.entity.PartEntity<?> part ? part.getParent() : target;
+        return target instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragonPart part ? part.parentMob : target;
     }
 
     /** Check before hurt(): multipart targets and custom mobs can replace the damage source. */
@@ -207,7 +207,7 @@ public final class CompanionBrain {
     private static void updateCombat(Mob mob, ServerPlayer player, Mode mode, double aggressionDistanceSq) {
         if (mode == Mode.WAIT) mob.setTarget(null);
         else if (mode == Mode.GUARD) {
-            BlockPos guard = BlockPos.of(mob.getPersistentData().getLongOr("scp_guard", 0L));
+            BlockPos guard = BlockPos.of(dev.soulcatcherplus.SoulData.of(mob).getLongOr("scp_guard", 0L));
             if (mob.getTarget() != null && mob.getTarget().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(guard)) > 16 * 16)
                 mob.setTarget(null);
             if (mob.getTarget() == null) findEnemy(mob, guard);
@@ -225,7 +225,7 @@ public final class CompanionBrain {
         }
     }
     public static void guard(Mob mob) {
-        BlockPos guard = BlockPos.of(mob.getPersistentData().getLongOr("scp_guard", 0));
+        BlockPos guard = BlockPos.of(dev.soulcatcherplus.SoulData.of(mob).getLongOr("scp_guard", 0));
         if (mob.getTarget() != null && (!canAttack(mob, mob.getTarget())
                 || mob.getTarget().distanceToSqr(Vec3.atCenterOf(guard)) > 16 * 16)) mob.setTarget(null);
         if (mob.getTarget() == null) findEnemy(mob, guard);
@@ -291,7 +291,7 @@ public final class CompanionBrain {
         public void tick() {
             if (returningOnly) mob.setTarget(null);
             BlockPos destination = mode(mob) == Mode.GUARD
-                ? BlockPos.of(mob.getPersistentData().getLongOr("scp_guard", 0L)) : player.blockPosition();
+                ? BlockPos.of(dev.soulcatcherplus.SoulData.of(mob).getLongOr("scp_guard", 0L)) : player.blockPosition();
             // Goals can tick only on odd mob ticks, so a global % 10 check can miss every update.
             if (--ticksUntilRepath <= 0) {
                 ticksUntilRepath = adjustedTickDelay(10);

@@ -32,9 +32,12 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraftforge.items.ItemHandlerHelper;
 
-public final class SoulFurnaceTile extends BlockEntity implements WorldlyContainer, MenuProvider {
+public final class SoulFurnaceTile extends BlockEntity implements WorldlyContainer, net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider<net.minecraft.core.BlockPos> {
+    @Override public net.minecraft.core.BlockPos getScreenOpeningData(net.minecraft.server.level.ServerPlayer player) {
+        return getBlockPos();
+    }
+
     static final int INPUT = 0, CAGE = 1, OUTPUT = 2;
     private static final int[] TOP = {INPUT}, SIDE = {CAGE}, BOTTOM = {OUTPUT};
     private final NonNullList<ItemStack> items = NonNullList.withSize(3, ItemStack.EMPTY);
@@ -68,7 +71,7 @@ public final class SoulFurnaceTile extends BlockEntity implements WorldlyContain
         ItemStack output = items.get(OUTPUT);
         boolean working = !result.isEmpty() && (output.isEmpty()
             ? result.getCount() <= Math.min(getMaxStackSize(), result.getMaxStackSize())
-            : ItemHandlerHelper.canItemStacksStack(output, result)
+            : ItemStack.isSameItemSameComponents(output, result)
                 && output.getCount() <= Math.min(getMaxStackSize(), output.getMaxStackSize()) - result.getCount());
         if (working) {
             if (!cookPaid) {
@@ -164,6 +167,7 @@ public final class SoulFurnaceTile extends BlockEntity implements WorldlyContain
     }
     @Override protected void loadAdditional(ValueInput tag) {
         super.loadAdditional(tag);
+        if (level != null && level.isClientSide()) { readVisual(tag); return; }
         items.clear();
         ContainerHelper.loadAllItems(tag, items);
         elapsed = Math.max(0, tag.getIntOr("CookElapsed", 0));
@@ -180,13 +184,10 @@ public final class SoulFurnaceTile extends BlockEntity implements WorldlyContain
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
         ItemStack cage = items.get(CAGE);
-        if (!cage.isEmpty()) tag.store("CageVisual", ItemStack.CODEC, registries.createSerializationContext(NbtOps.INSTANCE), new ItemStack(cage.getItem()));
+        tag.store("CageVisual", ItemStack.OPTIONAL_CODEC, registries.createSerializationContext(NbtOps.INSTANCE),
+            cage.isEmpty() ? ItemStack.EMPTY : new ItemStack(cage.getItem()));
         return tag;
     }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
-    @Override public void onDataPacket(net.minecraft.network.Connection connection, ValueInput tag, HolderLookup.Provider holders) {
-        readVisual(tag);
-    }
-    @Override public void handleUpdateTag(ValueInput tag, HolderLookup.Provider holders) { readVisual(tag); }
-    private void readVisual(ValueInput tag) { cageVisual = tag.read("CageVisual", ItemStack.CODEC).orElse(ItemStack.EMPTY); }
+    private void readVisual(ValueInput tag) { cageVisual = tag.read("CageVisual", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY); }
 }

@@ -33,14 +33,14 @@ public final class SoulNames {
         Component base = previous != null && Objects.equals(previous.applied(), actual)
             ? previous.base() : originalName(mob);
         Component named = named(nickname, base);
-        mob.getPersistentData().putString(BASE, net.minecraft.network.chat.ComponentSerialization.CODEC.encodeStart(mob.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE),base).getOrThrow().toString());
-        mob.getPersistentData().putString(OWNER_NAME, nickname);
+        dev.soulcatcherplus.SoulData.of(mob).putString(BASE, net.minecraft.network.chat.ComponentSerialization.CODEC.encodeStart(mob.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE),base).getOrThrow().toString());
+        dev.soulcatcherplus.SoulData.of(mob).putString(OWNER_NAME, nickname);
         if (!named.equals(actual)) mob.setCustomName(named);
         NAMES.put(mob, new NameState(nickname, base, named));
     }
 
     private static Component originalName(Mob mob) {
-        var tag = mob.getPersistentData();
+        var tag = dev.soulcatcherplus.SoulData.of(mob);
         if (tag.contains(BASE)) {
             try {
                 Component base = net.minecraft.network.chat.ComponentSerialization.CODEC.parse(mob.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE),com.google.gson.JsonParser.parseString(tag.getStringOr(BASE, ""))).getOrThrow();

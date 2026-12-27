@@ -16,7 +16,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraftforge.registries.ForgeRegistries;
 
 /** Species archive, detached 3D model, captured-form selector and companion orders. */
 public final class SoulScreen extends Screen {
@@ -89,7 +88,7 @@ public final class SoulScreen extends Screen {
         return groups.stream().filter(g -> g.forms().stream().anyMatch(r -> r.id().equals(selected))).findFirst().orElse(null);
     }
     private String name(SoulGroup group) {
-        var type = ForgeRegistries.ENTITY_TYPES.getValue(Identifier.parse(group.entityType()));
+        var type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.parse(group.entityType())).orElse(null);
         return type == null ? group.forms().get(0).name() : type.getDescription().getString();
     }
     private void filterGroups() {
@@ -148,7 +147,7 @@ public final class SoulScreen extends Screen {
     }
     private void send(SoulNetwork.Action action) { send(action, selected); }
     private void send(SoulNetwork.Action action, UUID entry) {
-        SoulNetwork.sendToServer(new SoulNetwork.Request(action, entry));
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new SoulNetwork.Request(action, entry));
     }
     private void select(SoulNetwork.Row row) {
         selected = row.id();
@@ -619,13 +618,15 @@ public final class SoulScreen extends Screen {
         }
         void commit() {
             if (!dirty || entry == null || minecraft.getConnection() == null) return;
-            SoulNetwork.sendToServer(new SoulNetwork.SoulDistanceRequest(entry, aggression, setting));
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new SoulNetwork.SoulDistanceRequest(entry, aggression, setting));
             dirty = false;
             pendingUntil = ticks + 40;
         }
         @Override protected void updateMessage() {
-            if (!aggression) setMessage(isDefault() ? text("follow_teleport_auto") : text("follow_teleport", setting));
-            else setMessage(isDefault() ? text("aggression_distance_auto") : text("aggression_distance", setting));
+            String key = aggression ? "aggression_distance" : "follow_teleport";
+            Component label = isDefault() ? text(key + "_auto") : text(key, setting);
+            if (!isDefault() && font.width(label) > getWidth() - 8) label = text(key + "_short", setting);
+            setMessage(label);
         }
         @Override protected void applyValue() {
             setting = distance();

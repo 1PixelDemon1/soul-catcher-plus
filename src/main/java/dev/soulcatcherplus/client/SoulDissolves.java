@@ -17,14 +17,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
 
 /** Short client-only echoes. No combat entity survives a recall for the animation. */
-@Mod.EventBusSubscriber(modid = SoulCatcherPlus.ID, value = Dist.CLIENT)
 public final class SoulDissolves {
     private static final int DURATION = 18, MAX_ECHOES = 32, PARTICLE_BUDGET = 180;
     private static final Map<UUID, Echo> ECHOES = new LinkedHashMap<>();
@@ -68,7 +63,7 @@ public final class SoulDissolves {
         while (ECHOES.size() > MAX_ECHOES) ECHOES.remove(ECHOES.keySet().iterator().next());
     }
 
-    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent.Post event) {
+    public static void tick() {
         var client = Minecraft.getInstance();
         if (client.level == null) { ECHOES.clear(); return; }
         ECHOES.values().removeIf(e -> e.level != client.level);
